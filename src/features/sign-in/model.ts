@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { router } from "expo-router";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -18,7 +19,7 @@ export const useSignInForm = () => {
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = form.handleSubmit((values) => signIn.mutate(values));
+  const onSubmit = form.handleSubmit((values) => signIn.mutate(values, { onSuccess: () => router.replace("/(tabs)/month") }));
 
   return { form, onSubmit, signIn };
 };
