@@ -1,3 +1,4 @@
+import { animationsReactNative } from "@tamagui/config/animations-rn";
 import { defaultConfig } from "@tamagui/config/v6";
 import { createTamagui, createTokens } from "tamagui";
 
@@ -44,7 +45,7 @@ const themes = {
   },
 };
 
-export const config = createTamagui({ ...defaultConfig, tokens, themes });
+export const config = createTamagui({ ...defaultConfig, animations: animationsReactNative, tokens, themes });
 
 export type AppConfig = typeof config;
 
