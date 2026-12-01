@@ -85,6 +85,37 @@ describe("sign-in route", () => {
 
     expect(router.getPathname()).toBe("/month");
   });
+
+  it("stores the session cookie from the real response before opening the month screen", async () => {
+    const store = jest.mocked(SecureStore);
+    store.getItemAsync.mockResolvedValue(null);
+    const pathnamesWhenCookieSaved: string[] = [];
+    let router: Awaited<ReturnType<typeof renderRouter>> | undefined;
+    store.setItemAsync.mockImplementation(async () => {
+      pathnamesWhenCookieSaved.push(router?.getPathname() ?? "");
+    });
+    jest.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const json = { "content-type": "application/json" };
+      if (url.endsWith("/api/auth/sign-in")) {
+        return new Response(JSON.stringify(user), {
+          status: 200,
+          headers: { ...json, "set-cookie": "__Host-soldi_session=abc; Path=/; HttpOnly; Secure" },
+        });
+      }
+      return new Response(JSON.stringify(monthView("2026-11")), { status: 200, headers: json });
+    });
+    router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
+
+    const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
+    await fireEvent.changeText(emailInput, "ana@example.com");
+    await fireEvent.changeText(passwordInput, "secret");
+    await fireEvent.press(screen.getByText("Entrar"));
+
+    expect(store.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc");
+    expect(pathnamesWhenCookieSaved).toEqual(["/sign-in"]);
+    expect(router.getPathname()).toBe("/month");
+  });
 });
 
 describe("app entry", () => {
