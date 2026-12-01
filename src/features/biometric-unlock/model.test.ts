@@ -16,7 +16,7 @@ describe("unlockWithBiometrics", () => {
   it("unlocks when the biometric check succeeds", async () => {
     mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
     mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
-    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true, authenticationType: 1 });
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true });
 
     await expect(unlockWithBiometrics()).resolves.toBe(true);
     expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledWith(
