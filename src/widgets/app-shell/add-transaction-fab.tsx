@@ -1,4 +1,4 @@
-import { Plus } from "@tamagui/lucide-icons";
+import { Plus } from "lucide-react-native";
 import { router } from "expo-router";
 import { Button } from "tamagui";
 

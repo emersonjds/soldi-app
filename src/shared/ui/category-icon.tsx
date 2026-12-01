@@ -56,8 +56,8 @@ import {
   Wallet,
   Wifi,
   Zap,
-} from "@tamagui/lucide-icons";
-import { type ColorTokens, View } from "tamagui";
+} from "lucide-react-native";
+import { type ColorTokens, getTokens, View } from "tamagui";
 
 const ICONS: Partial<Record<string, typeof Wallet>> = {
   baby: Baby,
@@ -138,7 +138,7 @@ export const CategoryIcon = ({ icon, color }: { icon: string; color: string }) =
       items="center"
       justify="center"
     >
-      {Icon ? <Icon testID="category-glyph" size={16} color="white" /> : null}
+      {Icon ? <Icon testID="category-glyph" size={16} color={getTokens().color.brandForeground.val} /> : null}
     </View>
   );
 };
