@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -64,10 +63,7 @@ export default function MonthScreen() {
           </View>
         ) : null}
 
-        <Text
-          className="text-sm text-muted-foreground self-end"
-          onPress={() => signOut.mutate(undefined, { onSuccess: () => router.replace("/(auth)/sign-in") })}
-        >
+        <Text className="text-sm text-muted-foreground self-end" onPress={() => signOut.mutate()}>
           Sair
         </Text>
       </View>

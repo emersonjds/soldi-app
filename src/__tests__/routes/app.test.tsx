@@ -171,6 +171,53 @@ describe("month screen", () => {
     expect(router.getPathname()).toBe("/sign-in");
   });
 
+  it("signs out locally and returns to sign-in when the server cannot be reached", async () => {
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+    jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByText("Sair"));
+
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(router.getPathname()).toBe("/sign-in");
+  });
+
+  it("never shows the previous account's month after another account signs in", async () => {
+    const otherUser: Schemas["User"] = {
+      ...user,
+      id: "7f1c2b8e-0000-4000-8000-000000000002",
+      email: "bia@example.com",
+    };
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValueOnce({ data: monthView("2026-11", [today]), error: undefined, response: responseOf(200) })
+      .mockResolvedValue({
+        data: { ...monthView("2026-11", [today]), balance_today: "50.00" },
+        error: undefined,
+        response: responseOf(200),
+      });
+    jest
+      .spyOn(api, "POST")
+      .mockResolvedValueOnce({ data: undefined, error: undefined, response: responseOf(204) })
+      .mockResolvedValueOnce({ data: otherUser, error: undefined, response: responseOf(200) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+    expect(await screen.findByText(/1\.234,56/)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByText("Sair"));
+    await screen.findByText("Entre para ver seu termômetro do mês");
+    const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
+    await fireEvent.changeText(emailInput, "bia@example.com");
+    await fireEvent.changeText(passwordInput, "secret");
+    await fireEvent.press(screen.getByText("Entrar"));
+
+    expect(router.getPathname()).toBe("/month");
+    expect(screen.queryByText(/1\.234,56/)).not.toBeOnTheScreen();
+    expect(await screen.findByText(/50,00/)).toBeOnTheScreen();
+  });
+
   it("opens the settings tab", async () => {
     jest
       .spyOn(api, "GET")
