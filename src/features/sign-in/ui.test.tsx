@@ -32,11 +32,14 @@ describe("SignInForm", () => {
     expect(postSpy).not.toHaveBeenCalled();
   });
 
-  it("shows the API detail when the password is wrong", async () => {
+  it.each([
+    [401, "urn:soldi:error:invalid-credentials", "Email or password is incorrect.", "E-mail ou senha incorretos"],
+    [429, "urn:soldi:error:rate-limited", "Too many attempts.", "Muitas tentativas. Espere um pouco e tente de novo."],
+  ])("shows the pt-BR message for a %i, never the API detail", async (status, type, detail, message) => {
     jest.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
-      error: { detail: "E-mail ou senha incorretos." },
-      response: new Response(null, { status: 401 }),
+      error: { type, title: "Sign-in failed", status, detail },
+      response: new Response(null, { status }),
     });
     const { emailInput, passwordInput } = await renderForm();
 
@@ -44,10 +47,11 @@ describe("SignInForm", () => {
     await fireEvent.changeText(passwordInput, "wrong");
     await fireEvent.press(screen.getByText("Entrar"));
 
-    expect(await screen.findByText("E-mail ou senha incorretos.")).toBeOnTheScreen();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText(detail)).not.toBeOnTheScreen();
   });
 
-  it("shows the pending label while signing in, then a generic message when the server gives no detail", async () => {
+  it("shows the pending label while signing in, then the generic message for a server error", async () => {
     let finishSignIn: (status: number) => void = () => undefined;
     jest.spyOn(api, "POST").mockReturnValue(
       new Promise((resolve) => {
@@ -63,6 +67,6 @@ describe("SignInForm", () => {
     expect(await screen.findByText("Entrando…")).toBeOnTheScreen();
     finishSignIn(500);
     await pressing;
-    expect(await screen.findByText("Não foi possível entrar. Tente novamente.")).toBeOnTheScreen();
+    expect(await screen.findByText("Não foi possível entrar. Tente de novo.")).toBeOnTheScreen();
   });
 });

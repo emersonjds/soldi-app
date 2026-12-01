@@ -5,6 +5,12 @@ import { ApiError } from "@/shared/api/client";
 
 import { useSignInForm } from "./model";
 
+const failureMessage = (error: Error) => {
+  if (error instanceof ApiError && error.status === 401) return "E-mail ou senha incorretos";
+  if (error instanceof ApiError && error.status === 429) return "Muitas tentativas. Espere um pouco e tente de novo.";
+  return "Não foi possível entrar. Tente de novo.";
+};
+
 export const SignInForm = () => {
   const { form, onSubmit, signIn } = useSignInForm();
 
@@ -49,11 +55,7 @@ export const SignInForm = () => {
         )}
       />
 
-      {signIn.isError ? (
-        <Text className="text-sm text-expense">
-          {(signIn.error instanceof ApiError && signIn.error.message) || "Não foi possível entrar. Tente novamente."}
-        </Text>
-      ) : null}
+      {signIn.error ? <Text className="text-sm text-expense">{failureMessage(signIn.error)}</Text> : null}
 
       <Pressable
         onPress={() => onSubmit()}
