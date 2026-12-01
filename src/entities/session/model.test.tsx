@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
 import { api, ApiError, type Schemas } from "@/shared/api/client";
@@ -6,6 +7,7 @@ import { createTestQueryClient, createWrapper } from "@/shared/testing/providers
 
 import { useSession, useSignIn, useSignOut } from "./model";
 
+jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -89,15 +91,17 @@ describe("useSignIn", () => {
       body: { email: "ana@example.com", password: "secret" },
     });
     expect(queryClient.getQueryData(["session"])).toEqual(user);
+    expect(router.replace).toHaveBeenCalledWith("/(tabs)/month");
   });
 });
 
 describe("useSignOut", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("clears the stored cookie and the session", async () => {
+  it("clears the stored cookie and every cached query, then returns to sign-in", async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(["session"], user);
+    queryClient.setQueryData(["month", "2026-11"], { balance_today: "1234.56" });
     jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
 
     const { result } = await renderHook(() => useSignOut(), { wrapper: createWrapper(queryClient) });
@@ -106,6 +110,21 @@ describe("useSignOut", () => {
     });
 
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
-    expect(queryClient.getQueryData(["session"])).toBeNull();
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
+    expect(queryClient.getQueryData(["month", "2026-11"])).toBeUndefined();
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+  });
+
+  it("still signs out locally when the server cannot be reached", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], user);
+    jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
+
+    const { result } = await renderHook(() => useSignOut(), { wrapper: createWrapper(queryClient) });
+    await act(async () => result.current.mutate());
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in"));
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
   });
 });
