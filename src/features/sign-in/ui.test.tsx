@@ -13,8 +13,7 @@ jest.mock("expo-secure-store", () => ({
 
 const renderForm = async () => {
   await render(<SignInForm />, { wrapper: createWrapper() });
-  const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
-  return { emailInput, passwordInput };
+  return { emailInput: screen.getByTestId("sign-in-email"), passwordInput: screen.getByTestId("sign-in-password") };
 };
 
 describe("SignInForm", () => {
