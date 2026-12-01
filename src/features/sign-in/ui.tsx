@@ -1,6 +1,8 @@
 import { Controller } from "react-hook-form";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { ApiError } from "@/shared/api/client";
+
 import { useSignInForm } from "./model";
 
 export const SignInForm = () => {
@@ -47,7 +49,11 @@ export const SignInForm = () => {
         )}
       />
 
-      {signIn.isError ? <Text className="text-sm text-expense">Não foi possível entrar. Tente novamente.</Text> : null}
+      {signIn.isError ? (
+        <Text className="text-sm text-expense">
+          {(signIn.error instanceof ApiError && signIn.error.message) || "Não foi possível entrar. Tente novamente."}
+        </Text>
+      ) : null}
 
       <Pressable
         onPress={() => onSubmit()}
