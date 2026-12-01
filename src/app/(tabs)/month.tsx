@@ -27,7 +27,11 @@ export default function MonthScreen() {
 
           <Text className="text-xl font-semibold text-foreground">{monthLong(month)}</Text>
 
-          <Pressable onPress={() => setMonth((current) => addMonths(current, 1))} accessibilityLabel="Próximo mês" hitSlop={8}>
+          <Pressable
+            onPress={() => setMonth((current) => addMonths(current, 1))}
+            accessibilityLabel="Próximo mês"
+            hitSlop={8}
+          >
             <Text className="text-xl text-brand">›</Text>
           </Pressable>
         </View>
@@ -60,7 +64,10 @@ export default function MonthScreen() {
           </View>
         ) : null}
 
-        <Text className="text-sm text-muted-foreground self-end" onPress={() => signOut.mutate(undefined, { onSuccess: () => router.replace("/(auth)/sign-in") })}>
+        <Text
+          className="text-sm text-muted-foreground self-end"
+          onPress={() => signOut.mutate(undefined, { onSuccess: () => router.replace("/(auth)/sign-in") })}
+        >
           Sair
         </Text>
       </View>

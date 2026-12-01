@@ -19,7 +19,9 @@ export const useSignInForm = () => {
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = form.handleSubmit((values) => signIn.mutate(values, { onSuccess: () => router.replace("/(tabs)/month") }));
+  const onSubmit = form.handleSubmit((values) =>
+    signIn.mutate(values, { onSuccess: () => router.replace("/(tabs)/month") }),
+  );
 
   return { form, onSubmit, signIn };
 };
