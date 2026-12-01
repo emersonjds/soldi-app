@@ -1,4 +1,13 @@
-import { addMonths, previousDay } from "./date";
+import { addMonths, previousDay, todayISO } from "./date";
+
+describe("todayISO", () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("returns the São Paulo calendar day when UTC is already on the next day", () => {
+    jest.useFakeTimers({ now: new Date("2026-12-02T01:30:00Z") });
+    expect(todayISO()).toBe("2026-12-01");
+  });
+});
 
 describe("addMonths", () => {
   it("adds months within the same year", () => {
