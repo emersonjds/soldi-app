@@ -40,4 +40,17 @@ describe("AmountKeypad", () => {
     await type("0", "00", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9");
     expect(screen.getByText(/R\$\s99\.999\.999,99/)).toBeOnTheScreen();
   });
+
+  it("fills the last free digit when 00 is pressed at nine digits", async () => {
+    await render(<KeypadHarness />, { wrapper: createWrapper() });
+    await type("1", "2", "3", "4", "5", "6", "7", "8", "9", "00");
+    expect(screen.getByText(/R\$\s12\.345\.678,90/)).toBeOnTheScreen();
+  });
+
+  it("shrinks the amount to fit one line", async () => {
+    await render(<KeypadHarness />, { wrapper: createWrapper() });
+    const amount = screen.getByText(/R\$\s0,00/);
+    expect(amount).toHaveProp("numberOfLines", 1);
+    expect(amount).toHaveProp("adjustsFontSizeToFit", true);
+  });
 });

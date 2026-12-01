@@ -13,8 +13,7 @@ const DIGIT_ROWS = [
 ];
 
 const typeKey = (amountCents: number, key: string) => {
-  const digits = `${amountCents || ""}${key}`;
-  return digits.length > MAX_DIGITS ? amountCents : Number(digits);
+  return Number(`${amountCents || ""}${key}`.slice(0, MAX_DIGITS));
 };
 
 const eraseLastDigit = (amountCents: number) => Number(String(amountCents).slice(0, -1));
@@ -34,7 +33,7 @@ export const AmountKeypad = ({ amountCents, onChange }: AmountKeypadProps) => {
   const keyProps = { amountCents, onChange };
   return (
     <YStack gap="2">
-      <Text fontSize={40} fontWeight="700" text="center" color="foreground">
+      <Text fontSize={40} fontWeight="700" text="center" color="foreground" numberOfLines={1} adjustsFontSizeToFit>
         {formatBRL(fromCents(amountCents))}
       </Text>
       {DIGIT_ROWS.map((row) => (
