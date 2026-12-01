@@ -23,6 +23,7 @@ export const SignInForm = () => {
           <View className="gap-1">
             <Text className="text-sm text-foreground">E-mail</Text>
             <TextInput
+              testID="sign-in-email"
               className="h-12 rounded-xl border border-border px-4 text-base text-foreground"
               autoCapitalize="none"
               keyboardType="email-address"
@@ -43,6 +44,7 @@ export const SignInForm = () => {
           <View className="gap-1">
             <Text className="text-sm text-foreground">Senha</Text>
             <TextInput
+              testID="sign-in-password"
               className="h-12 rounded-xl border border-border px-4 text-base text-foreground"
               secureTextEntry
               autoComplete="password"
