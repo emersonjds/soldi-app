@@ -8,7 +8,6 @@
     "@react-native-community/datetimepicker": "9.2.1",
     "@shopify/flash-list": "~2.3.2",
     "@tamagui/config": "^3.3.3",
-    "@tamagui/lucide-icons": "^1.144.4",
     "@tamagui/metro-plugin": "^3.3.3",
     "@tanstack/react-query": "^5.108.4",
     "date-fns": "^4.4.0",
@@ -28,6 +27,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "lucide-react-native": "^1.85.0",
     "nativewind": "^4.2.7",
     "openapi-fetch": "^0.17.0",
     "react": "19.3.0",
@@ -74,7 +74,7 @@
     "preset": "jest-expo",
     "clearMocks": true,
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|standard-navigation|tamagui|@tamagui/.*|react-native-reanimated)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|standard-navigation|tamagui|@tamagui/.*|lucide-react-native|react-native-reanimated)"
     ],
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",
@@ -92,10 +92,6 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
-    },
-    "@tamagui/lucide-icons": {
-      "@tamagui/core": "3.3.3",
-      "@tamagui/helpers-icon": "3.3.3"
     }
   }
 }

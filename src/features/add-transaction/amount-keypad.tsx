@@ -1,4 +1,4 @@
-import { Delete } from "@tamagui/lucide-icons";
+import { Delete } from "lucide-react-native";
 import { Button, Text, XStack, YStack } from "tamagui";
 
 import { formatBRL } from "@/shared/lib/format-brl";
