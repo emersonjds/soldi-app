@@ -1,0 +1,113 @@
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+import * as SecureStore from "expo-secure-store";
+
+import { api, ApiError, type Schemas } from "@/shared/api/client";
+import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+
+import { useSession, useSignIn, useSignOut } from "./model";
+
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+
+const mockedStore = jest.mocked(SecureStore);
+
+const user: Schemas["User"] = {
+  id: "7f1c2b8e-0000-4000-8000-000000000001",
+  email: "ana@example.com",
+  name: "Ana",
+  email_verified: true,
+  onboarded: true,
+  tour_seen: true,
+};
+
+const responseOf = (status: number) => new Response(null, { status });
+
+describe("useSession", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("has no session when no cookie is stored, without calling the API", async () => {
+    mockedStore.getItemAsync.mockResolvedValue(null);
+    const getSpy = jest.spyOn(api, "GET");
+
+    const { result } = await renderHook(() => useSession(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns the signed-in user when the stored cookie is valid", async () => {
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    const { result } = await renderHook(() => useSession(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.data).toEqual(user));
+  });
+
+  it("has no session when the stored cookie has expired", async () => {
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=old");
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: undefined, error: { detail: "Unauthorized" }, response: responseOf(401) });
+
+    const { result } = await renderHook(() => useSession(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+  });
+
+  it("fails when the server errors while checking the session", async () => {
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: undefined, error: { detail: "Boom" }, response: responseOf(500) });
+
+    const { result } = await renderHook(() => useSession(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeInstanceOf(ApiError);
+  });
+});
+
+describe("useSignIn", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("stores the signed-in user as the session", async () => {
+    const queryClient = createTestQueryClient();
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    const { result } = await renderHook(() => useSignIn(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync({ email: "ana@example.com", password: "secret" });
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-in", {
+      body: { email: "ana@example.com", password: "secret" },
+    });
+    expect(queryClient.getQueryData(["session"])).toEqual(user);
+  });
+});
+
+describe("useSignOut", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("clears the stored cookie and the session", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], user);
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const { result } = await renderHook(() => useSignOut(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(queryClient.getQueryData(["session"])).toBeNull();
+  });
+});
