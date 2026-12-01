@@ -35,6 +35,7 @@ Native iOS/Android client for Soldi (personal-finance thermometer), consuming So
 - API: `openapi-fetch` against the same `openapi.json` the server serves; `pnpm`-equivalent `npm run gen:api` regenerates `src/shared/api/schema.d.ts`. Session cookie persisted via `expo-secure-store` (the backend has no token auth, only the `__Host-soldi_session` cookie, D6 in `soldi-web`).
 - Lists: `@shopify/flash-list` for every long scroll (ledger, bills). Never a plain `ScrollView` map over unbounded data.
 - Auth: email/password sign-in against the same endpoint as web; after a successful session, Face ID/Touch ID (`expo-local-authentication`) unlocks the app on relaunch without re-entering the password (the session cookie itself is the credential; biometrics gate *local* app access, not the API).
+- Naming (owner rule, 2026-12-01): every variable, parameter, callback argument, catch binding and function has a semantic name (`storedCookie`, `error`, `day`), never `v`/`e`/`d`/`b`. Any dev understands a snippet in at most 10 seconds; tests included.
 - Testing: Jest + `jest-expo` + `@testing-library/react-native`, coverage ≥ 90% four metrics, same bar as `web/`.
 
 ## Money and locale
