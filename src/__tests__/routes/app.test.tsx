@@ -26,6 +26,35 @@ const user: Schemas["User"] = {
   tour_seen: true,
 };
 
+const responseOf = (status: number) => new Response(null, { status });
+
+const monthView = (month: string, days: Schemas["Day"][] = []): Schemas["MonthView"] => ({
+  month,
+  balance_today: "1234.56",
+  balance_today_tier: "green",
+  projected_balance: "1234.56",
+  projected_tier: "green",
+  bills_of_month: [],
+  days,
+  savings: { saved: "0.00" },
+  totals: { income: "0.00", performance: "0.00", saved: "0.00", spent: "0.00" },
+});
+
+const today: Schemas["Day"] = {
+  date: "2026-11-15",
+  balance: "1234.56",
+  bills: "0.00",
+  daily: "0.00",
+  income: "0.00",
+  previsto: "0.00",
+  projected_balance: "1234.56",
+  projected_tier: "green",
+  tier: "green",
+  withdrawn: "0.00",
+  is_future: false,
+  is_today: true,
+};
+
 const appRoutes = {
   _layout: RootLayout,
   index: Index,
@@ -51,5 +80,101 @@ describe("sign-in route", () => {
     await fireEvent.press(screen.getByText("Entrar"));
 
     expect(router.getPathname()).toBe("/month");
+  });
+});
+
+describe("app entry", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sends a visitor without a stored session to sign-in", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sign-in");
+  });
+
+  it("sends a signed-in user to the month screen", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValueOnce({ data: user, error: undefined, response: responseOf(200) })
+      .mockResolvedValueOnce({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("Nenhum lançamento neste mês ainda.")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/month");
+  });
+
+  it("shows a spinner while the session is being checked", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockReturnValue(new Promise(() => undefined));
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(router.getPathname()).toBe("/");
+    expect(screen.queryByText("Entrar")).not.toBeOnTheScreen();
+  });
+});
+
+describe("month screen", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("shows the balance of today once the month loads", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: monthView("2026-11", [today]), error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    expect(screen.getByText("novembro de 2026")).toBeOnTheScreen();
+    expect(await screen.findByText("Saldo hoje")).toBeOnTheScreen();
+    expect(screen.getByText(/1\.234,56/)).toBeOnTheScreen();
+  });
+
+  it("moves to the previous and next months", async () => {
+    const getSpy = jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByLabelText("Mês anterior"));
+    expect(screen.getByText("outubro de 2026")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText("Próximo mês"));
+    await fireEvent.press(screen.getByLabelText("Próximo mês"));
+    expect(screen.getByText("dezembro de 2026")).toBeOnTheScreen();
+    expect(getSpy).toHaveBeenCalledWith("/api/months/{month}", { params: { path: { month: "2026-10" } } });
+    expect(getSpy).toHaveBeenCalledWith("/api/months/{month}", { params: { path: { month: "2026-12" } } });
+  });
+
+  it("opens the settings tab", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByText("Ajustes"));
+
+    expect(await screen.findByText("Em breve.")).toBeOnTheScreen();
+  });
+});
+
+describe("month screen without a fixed clock", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("offers a retry when the month still fails after the automatic retry", async () => {
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValueOnce({ data: undefined, error: { detail: "Boom" }, response: responseOf(500) })
+      .mockResolvedValueOnce({ data: undefined, error: { detail: "Boom" }, response: responseOf(500) })
+      .mockResolvedValueOnce({ data: monthView("2026-11", [today]), error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    expect(await screen.findByText("Não foi possível carregar o mês.", {}, { timeout: 3000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Tentar de novo"));
+    expect(await screen.findByText("Saldo hoje")).toBeOnTheScreen();
   });
 });
