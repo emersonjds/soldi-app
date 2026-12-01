@@ -12,7 +12,7 @@ Brief: `soldi/docs/design/stitch-prompt-mobile-v1.md` screen 2 (LANÇAR). Behavi
 
 ## Presentation
 
-- Route `src/app/lancar.tsx` is a `transparentModal` (`_layout.tsx`) that renders an open Tamagui `Sheet` (`modal`, `Sheet.Overlay`, `Sheet.Handle`, `Sheet.Frame`, near full height: one snap point at 92%). Closing the sheet (drag down, overlay tap or "Fechar") calls `router.back()`.
+- Route `src/app/lancar.tsx` is a `transparentModal` (`_layout.tsx`) that renders an open Tamagui `Sheet` (`modal`, `Sheet.Overlay`, `Sheet.Handle`, `Sheet.Container` (Tamagui v3 name), near full height: one snap point at 92%). Closing the sheet (drag down, overlay tap or "Fechar") calls `router.back()`, or `router.replace("/(tabs)/month")` when there is no history (deep link).
 - `AddTransactionFab` (`src/widgets/app-shell/add-transaction-fab.tsx`) becomes a Tamagui `Button` (circular, brand, `Plus` icon, `accessibilityLabel="Lançar"`, 56 px).
 - "Salvar" is pinned in a footer below the scroll area.
 
@@ -20,7 +20,7 @@ Brief: `soldi/docs/design/stitch-prompt-mobile-v1.md` screen 2 (LANÇAR). Behavi
 
 1. **Kind**: Tamagui `ToggleGroup` (single, not deselectable): `Entrada` (income), `Conta` (bill), `Diário` (daily). Default `Diário`. Changing kind clears the category if it no longer matches.
 2. **Amount**: a large display (`R$ 0,00` in `formatBRL`) above a 4×3 keypad made of Tamagui `Button`s: `1`–`9`, `00`, `0`, backspace (lucide `Delete`, `accessibilityLabel="Apagar"`). Entry fills from the right in cents: typing `1 8 4 3 1` shows `R$ 184,31`. The value is kept as integer cents and sent as an API decimal via `fromCents` (`"184.31"`). Max 10 digits. No system keyboard and no float math.
-3. **Category**: chips in a wrapping `XStack`, one Tamagui `Button` per category (icon circle in the category color + name). Show categories with `kind === selected kind`, `parent_id == null`, `!is_card_group` and `!is_savings`. The selected chip uses the brand theme. Icons: port `soldi/web/src/shared/ui/category-icon.tsx` to `src/shared/ui/category-icon.tsx` with `@tamagui/lucide-icons`. Unknown icon names fall back to a color dot.
+3. **Category**: chips in a wrapping `XStack`, one Tamagui `Button` per category (icon circle in the category color + name). Show categories with `kind === selected kind`, `parent_id == null`, `!is_card_group` and `!is_savings`. The selected chip uses the brand theme. Icons: port `soldi/web/src/shared/ui/category-icon.tsx` to `src/shared/ui/category-icon.tsx` with `lucide-react-native`. Unknown icon names fall back to a color dot.
 4. **Date**: `ToggleGroup` with `Hoje`, `Ontem` and `Escolher data`. "Escolher data" opens the native picker from `@react-native-community/datetimepicker` (installed with `npx expo install`; Tamagui has no date picker). Once a date is picked, the chip label becomes `dd/mm`. "Today" comes from `todayISO()` (São Paulo).
 5. **Observação**: Tamagui `Input`, optional, max 500, `fontSize` 16.
 6. **Tier preview**: shown once the amount is > 0 and the month and settings have loaded: `Saldo em {dd/mm} fica {formatBRL(balance)}` followed by a tier pill (soft background and foreground tier colors, plus the tier word: color is never the only signal, D22).
