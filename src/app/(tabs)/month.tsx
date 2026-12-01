@@ -26,7 +26,11 @@ export default function MonthScreen() {
 
           <Text className="text-xl font-semibold text-foreground">{monthLong(month)}</Text>
 
-          <Pressable onPress={() => setMonth((current) => addMonths(current, 1))} accessibilityLabel="Próximo mês" hitSlop={8}>
+          <Pressable
+            onPress={() => setMonth((current) => addMonths(current, 1))}
+            accessibilityLabel="Próximo mês"
+            hitSlop={8}
+          >
             <Text className="text-xl text-brand">›</Text>
           </Pressable>
         </View>

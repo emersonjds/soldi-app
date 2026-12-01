@@ -15,6 +15,8 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
 export const api = createClient<paths>({
   baseUrl: API_URL,
   credentials: "include",
+  // Looked up per request: openapi-fetch otherwise captures the global fetch once, at import.
+  fetch: (request: Request) => globalThis.fetch(request),
 });
 
 api.use(cookieMiddleware);
