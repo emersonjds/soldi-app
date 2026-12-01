@@ -69,8 +69,12 @@ describe("sign-in route", () => {
 
   it("opens the month screen after a successful sign-in", async () => {
     jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
-    jest.spyOn(api, "POST").mockResolvedValue({ data: user, error: undefined, response: new Response(null, { status: 200 }) });
-    jest.spyOn(api, "GET").mockResolvedValue({ data: undefined, error: { detail: "x" }, response: new Response(null, { status: 500 }) });
+    jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: user, error: undefined, response: new Response(null, { status: 200 }) });
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: undefined, error: { detail: "x" }, response: new Response(null, { status: 500 }) });
     const router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
 
     expect(screen.getByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
@@ -126,7 +130,9 @@ describe("month screen", () => {
   });
 
   it("shows the balance of today once the month loads", async () => {
-    jest.spyOn(api, "GET").mockResolvedValue({ data: monthView("2026-11", [today]), error: undefined, response: responseOf(200) });
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: monthView("2026-11", [today]), error: undefined, response: responseOf(200) });
 
     await renderRouter(appRoutes, { initialUrl: "/month" });
 
@@ -152,7 +158,9 @@ describe("month screen", () => {
   });
 
   it("signs out, clearing the stored session and returning to sign-in", async () => {
-    jest.spyOn(api, "GET").mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
     jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
     const router = await renderRouter(appRoutes, { initialUrl: "/month" });
 
@@ -164,7 +172,9 @@ describe("month screen", () => {
   });
 
   it("opens the settings tab", async () => {
-    jest.spyOn(api, "GET").mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
     await renderRouter(appRoutes, { initialUrl: "/month" });
 
     await fireEvent.press(screen.getByText("Ajustes"));

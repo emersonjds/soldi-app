@@ -62,9 +62,7 @@ describe("useSession", () => {
 
   it("fails when the server errors while checking the session", async () => {
     mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
-    jest
-      .spyOn(api, "GET")
-      .mockResolvedValue({ data: undefined, error: { detail: "Boom" }, response: responseOf(500) });
+    jest.spyOn(api, "GET").mockResolvedValue({ data: undefined, error: { detail: "Boom" }, response: responseOf(500) });
 
     const { result } = await renderHook(() => useSession(), { wrapper: createWrapper() });
 
