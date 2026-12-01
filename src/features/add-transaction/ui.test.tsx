@@ -1,4 +1,7 @@
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Platform } from "react-native";
+import type { SheetProps } from "tamagui";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
@@ -6,13 +9,17 @@ import { createTestQueryClient, createWrapper } from "@/shared/testing/providers
 
 import { AddTransactionSheet } from "./ui";
 
-type PickerProps = { onChange: (event: { type: string }, picked?: Date) => void };
+type PickerProps = { display?: string; onChange: (event: { type: string }, picked?: Date) => void };
 
 jest.mock("@react-native-community/datetimepicker", () => {
   const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
-  const PickerMock = ({ onChange }: PickerProps) => (
+  const PickerMock = ({ display, onChange }: PickerProps) => (
     <>
-      <Pressable accessibilityLabel="Confirmar data" onPress={() => onChange({ type: "set" }, new Date(2020, 0, 15))}>
+      <Pressable
+        testID={`picker-${display}`}
+        accessibilityLabel="Confirmar data"
+        onPress={() => onChange({ type: "set" }, new Date(2020, 0, 15))}
+      >
         <Text>picker</Text>
       </Pressable>
       <Pressable accessibilityLabel="Cancelar data" onPress={() => onChange({ type: "dismissed" })}>
@@ -20,7 +27,25 @@ jest.mock("@react-native-community/datetimepicker", () => {
       </Pressable>
     </>
   );
-  return PickerMock;
+  return {
+    __esModule: true,
+    default: PickerMock,
+    DateTimePickerAndroid: {
+      open: jest.fn(({ onChange }: PickerProps) => onChange({ type: "set" }, new Date(2020, 0, 15))),
+    },
+  };
+});
+
+const mockSheetProps: { current?: SheetProps } = {};
+
+jest.mock("tamagui", () => {
+  const tamagui = jest.requireActual<typeof import("tamagui")>("tamagui");
+  const SheetSpy = (props: SheetProps) => {
+    mockSheetProps.current = props;
+    return <tamagui.Sheet {...props} />;
+  };
+  const { Overlay, Handle, Container, ScrollView } = tamagui.Sheet;
+  return { ...tamagui, Sheet: Object.assign(SheetSpy, { Overlay, Handle, Container, ScrollView }) };
 });
 
 const TODAY = todayISO();
@@ -75,25 +100,26 @@ const transaction: Schemas["Transaction"] = {
   kind: "daily",
 };
 
-const ok = (data: unknown) => ({ data, error: undefined, response: new Response() });
+const ok = <Data,>(data: Data) => Promise.resolve({ data, error: undefined, response: new Response() });
 
-const mockGet = ({ monthPending = false } = {}) =>
-  jest.spyOn(api, "GET").mockImplementation(((path: string) => {
-    if (path === "/api/categories") return Promise.resolve(ok(categories));
-    if (path === "/api/settings") return Promise.resolve(ok(settings));
-    return monthPending ? new Promise(() => {}) : Promise.resolve(ok(month));
-  }) as never);
+const mockGet = ({ monthPending = false, categoryList = categories, categoriesFail = false } = {}) =>
+  jest.spyOn(api, "GET").mockImplementation((path) => {
+    if (path === "/api/categories")
+      return categoriesFail ? Promise.reject(new TypeError("Network request failed")) : ok(categoryList);
+    if (path === "/api/settings") return ok(settings);
+    return monthPending ? new Promise(() => {}) : ok(month);
+  });
 
 const mockPostSuccess = () =>
   jest
     .spyOn(api, "POST")
     .mockResolvedValue({ data: transaction, error: undefined, response: new Response(null, { status: 201 }) });
 
-const renderSheet = async () => {
+const renderSheet = async (readyText = "Mercado") => {
   const queryClient = createTestQueryClient();
   const onClose = jest.fn();
   await render(<AddTransactionSheet onClose={onClose} />, { wrapper: createWrapper(queryClient) });
-  await screen.findByText("Mercado");
+  await screen.findByText(readyText);
   return { onClose, queryClient, user: userEvent.setup() };
 };
 
@@ -222,8 +248,10 @@ describe("AddTransactionSheet", () => {
     expect(screen.getByText("Escolher data")).toBeOnTheScreen();
 
     await user.press(screen.getByText("Escolher data"));
+    expect(screen.getByTestId("picker-inline")).toBeOnTheScreen();
     await user.press(screen.getByLabelText("Confirmar data"));
     expect(await screen.findByText("15/01")).toBeOnTheScreen();
+    expect(screen.queryByTestId("picker-inline")).not.toBeOnTheScreen();
     expect(screen.queryByText(/Saldo em/)).not.toBeOnTheScreen();
 
     await user.press(screen.getByText("Salvar"));
@@ -256,5 +284,47 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByTestId("sheet-overlay"));
 
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the native Android date dialog instead of rendering a picker", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    mockGet();
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByText("Escolher data"));
+
+    expect(DateTimePickerAndroid.open).toHaveBeenCalledWith(expect.objectContaining({ mode: "date" }));
+    expect(await screen.findByText("15/01")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Confirmar data")).not.toBeOnTheScreen();
+  });
+
+  it("stays open when the sheet reports it is open", async () => {
+    mockGet();
+    const { onClose } = await renderSheet();
+
+    await act(async () => mockSheetProps.current?.onOpenChange?.(true));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("offers a retry when the categories fail to load", async () => {
+    mockGet({ categoriesFail: true });
+    const { user } = await renderSheet("Não foi possível carregar as categorias.");
+
+    mockGet();
+    await user.press(screen.getByText("Tentar de novo"));
+
+    expect(await screen.findByText("Mercado")).toBeOnTheScreen();
+    expect(screen.queryByText("Não foi possível carregar as categorias.")).not.toBeOnTheScreen();
+  });
+
+  it("says when the selected kind has no categories yet", async () => {
+    mockGet({ categoryList: [category("Salário", "income")] });
+    const { user } = await renderSheet("Nenhuma categoria de Diário ainda.");
+
+    await user.press(screen.getByText("Conta"));
+    expect(screen.getByText("Nenhuma categoria de Conta ainda.")).toBeOnTheScreen();
+    await user.press(screen.getByText("Entrada"));
+    expect(screen.queryByText(/Nenhuma categoria/)).not.toBeOnTheScreen();
   });
 });

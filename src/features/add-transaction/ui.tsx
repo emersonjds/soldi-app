@@ -1,13 +1,17 @@
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DateTimePicker, {
+  DateTimePickerAndroid,
+  type DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
+import { Platform } from "react-native";
 import { Button, Input, Sheet, Spinner, Text, ToggleGroup, XStack, YStack } from "tamagui";
 
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
-import { dayMonth, previousDay, todayISO } from "@/shared/lib/date";
+import { calendarDay, dayMonth, previousDay, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents, TIER_LABEL, type Tier, tierOf } from "@/shared/lib/tier";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -15,11 +19,9 @@ import { CategoryIcon } from "@/shared/ui/category-icon";
 import { AmountKeypad } from "./amount-keypad";
 import { kindSchema, useAddTransactionForm } from "./model";
 
-const KIND_OPTIONS: { kind: Schemas["CategoryKind"]; label: string }[] = [
-  { kind: "income", label: "Entrada" },
-  { kind: "bill", label: "Conta" },
-  { kind: "daily", label: "Diário" },
-];
+const KIND_LABEL: Record<Schemas["CategoryKind"], string> = { income: "Entrada", bill: "Conta", daily: "Diário" };
+
+const KIND_OPTIONS = (["income", "bill", "daily"] as const).map((kind) => ({ kind, label: KIND_LABEL[kind] }));
 
 const TIER_COLORS = {
   red: { background: "tierRedSoft", foreground: "tierRedForeground" },
@@ -69,13 +71,32 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
     if (choice === "yesterday") form.setValue("date", yesterday);
   };
 
+  const pickDate = (event: DateTimePickerEvent, picked?: Date) => {
+    setPickerOpen(false);
+    if (event.type === "set" && picked) form.setValue("date", calendarDay(picked));
+  };
+
+  const openPicker = () => {
+    const value = new Date(`${date}T12:00:00`);
+    if (Platform.OS === "android") DateTimePickerAndroid.open({ value, mode: "date", onChange: pickDate });
+    else setPickerOpen(true);
+  };
+
   const dayRow = month.data?.days.find((candidate) => candidate.date === date);
   const signedCents = kind === "income" ? amountCents : -amountCents;
   const balance = dayRow ? fromCents(cents(dayRow.projected_balance) + signedCents) : null;
   const tier = balance && settings.data ? tierOf(balance, settings.data) : null;
 
   return (
-    <Sheet modal open snapPoints={[92]} dismissOnSnapToBottom onOpenChange={onClose}>
+    <Sheet
+      modal
+      open
+      snapPoints={[92]}
+      dismissOnSnapToBottom
+      onOpenChange={(open: boolean) => {
+        if (!open) onClose();
+      }}
+    >
       <Sheet.Overlay testID="sheet-overlay" />
       <Sheet.Handle />
       <Sheet.Container>
@@ -110,6 +131,17 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
             <YStack gap="2">
               <SectionLabel>Categoria</SectionLabel>
               {categories.isPending ? <Spinner /> : null}
+              {categories.isError ? (
+                <XStack gap="2" items="center" flexWrap="wrap">
+                  <Text color="destructive">Não foi possível carregar as categorias.</Text>
+                  <Button variant="outlined" onPress={() => categories.refetch()}>
+                    Tentar de novo
+                  </Button>
+                </XStack>
+              ) : null}
+              {categories.isSuccess && visibleCategories.length === 0 ? (
+                <Text color="mutedForeground">Nenhuma categoria de {KIND_LABEL[kind]} ainda.</Text>
+              ) : null}
               <Controller
                 control={form.control}
                 name="categoryId"
@@ -140,19 +172,12 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
                 <ToggleGroup.Item value="yesterday" flex={1}>
                   <Text>Ontem</Text>
                 </ToggleGroup.Item>
-                <ToggleGroup.Item value="pick" flex={1} onPress={() => setPickerOpen(true)}>
+                <ToggleGroup.Item value="pick" flex={1} onPress={openPicker}>
                   <Text>{dateChoice === "pick" ? dayMonth(date) : "Escolher data"}</Text>
                 </ToggleGroup.Item>
               </ToggleGroup>
               {pickerOpen ? (
-                <DateTimePicker
-                  mode="date"
-                  value={new Date(`${date}T12:00:00`)}
-                  onChange={(event, picked) => {
-                    setPickerOpen(false);
-                    if (event.type === "set" && picked) form.setValue("date", todayISO(picked));
-                  }}
-                />
+                <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
               ) : null}
             </YStack>
 

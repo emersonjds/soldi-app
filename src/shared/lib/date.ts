@@ -1,7 +1,10 @@
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** Today in the device's zone as `YYYY-MM-DD`; ported from web/src/shared/lib/date.ts (D13). */
-export const todayISO = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** Today on the São Paulo calendar as `YYYY-MM-DD` (D13), whatever the device's zone. */
+export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+/** The device-local calendar day of `date` as `YYYY-MM-DD`, e.g. the day a date picker returned. */
+export const calendarDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 const MONTH_NAMES = [
   "janeiro",
@@ -34,5 +37,5 @@ export const addMonths = (month: string, count: number) => {
 export const previousDay = (date: string) => {
   const noon = new Date(`${date}T12:00:00`);
   noon.setDate(noon.getDate() - 1);
-  return todayISO(noon);
+  return calendarDay(noon);
 };
