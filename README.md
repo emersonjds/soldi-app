@@ -1,56 +1,43 @@
-# Welcome to your Expo app 👋
+# Soldi App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Your month at a glance, on the phone: income, bills and day-to-day spending with a running balance that turns red before the money is gone. Same thermometer as the web app, the same API, Face ID to open it.
 
-## Get started
+Soldi App is the native companion to [Soldi](https://getsoldi.app) — it consumes the same axum/OpenAPI backend, so every rule (categories, recurring bills, tiers, projected balance) stays identical between phone and desktop.
 
-1. Install dependencies
+**Stack:** Expo (React Native, TypeScript strict, Expo Router, React Compiler), NativeWind for styling, TanStack Query + `openapi-fetch` for the API, `react-hook-form` + `zod` for forms, `expo-secure-store` for the session cookie, `expo-local-authentication` for the Face ID/Touch ID unlock gate.
 
-   ```bash
-   npm install
-   ```
+## Run locally
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm install
+npm run gen:api     # regenerate src/shared/api/schema.d.ts from openapi.json
+npm start           # Expo dev server; press i/a for iOS/Android simulator
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Point the app at a local Soldi backend with `EXPO_PUBLIC_API_URL` (defaults to `http://localhost:8080`, matching `soldi`'s `scripts/dev.sh`).
 
-### Other setup steps
+## Layout
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Feature-Sliced Design, same convention as `soldi`'s `web/`:
 
-## Learn more
+- `src/app` — Expo Router routes only, no business logic.
+- `src/widgets` — composed screen sections (e.g. `app-shell`).
+- `src/features` — one user action each (`sign-in`, `biometric-unlock`).
+- `src/entities` — domain types and their one hook (`session`, `month`).
+- `src/shared` — `api` (openapi-fetch client + generated types), `ui` (primitives), `lib` (formatters), `config`.
 
-To learn more about developing your project with Expo, look at the following resources:
+Imports only flow downward: `app → widgets → features → entities → shared`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Tooling
 
-## Join the community
+TypeScript strict, ESLint (`eslint-config-expo`), Jest + `jest-expo` + `@testing-library/react-native` (coverage gate at 90% on all four metrics). Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
 
-Join our community of developers creating universal apps.
+```sh
+npm run typecheck
+npm run lint
+npm test -- --coverage
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## License
+
+AGPL-3.0-only, same as `soldi`.
