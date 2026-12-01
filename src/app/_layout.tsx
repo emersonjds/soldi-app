@@ -10,7 +10,9 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="lancar" options={{ presentation: "transparentModal" }} />
+      </Stack>
       <PrivacyCover />
     </AppProviders>
   );

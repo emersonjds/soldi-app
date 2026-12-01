@@ -1,4 +1,4 @@
-import { addMonths } from "./date";
+import { addMonths, previousDay } from "./date";
 
 describe("addMonths", () => {
   it("adds months within the same year", () => {
@@ -15,5 +15,15 @@ describe("addMonths", () => {
 
   it("returns the same month for a zero count", () => {
     expect(addMonths("2026-06", 0)).toBe("2026-06");
+  });
+});
+
+describe("previousDay", () => {
+  it("steps back across a month and a year", () => {
+    expect([previousDay("2026-12-01"), previousDay("2026-03-01"), previousDay("2026-01-01")]).toEqual([
+      "2026-11-30",
+      "2026-02-28",
+      "2025-12-31",
+    ]);
   });
 });

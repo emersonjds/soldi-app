@@ -29,3 +29,10 @@ export const addMonths = (month: string, count: number) => {
   const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + count;
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
 };
+
+/** `2026-12-01` → `2026-11-30`; noon keeps a DST shift from changing the day. */
+export const previousDay = (date: string) => {
+  const noon = new Date(`${date}T12:00:00`);
+  noon.setDate(noon.getDate() - 1);
+  return todayISO(noon);
+};

@@ -7,8 +7,10 @@ import { ApiError } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 import { fromCents } from "@/shared/lib/tier";
 
+export const kindSchema = z.enum(["income", "bill", "daily"]);
+
 const addTransactionSchema = z.object({
-  kind: z.enum(["income", "bill", "daily"]),
+  kind: kindSchema,
   amountCents: z.number().int().positive("Informe um valor"),
   categoryId: z.string().min(1, "Escolha uma categoria"),
   date: z.string(),
