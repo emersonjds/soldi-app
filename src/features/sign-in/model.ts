@@ -18,7 +18,7 @@ export const useSignInForm = () => {
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = form.handleSubmit((values) => signIn.mutateAsync(values));
+  const onSubmit = form.handleSubmit((values) => signIn.mutate(values));
 
   return { form, onSubmit, signIn };
 };
