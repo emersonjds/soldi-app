@@ -20,3 +20,9 @@
 - [ ] A password sign-in opens the tabs without the gate.
 - [ ] Coming back after 5 minutes or more in the background locks. Coming back sooner does not lock, and `inactive` is ignored.
 - [ ] typecheck, lint and tests are green, with coverage ≥ 90% on all four metrics.
+
+## Review follow-ups
+
+- The gate lives in the tabs layout: a route pushed on the root Stack outside `(tabs)` is not gated; move the gate up when the first such route lands.
+- Background is not recorded while already locked, so an Android biometric prompt that backgrounds the app cannot relock it after a successful unlock.
+- Open as cards: privacy overlay for the app-switcher snapshot, and prompting again when a system-cancelled prompt returns to the foreground.
