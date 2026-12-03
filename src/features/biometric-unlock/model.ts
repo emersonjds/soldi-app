@@ -9,10 +9,14 @@ import { shouldLockOnResume, useLockStore } from "@/entities/session/lock";
  * The session cookie is the real credential with the backend; biometrics
  * only protect the already-signed-in app from someone picking up the phone.
  */
-export const unlockWithBiometrics = async (): Promise<boolean> => {
+export type UnlockOutcome = "unlocked" | "refused" | "interrupted";
+
+const INTERRUPTIONS = new Set(["system_cancel", "app_cancel"]);
+
+export const unlockWithBiometrics = async (): Promise<UnlockOutcome> => {
   const hasHardware = await LocalAuthentication.hasHardwareAsync();
   const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-  if (!hasHardware || !isEnrolled) return true;
+  if (!hasHardware || !isEnrolled) return "unlocked";
 
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: "Desbloquear o Soldi",
@@ -21,7 +25,8 @@ export const unlockWithBiometrics = async (): Promise<boolean> => {
     disableDeviceFallback: false,
   });
 
-  return result.success;
+  if (result.success) return "unlocked";
+  return INTERRUPTIONS.has(result.error) ? "interrupted" : "refused";
 };
 
 export const useRelockOnResume = () => {
