@@ -22,7 +22,7 @@ describe("unlockWithBiometrics", () => {
     mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
     mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true });
 
-    await expect(unlockWithBiometrics()).resolves.toBe(true);
+    await expect(unlockWithBiometrics()).resolves.toBe("unlocked");
     expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ promptMessage: "Desbloquear o Soldi" }),
     );
@@ -33,14 +33,24 @@ describe("unlockWithBiometrics", () => {
     mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
     mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
 
-    await expect(unlockWithBiometrics()).resolves.toBe(false);
+    await expect(unlockWithBiometrics()).resolves.toBe("refused");
+  });
+
+  it("reports an interruption when the system or the app cancelled the check", async () => {
+    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
+    mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+    mockedAuthentication.authenticateAsync.mockResolvedValueOnce({ success: false, error: "system_cancel" });
+    mockedAuthentication.authenticateAsync.mockResolvedValueOnce({ success: false, error: "app_cancel" });
+
+    await expect(unlockWithBiometrics()).resolves.toBe("interrupted");
+    await expect(unlockWithBiometrics()).resolves.toBe("interrupted");
   });
 
   it("skips the gate when the device has no biometric hardware", async () => {
     mockedAuthentication.hasHardwareAsync.mockResolvedValue(false);
     mockedAuthentication.isEnrolledAsync.mockResolvedValue(false);
 
-    await expect(unlockWithBiometrics()).resolves.toBe(true);
+    await expect(unlockWithBiometrics()).resolves.toBe("unlocked");
     expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();
   });
 
@@ -48,7 +58,7 @@ describe("unlockWithBiometrics", () => {
     mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
     mockedAuthentication.isEnrolledAsync.mockResolvedValue(false);
 
-    await expect(unlockWithBiometrics()).resolves.toBe(true);
+    await expect(unlockWithBiometrics()).resolves.toBe("unlocked");
     expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();
   });
 });
