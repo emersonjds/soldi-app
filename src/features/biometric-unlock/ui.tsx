@@ -47,7 +47,9 @@ export const BiometricLockScreen = () => {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Entrar com senha"
+            accessibilityState={{ disabled: signOut.isPending }}
             onPress={() => signOut.mutate()}
+            disabled={signOut.isPending}
             className="h-12 items-center justify-center rounded-xl"
           >
             <Text className="text-base font-semibold text-brand">Entrar com senha</Text>
