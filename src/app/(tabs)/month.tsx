@@ -6,6 +6,7 @@ import { useMonth } from "@/entities/month/model";
 import { useSignOut } from "@/entities/session/model";
 import { addMonths, monthLong, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
+import palette from "@/shared/config/palette.json";
 
 export default function MonthScreen() {
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
@@ -37,7 +38,7 @@ export default function MonthScreen() {
 
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator color="#357a6d" />
+            <ActivityIndicator color={palette.brand} />
           </View>
         ) : null}
 
