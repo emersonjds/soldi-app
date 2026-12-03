@@ -1,6 +1,10 @@
+import { act, renderHook } from "@testing-library/react-native";
 import * as LocalAuthentication from "expo-local-authentication";
+import { AppState, type AppStateStatus } from "react-native";
 
-import { unlockWithBiometrics } from "./model";
+import { RELOCK_AFTER_MS, useLockStore } from "@/entities/session/lock";
+
+import { unlockWithBiometrics, useRelockOnResume } from "./model";
 
 jest.mock("expo-local-authentication", () => ({
   hasHardwareAsync: jest.fn(),
@@ -46,5 +50,75 @@ describe("unlockWithBiometrics", () => {
 
     await expect(unlockWithBiometrics()).resolves.toBe(true);
     expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("useRelockOnResume", () => {
+  const backgroundedAt = 1_000_000;
+  let changeAppState: (status: AppStateStatus) => void = () => undefined;
+  const removeListener = jest.fn();
+
+  beforeEach(() => {
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      changeAppState = listener;
+      return { remove: removeListener };
+    });
+    useLockStore.setState({ locked: false, backgroundedAt: null });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const resumeAfter = async (elapsedMs: number) => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(backgroundedAt);
+    await renderHook(() => useRelockOnResume());
+    await act(async () => changeAppState("background"));
+    clock.mockReturnValue(backgroundedAt + elapsedMs);
+    await act(async () => changeAppState("active"));
+  };
+
+  it("locks when the app comes back after five minutes or more in the background", async () => {
+    await resumeAfter(RELOCK_AFTER_MS);
+
+    expect(useLockStore.getState().locked).toBe(true);
+    expect(useLockStore.getState().backgroundedAt).toBeNull();
+  });
+
+  it("stays unlocked when the app comes back within five minutes", async () => {
+    await resumeAfter(RELOCK_AFTER_MS - 1);
+
+    expect(useLockStore.getState().locked).toBe(false);
+    expect(useLockStore.getState().backgroundedAt).toBeNull();
+  });
+
+  it("ignores the inactive state, so the Face ID prompt never relocks the app", async () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(backgroundedAt);
+    await renderHook(() => useRelockOnResume());
+
+    await act(async () => changeAppState("inactive"));
+    expect(useLockStore.getState().backgroundedAt).toBeNull();
+    clock.mockReturnValue(backgroundedAt + RELOCK_AFTER_MS * 2);
+    await act(async () => changeAppState("active"));
+
+    expect(useLockStore.getState().locked).toBe(false);
+  });
+
+  it("does not record a background while already locked, so an Android prompt cannot relock after success", async () => {
+    useLockStore.setState({ locked: true });
+    const clock = jest.spyOn(Date, "now").mockReturnValue(backgroundedAt);
+    await renderHook(() => useRelockOnResume());
+
+    await act(async () => changeAppState("background"));
+    useLockStore.getState().unlock();
+    clock.mockReturnValue(backgroundedAt + RELOCK_AFTER_MS * 2);
+    await act(async () => changeAppState("active"));
+
+    expect(useLockStore.getState().locked).toBe(false);
+  });
+
+  it("stops listening when unmounted", async () => {
+    const { unmount } = await renderHook(() => useRelockOnResume());
+
+    await unmount();
+
+    expect(removeListener).toHaveBeenCalled();
   });
 });

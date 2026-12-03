@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import { api, ApiError, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
+import { useLockStore } from "./lock";
 import { useSession, useSignIn, useSignOut } from "./model";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
@@ -92,6 +93,22 @@ describe("useSignIn", () => {
     });
     expect(queryClient.getQueryData(["session"])).toEqual(user);
     expect(router.replace).toHaveBeenCalledWith("/(tabs)/month");
+  });
+
+  it("unlocks the app before opening the tabs, so a password sign-in skips the biometric gate", async () => {
+    useLockStore.getState().lock();
+    let lockedWhenRouted: boolean | undefined;
+    jest.mocked(router.replace).mockImplementation(() => {
+      lockedWhenRouted = useLockStore.getState().locked;
+    });
+    jest.spyOn(api, "POST").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    const { result } = await renderHook(() => useSignIn(), { wrapper: createWrapper() });
+    await act(async () => {
+      await result.current.mutateAsync({ email: "ana@example.com", password: "secret" });
+    });
+
+    expect(lockedWhenRouted).toBe(false);
   });
 });
 

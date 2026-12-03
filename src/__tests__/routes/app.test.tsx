@@ -1,6 +1,8 @@
 import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 
+import { useLockStore } from "@/entities/session/lock";
 import { api, type Schemas } from "@/shared/api/client";
 
 import RootLayout from "@/app/_layout";
@@ -16,6 +18,23 @@ jest.mock("expo-secure-store", () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
+jest.mock("expo-local-authentication", () => ({
+  hasHardwareAsync: jest.fn(),
+  isEnrolledAsync: jest.fn(),
+  authenticateAsync: jest.fn(),
+}));
+
+const mockedAuthentication = jest.mocked(LocalAuthentication);
+
+const promptResolvesTo = (success: boolean) => {
+  mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
+  mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+  mockedAuthentication.authenticateAsync.mockResolvedValue(
+    success ? { success: true } : { success: false, error: "user_cancel" },
+  );
+};
+
+beforeEach(() => useLockStore.setState({ locked: false, backgroundedAt: null }));
 
 const user: Schemas["User"] = {
   id: "7f1c2b8e-0000-4000-8000-000000000001",
@@ -65,6 +84,7 @@ const appRoutes = {
 };
 
 describe("sign-in route", () => {
+  beforeEach(() => useLockStore.getState().lock());
   afterEach(() => jest.restoreAllMocks());
 
   it("opens the month screen after a successful sign-in", async () => {
@@ -84,6 +104,8 @@ describe("sign-in route", () => {
     await fireEvent.press(screen.getByText("Entrar"));
 
     expect(router.getPathname()).toBe("/month");
+    expect(screen.queryByText("O Soldi está bloqueado")).not.toBeOnTheScreen();
+    expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();
   });
 
   it("stores the session cookie from the real response before opening the month screen", async () => {
@@ -130,7 +152,9 @@ describe("app entry", () => {
     expect(router.getPathname()).toBe("/sign-in");
   });
 
-  it("sends a signed-in user to the month screen", async () => {
+  it("asks a signed-in user for biometrics on cold start, then opens the month screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(true);
     jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
     jest
       .spyOn(api, "GET")
@@ -141,6 +165,20 @@ describe("app entry", () => {
 
     expect(await screen.findByText("Nenhum lançamento neste mês ainda.")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/month");
+    expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the month behind the lock screen when biometrics fail on cold start", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Entrar com senha" })).toBeOnTheScreen();
+    expect(screen.queryByText("Mês")).not.toBeOnTheScreen();
   });
 
   it("shows a spinner while the session is being checked", async () => {
