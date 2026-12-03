@@ -1,4 +1,8 @@
 import * as LocalAuthentication from "expo-local-authentication";
+import { useEffect } from "react";
+import { AppState } from "react-native";
+
+import { shouldLockOnResume, useLockStore } from "@/entities/session/lock";
 
 /**
  * Gates local app access with Face ID/Touch ID (or device PIN fallback).
@@ -18,4 +22,20 @@ export const unlockWithBiometrics = async (): Promise<boolean> => {
   });
 
   return result.success;
+};
+
+export const useRelockOnResume = () => {
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status === "background") {
+        useLockStore.setState({ backgroundedAt: Date.now() });
+        return;
+      }
+      if (status !== "active") return;
+      const { backgroundedAt, lock } = useLockStore.getState();
+      if (shouldLockOnResume(backgroundedAt, Date.now())) lock();
+      useLockStore.setState({ backgroundedAt: null });
+    });
+    return () => subscription.remove();
+  }, []);
 };
