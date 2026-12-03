@@ -1,0 +1,27 @@
+appId: app.getsoldi.mobile
+name: Sign in
+---
+# The session cookie lives in the keychain, which clearState keeps.
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: wrong-password
+- tapOn: Entrar
+- assertVisible: E-mail ou senha incorretos
+- tapOn:
+    id: sign-in-password
+- eraseText
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# The tab bar button reads "Mês, tab, 1 of 2" to VoiceOver.
+- assertVisible: Mês, tab.*
