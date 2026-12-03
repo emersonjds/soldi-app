@@ -1,0 +1,98 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
+import * as LocalAuthentication from "expo-local-authentication";
+
+import { useLockStore } from "@/entities/session/lock";
+import { api } from "@/shared/api/client";
+import { createWrapper } from "@/shared/testing/providers";
+
+import { BiometricLockScreen } from "./ui";
+
+jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+jest.mock("expo-local-authentication", () => ({
+  hasHardwareAsync: jest.fn(),
+  isEnrolledAsync: jest.fn(),
+  authenticateAsync: jest.fn(),
+}));
+
+const mockedAuthentication = jest.mocked(LocalAuthentication);
+
+const renderLockScreen = () => render(<BiometricLockScreen />, { wrapper: createWrapper() });
+
+describe("BiometricLockScreen", () => {
+  beforeEach(() => {
+    useLockStore.setState({ locked: true });
+    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
+    mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("unlocks when the prompt shown on open succeeds", async () => {
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true });
+
+    await renderLockScreen();
+
+    await waitFor(() => expect(useLockStore.getState().locked).toBe(false));
+    expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays locked with both actions when the prompt fails", async () => {
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
+
+    await renderLockScreen();
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Desbloquear" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Entrar com senha" })).toBeOnTheScreen();
+    expect(useLockStore.getState().locked).toBe(true);
+  });
+
+  it("treats an error from the prompt as a failed attempt", async () => {
+    mockedAuthentication.authenticateAsync.mockRejectedValue(new Error("not available"));
+
+    await renderLockScreen();
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Desbloquear" })).toBeEnabled());
+    expect(useLockStore.getState().locked).toBe(true);
+  });
+
+  it("disables unlock while the prompt is open", async () => {
+    mockedAuthentication.authenticateAsync.mockReturnValue(new Promise(() => undefined));
+
+    await renderLockScreen();
+
+    expect(screen.getByRole("button", { name: "Desbloquear" })).toBeDisabled();
+  });
+
+  it("prompts again when the user taps unlock", async () => {
+    mockedAuthentication.authenticateAsync
+      .mockResolvedValueOnce({ success: false, error: "user_cancel" })
+      .mockResolvedValueOnce({ success: true });
+    await renderLockScreen();
+    const unlockButton = screen.getByRole("button", { name: "Desbloquear" });
+    await waitFor(() => expect(unlockButton).toBeEnabled());
+
+    await fireEvent.press(unlockButton);
+
+    await waitFor(() => expect(useLockStore.getState().locked).toBe(false));
+    expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("signs out to the password screen from the lock", async () => {
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    await renderLockScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Entrar com senha" }));
+
+    expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-out");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in"));
+  });
+});
