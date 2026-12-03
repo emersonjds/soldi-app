@@ -1,0 +1,34 @@
+appId: app.getsoldi.mobile
+name: Month
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# Mês opens on the device's month; the seed lives in the API's (SOLDI_TODAY=2026-11-10).
+- repeat:
+    times: 24
+    while:
+      notVisible: novembro de 2026
+    commands:
+      - tapOn: Mês anterior
+- assertVisible: novembro de 2026
+- assertVisible: Saldo hoje
+- assertVisible: R\$.1\.457,50
+- tapOn: Próximo mês
+- assertVisible: dezembro de 2026
+- tapOn: Mês anterior
+- assertVisible: novembro de 2026
+- tapOn: Sair
+- assertVisible: Entrar
