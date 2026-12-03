@@ -1,4 +1,4 @@
-import { ApiError, dataOrThrow } from "./client";
+import { ApiError, apiBaseUrl, dataOrThrow } from "./client";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -37,5 +37,19 @@ describe("dataOrThrow", () => {
     } catch (error) {
       expect(error).toMatchObject({ status: 503, errors: [] });
     }
+  });
+});
+
+describe("apiBaseUrl", () => {
+  it("uses EXPO_PUBLIC_API_URL when it is set", () => {
+    expect(apiBaseUrl("http://192.168.0.10:8080", false)).toBe("http://192.168.0.10:8080");
+  });
+
+  it("points a development build without the variable at the local API", () => {
+    expect(apiBaseUrl(undefined, true)).toBe("http://localhost:8080");
+  });
+
+  it("points a release build without the variable at production", () => {
+    expect(apiBaseUrl(undefined, false)).toBe("https://getsoldi.app");
   });
 });
