@@ -101,6 +101,19 @@ describe("useRelockOnResume", () => {
     expect(useLockStore.getState().locked).toBe(false);
   });
 
+  it("does not record a background while already locked, so an Android prompt cannot relock after success", async () => {
+    useLockStore.setState({ locked: true });
+    const clock = jest.spyOn(Date, "now").mockReturnValue(backgroundedAt);
+    await renderHook(() => useRelockOnResume());
+
+    await act(async () => changeAppState("background"));
+    useLockStore.getState().unlock();
+    clock.mockReturnValue(backgroundedAt + RELOCK_AFTER_MS * 2);
+    await act(async () => changeAppState("active"));
+
+    expect(useLockStore.getState().locked).toBe(false);
+  });
+
   it("stops listening when unmounted", async () => {
     const { unmount } = await renderHook(() => useRelockOnResume());
 
