@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import * as LocalAuthentication from "expo-local-authentication";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { useLockStore } from "@/entities/session/lock";
 import { api } from "@/shared/api/client";
@@ -31,6 +32,41 @@ describe("BiometricLockScreen", () => {
     mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
   });
   afterEach(() => jest.restoreAllMocks());
+
+  describe("coming back to the foreground", () => {
+    let changeAppState: (status: AppStateStatus) => void = () => undefined;
+
+    beforeEach(() => {
+      jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+        changeAppState = listener;
+        return { remove: jest.fn() };
+      });
+    });
+
+    it("prompts again when the system cancelled the prompt", async () => {
+      mockedAuthentication.authenticateAsync
+        .mockResolvedValueOnce({ success: false, error: "system_cancel" })
+        .mockResolvedValueOnce({ success: true });
+      await renderLockScreen();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Desbloquear" })).toBeEnabled());
+
+      await act(async () => changeAppState("active"));
+
+      await waitFor(() => expect(useLockStore.getState().locked).toBe(false));
+      expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(2);
+    });
+
+    it("waits for a tap when the person cancelled the prompt", async () => {
+      mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
+      await renderLockScreen();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Desbloquear" })).toBeEnabled());
+
+      await act(async () => changeAppState("active"));
+
+      expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(1);
+      expect(useLockStore.getState().locked).toBe(true);
+    });
+  });
 
   it("unlocks when the prompt shown on open succeeds", async () => {
     mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true });
