@@ -28,7 +28,8 @@ export const useRelockOnResume = () => {
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
       if (status === "background") {
-        useLockStore.setState({ backgroundedAt: Date.now() });
+        // Android's biometric prompt can background the app while locked; recording it would relock after success.
+        if (!useLockStore.getState().locked) useLockStore.setState({ backgroundedAt: Date.now() });
         return;
       }
       if (status !== "active") return;
