@@ -4,6 +4,7 @@ import { Text } from "react-native";
 import { useLockStore } from "@/entities/session/lock";
 import { useRelockOnResume } from "@/features/biometric-unlock/model";
 import { BiometricLockScreen } from "@/features/biometric-unlock/ui";
+import palette from "@/shared/config/palette.json";
 
 const TAB_ICON: Record<string, string> = {
   month: "📅",
@@ -18,7 +19,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: "#357a6d",
+        tabBarActiveTintColor: palette.brand,
         tabBarIcon: () => <Text style={{ fontSize: 20 }}>{TAB_ICON[route.name] ?? "•"}</Text>,
       })}
     >
