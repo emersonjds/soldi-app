@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
 
+import { useLockStore } from "./lock";
+
 export type Session = Schemas["User"];
 
 const SESSION_QUERY_KEY = ["session"] as const;
@@ -30,6 +32,7 @@ export const useSignIn = () => {
     },
     onSuccess: (session) => {
       queryClient.setQueryData(SESSION_QUERY_KEY, session);
+      useLockStore.getState().unlock();
       router.replace("/(tabs)/month");
     },
   });
