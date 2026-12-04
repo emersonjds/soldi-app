@@ -43,7 +43,8 @@ const SectionLabel = ({ children }: { children: string }) => (
 export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
   const { form, onSubmit, createTransaction, submitError } = useAddTransactionForm(onClose);
   const [kind, amountCents, date] = useWatch({ control: form.control, name: ["kind", "amountCents", "date"] });
-  const { errors } = form.formState;
+  const { errors, isSubmitting } = form.formState;
+  const saving = isSubmitting || createTransaction.isPending;
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const categories = useCategories();
@@ -217,8 +218,8 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
           <Button
             theme="brand"
             h={48}
-            disabled={createTransaction.isPending}
-            icon={createTransaction.isPending ? <Spinner color="brandForeground" /> : undefined}
+            disabled={saving}
+            icon={saving ? <Spinner color="brandForeground" /> : undefined}
             onPress={() => onSubmit()}
           >
             Salvar
