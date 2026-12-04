@@ -1,4 +1,6 @@
-// ponytail: never rendered; the tab bar shows TabAddButton in its place.
+import { Redirect } from "expo-router";
+
+// ponytail: the tab bar shows TabAddButton in its place; only a deep link lands here.
 export default function AddTab() {
-  return null;
+  return <Redirect href="/add-transaction" />;
 }

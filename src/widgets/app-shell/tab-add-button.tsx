@@ -9,15 +9,14 @@ export const TabAddButton = () => (
     <Button
       circular
       theme="brand"
-      w={56}
-      h={56}
-      mt={-20}
+      w={48}
+      h={48}
       icon={Plus}
       scaleIcon={1.4}
       accessibilityRole="button"
       accessibilityLabel="Lançar"
       onPress={() => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
         router.push("/add-transaction");
       }}
     />

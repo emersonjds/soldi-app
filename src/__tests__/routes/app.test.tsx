@@ -29,8 +29,8 @@ jest.mock("expo-local-authentication", () => ({
   authenticateAsync: jest.fn(),
 }));
 jest.mock("expo-haptics", () => ({
-  selectionAsync: jest.fn(),
-  impactAsync: jest.fn(),
+  selectionAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
   ImpactFeedbackStyle: { Light: "light" },
 }));
 
@@ -224,6 +224,18 @@ describe("lançar route", () => {
   });
 });
 
+describe("add tab route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sends a deep link to the add tab on to Lançar", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: [], error: undefined, response: responseOf(200) });
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/add" });
+
+    expect(router.getPathname()).toBe("/add-transaction");
+  });
+});
+
 describe("contas fixas route", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -309,7 +321,7 @@ describe("tab bar", () => {
     expect(screen.getByRole("button", { name: "Lançar" })).toBeOnTheScreen();
   });
 
-  it.each(["/month", "/settings"])("opens Lançar from the center button on %s", async (initialUrl) => {
+  it.each(["/month", "/spending", "/savings", "/settings"])("opens Lançar from the center button on %s", async (initialUrl) => {
     monthLoads();
     const router = await renderRouter(appRoutes, { initialUrl });
 
