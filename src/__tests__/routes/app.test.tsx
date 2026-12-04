@@ -5,11 +5,15 @@ import * as SecureStore from "expo-secure-store";
 import RootLayout from "@/app/_layout";
 import SignInScreen from "@/app/(auth)/sign-in";
 import TabsLayout from "@/app/(tabs)/_layout";
+import AddTab from "@/app/(tabs)/add";
 import MonthScreen from "@/app/(tabs)/month";
+import SavingsScreen from "@/app/(tabs)/savings";
 import SettingsScreen from "@/app/(tabs)/settings";
+import SpendingScreen from "@/app/(tabs)/spending";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
 import Index from "@/app/index";
+import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useLockStore } from "@/entities/session/lock";
 import { api, type Schemas } from "@/shared/api/client";
 
@@ -24,6 +28,11 @@ jest.mock("expo-local-authentication", () => ({
   isEnrolledAsync: jest.fn(),
   authenticateAsync: jest.fn(),
 }));
+jest.mock("expo-haptics", () => ({
+  selectionAsync: jest.fn(),
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: "light" },
+}));
 
 const mockedAuthentication = jest.mocked(LocalAuthentication);
 
@@ -35,7 +44,10 @@ const promptResolvesTo = (success: boolean) => {
   );
 };
 
-beforeEach(() => useLockStore.setState({ locked: false, backgroundedAt: null }));
+beforeEach(() => {
+  useLockStore.setState({ locked: false, backgroundedAt: null });
+  useSelectedMonth.setState({ month: "2026-11" });
+});
 
 const user: Schemas["User"] = {
   id: "7f1c2b8e-0000-4000-8000-000000000001",
@@ -81,6 +93,9 @@ const appRoutes = {
   "(auth)/sign-in": SignInScreen,
   "(tabs)/_layout": TabsLayout,
   "(tabs)/month": MonthScreen,
+  "(tabs)/spending": SpendingScreen,
+  "(tabs)/add": AddTab,
+  "(tabs)/savings": SavingsScreen,
   "(tabs)/settings": SettingsScreen,
   "add-transaction": AddTransactionScreen,
   bills: BillsScreen,
@@ -269,6 +284,51 @@ describe("month screen", () => {
     await fireEvent.press(screen.getByText("Ajustes"));
 
     expect(await screen.findByRole("button", { name: "Contas fixas" })).toBeOnTheScreen();
+  });
+});
+
+describe("tab bar", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const monthLoads = () =>
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: monthView("2026-11"), error: undefined, response: responseOf(200) });
+
+  it("shows the five tabs with the Lançar button in the middle", async () => {
+    monthLoads();
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    for (const label of ["Mês", "Para onde vai", "Economia", "Ajustes"]) {
+      expect(screen.getByText(label)).toBeOnTheScreen();
+    }
+    expect(screen.getByRole("button", { name: "Lançar" })).toBeOnTheScreen();
+  });
+
+  it.each(["/month", "/settings"])("opens Lançar from the center button on %s", async (initialUrl) => {
+    monthLoads();
+    const router = await renderRouter(appRoutes, { initialUrl });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Lançar" }));
+
+    expect(router.getPathname()).toBe("/add-transaction");
+  });
+
+  it("keeps the month picked on Mês when opening Para onde vai", async () => {
+    monthLoads();
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByLabelText("Próximo mês"));
+    await fireEvent.press(screen.getByText("Para onde vai"));
+
+    expect(router.getPathname()).toBe("/spending");
+    expect(screen.getByRole("header", { name: "Para onde vai" })).toBeOnTheScreen();
+    expect(screen.getAllByText("dezembro de 2026").length).toBeGreaterThan(0);
+    expect(screen.queryByText("novembro de 2026")).not.toBeOnTheScreen();
   });
 });
 
