@@ -89,7 +89,6 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <Sheet
-      modal
       open
       snapPoints={[92]}
       dismissOnSnapToBottom
