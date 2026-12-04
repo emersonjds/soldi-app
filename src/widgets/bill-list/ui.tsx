@@ -63,7 +63,8 @@ const BillRow = ({ item: { bill, row, category }, onEdit, onPayVariable }: BillR
       </XStack>
       <YStack items="flex-end" gap="1">
         {amount ? <Text color="foreground">{`${estimate}${formatBRL(amount)}`}</Text> : null}
-        {row ? <BillPayPill row={row} name={bill.name} onPayVariable={onPayVariable} /> : null}
+        {/* Keyed: FlashList recycles cells, a pill's mutation state must not follow the cell to another bill. */}
+        {row ? <BillPayPill key={row.bill_id} row={row} name={bill.name} onPayVariable={onPayVariable} /> : null}
       </YStack>
     </XStack>
   );
