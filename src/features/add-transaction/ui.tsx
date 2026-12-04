@@ -14,9 +14,9 @@ import type { Schemas } from "@/shared/api/client";
 import { calendarDay, dayMonth, previousDay, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents, TIER_LABEL, type Tier, tierOf } from "@/shared/lib/tier";
+import { AmountKeypad } from "@/shared/ui/amount-keypad";
 import { CategoryIcon } from "@/shared/ui/category-icon";
 
-import { AmountKeypad } from "./amount-keypad";
 import { kindSchema, useAddTransactionForm } from "./model";
 
 const KIND_LABEL: Record<Schemas["CategoryKind"], string> = { income: "Entrada", bill: "Conta", daily: "Diário" };
