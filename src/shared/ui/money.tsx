@@ -31,7 +31,7 @@ const spoken = (amount: string) => {
 
 /** A money amount from the API (Decimal string), formatted pt-BR with tabular figures. */
 export const Money = ({ amount, size = "row", tone = "neutral" }: { amount: string; size?: Size; tone?: Tone }) => {
-  const sign = tone === "income" ? "+" : "";
+  const sign = tone === "income" && cents(amount) > 0 ? "+" : "";
   const formatted = `${sign}${formatBRL(amount)}`;
   const label = `${sign ? "mais " : ""}${spoken(amount)}`;
   const text = { color: COLOR[tone], fontWeight: "700", fontVariant: ["tabular-nums"] } as const;

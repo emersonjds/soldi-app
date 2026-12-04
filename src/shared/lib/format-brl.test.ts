@@ -9,6 +9,10 @@ describe("formatBRL", () => {
     expect(formatBRL("0")).toBe("R$\u00a00,00");
   });
 
+  it("formats negative zero as zero", () => {
+    expect(formatBRL("-0.00")).toBe("R$\u00a00,00");
+  });
+
   it("formats a negative amount", () => {
     expect(formatBRL("-50.25")).toBe("-R$\u00a050,25");
   });
