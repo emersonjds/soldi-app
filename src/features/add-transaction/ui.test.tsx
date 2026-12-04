@@ -107,7 +107,7 @@ const mockGet = ({ monthPending = false, categoryList = categories, categoriesFa
     if (path === "/api/categories")
       return categoriesFail ? Promise.reject(new TypeError("Network request failed")) : ok(categoryList);
     if (path === "/api/settings") return ok(settings);
-    return monthPending ? new Promise(() => {}) : ok(month);
+    return monthPending ? new Promise(() => undefined) : ok(month);
   });
 
 const mockPostSuccess = () =>
@@ -264,7 +264,7 @@ describe("AddTransactionSheet", () => {
 
   it("disables Salvar while saving", async () => {
     mockGet();
-    jest.spyOn(api, "POST").mockReturnValue(new Promise(() => {}));
+    jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
     const { user } = await renderSheet();
 
     await typeAmount(user, "5");
