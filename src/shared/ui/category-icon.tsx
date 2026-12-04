@@ -125,20 +125,22 @@ const CATEGORY_COLOR = /^cat-([1-9]|1\d|2[0-4])$/;
 const colorToken = (color: string): ColorTokens =>
   CATEGORY_COLOR.test(color) ? (color.replace("-", "") as ColorTokens) : "mutedForeground";
 
-export const CategoryIcon = ({ icon, color }: { icon: string; color: string }) => {
+export const CategoryIcon = ({ icon, color, size = 28 }: { icon: string; color: string; size?: number }) => {
   const Icon = ICONS[icon];
   return (
     <View
       testID={Icon ? undefined : "category-dot"}
       aria-hidden
-      w={28}
-      h={28}
+      w={size}
+      h={size}
       rounded="full"
       bg={colorToken(color)}
       items="center"
       justify="center"
     >
-      {Icon ? <Icon testID="category-glyph" size={16} color={getTokens().color.brandForeground.val} /> : null}
+      {Icon ? (
+        <Icon testID="category-glyph" size={Math.round(size * 0.57)} color={getTokens().color.brandForeground.val} />
+      ) : null}
     </View>
   );
 };

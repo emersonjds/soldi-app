@@ -1,0 +1,61 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRef } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { type Bill, useCreateBill, useUpdateBill } from "@/entities/bill/model";
+import { cents, fromCents } from "@/shared/lib/tier";
+
+const isDueDay = (text: string) => /^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 31;
+
+const editBillSchema = z.object({
+  name: z.string().trim().min(1, "Informe o nome").max(100),
+  amountCents: z.number().int().positive("Informe um valor"),
+  dueDay: z.string().refine(isDueDay, "Escolha um dia de 1 a 31"),
+  categoryId: z.string().min(1, "Escolha uma categoria"),
+  variable: z.boolean(),
+});
+
+export type EditBillValues = z.infer<typeof editBillSchema>;
+
+export const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
+
+const defaultsOf = (bill?: Bill): EditBillValues => ({
+  name: bill?.name ?? "",
+  amountCents: bill?.amount ? cents(bill.amount) : 0,
+  dueDay: bill ? String(bill.due_day) : "",
+  categoryId: bill?.category_id ?? "",
+  variable: bill?.variable ?? false,
+});
+
+export const useEditBillForm = (bill: Bill | undefined, onDone: () => void) => {
+  const createBill = useCreateBill();
+  const updateBill = useUpdateBill();
+  const saving = useRef(false);
+  const form = useForm<EditBillValues>({ resolver: zodResolver(editBillSchema), defaultValues: defaultsOf(bill) });
+
+  const onSubmit = () =>
+    form.handleSubmit(async (values) => {
+      if (saving.current) return;
+      saving.current = true;
+      const fields = {
+        name: values.name,
+        amount: fromCents(values.amountCents),
+        due_day: Number(values.dueDay),
+        category_id: values.categoryId,
+        ...(values.variable !== (bill?.variable ?? false) && { variable: values.variable }),
+      };
+      await (bill ? updateBill.mutateAsync({ id: bill.id, ...fields }) : createBill.mutateAsync(fields))
+        .then(onDone, () => undefined)
+        .finally(() => {
+          saving.current = false;
+        });
+    })();
+
+  const setActive = (id: string, active: boolean) => updateBill.mutate({ id, active }, { onSuccess: onDone });
+
+  const pending = form.formState.isSubmitting || createBill.isPending || updateBill.isPending;
+  const submitError = createBill.isError || updateBill.isError ? SAVE_FAILED : null;
+
+  return { form, onSubmit, setActive, pending, submitError };
+};
