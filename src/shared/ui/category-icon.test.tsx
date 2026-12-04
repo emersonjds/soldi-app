@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react-native";
 
+import palette from "@/shared/config/palette.json";
 import { createWrapper } from "@/shared/testing/providers";
 
-import tailwindConfig from "../../../tailwind.config";
 import { CategoryIcon } from "./category-icon";
 
 describe("CategoryIcon", () => {
@@ -10,7 +10,7 @@ describe("CategoryIcon", () => {
     await render(<CategoryIcon icon="shopping-cart" color="cat-3" />, { wrapper: createWrapper() });
     expect(screen.getByTestId("category-glyph", { includeHiddenElements: true })).toHaveProp(
       "stroke",
-      tailwindConfig.theme.extend.colors["brand-foreground"],
+      palette["brand-foreground"],
     );
   });
 
