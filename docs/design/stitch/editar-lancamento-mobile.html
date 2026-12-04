@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Soldi — Editar lançamento</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#2d3136",
+            "primary-fixed-dim": "#8fd4c4",
+            "primary": "#166155",
+            "surface-dim": "#d7dae1",
+            "surface-container-high": "#e5e8ef",
+            "surface-variant": "#e0e2e9",
+            "tertiary-container": "#846c2e",
+            "on-primary-container": "#c3fff0",
+            "tertiary": "#6a5418",
+            "on-surface": "#181c21",
+            "primary-fixed": "#abf0e0",
+            "secondary-container": "#febf96",
+            "error": "#ba1a1a",
+            "secondary": "#835332",
+            "tertiary-fixed-dim": "#e1c37c",
+            "on-secondary-container": "#794b2b",
+            "on-secondary-fixed": "#311300",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#bec9c5",
+            "surface": "#f7f9ff",
+            "surface-tint": "#21695d",
+            "secondary-fixed": "#ffdcc7",
+            "error-container": "#ffdad6",
+            "background": "#f7f9ff",
+            "surface-container-highest": "#e0e2e9",
+            "surface-bright": "#f7f9ff",
+            "tertiary-fixed": "#ffdf95",
+            "outline": "#6f7976",
+            "on-primary-fixed": "#00201b",
+            "on-tertiary-container": "#fff2da",
+            "inverse-primary": "#8fd4c4",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#eef1f8",
+            "on-surface-variant": "#3f4946",
+            "surface-container-low": "#f1f4fa",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#251a00",
+            "on-primary-fixed-variant": "#005045",
+            "on-background": "#181c21",
+            "secondary-fixed-dim": "#f8b991",
+            "primary-container": "#357a6d",
+            "surface-container": "#ebeef5",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#673c1d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin-mobile": "1.25rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-currency": ["Inter"],
+            "display-cents": ["Inter"],
+            "headline-md": ["Inter"],
+            "caption": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-dim flex items-center justify-center min-h-screen">
+<div class="w-full max-w-[390px] h-[844px] bg-surface relative overflow-hidden shadow-2xl flex flex-col">
+<!-- Dimmed Background: Mês - Visão Geral -->
+<div class="flex-1 flex flex-col px-margin-mobile pt-12 pb-6 select-none pointer-events-none">
+<div class="flex items-center justify-between mb-5">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Mês</h1>
+<p class="font-caption text-caption text-on-surface-variant">Novembro 2024</p>
+</div>
+<div class="inline-flex items-center gap-1.5 bg-primary-fixed/60 text-primary px-2.5 py-1 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm">Folga</span>
+</div>
+</div>
+<!-- Summary Card -->
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl p-4 mb-4">
+<p class="font-caption text-caption text-on-surface-variant mb-1">Saldo previsto</p>
+<p class="font-display-currency-mobile text-display-currency-mobile text-on-surface tabular-nums">R$ 2.840,50</p>
+<div class="flex items-center gap-2 mt-3">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-fixed-dim"></span>
+<span class="w-2 h-2 rounded-full bg-primary-fixed-dim"></span>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</div>
+</div>
+<!-- Background Transaction List -->
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-2xl divide-y divide-outline-variant/40">
+<div class="flex items-center justify-between p-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/50 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">autorenew</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Netflix</p>
+<p class="font-caption text-caption text-on-surface-variant">Assinaturas · 10 nov</p>
+</div>
+</div>
+<p class="font-label-md text-label-md text-on-surface tabular-nums">-R$ 39,90</p>
+</div>
+<div class="flex items-center justify-between p-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Mercado</p>
+<p class="font-caption text-caption text-on-surface-variant">Alimentação · 08 nov</p>
+</div>
+</div>
+<p class="font-label-md text-label-md text-on-surface tabular-nums">-R$ 214,30</p>
+</div>
+</div>
+</div>
+<!-- Semi-transparent Dark Backdrop Scrim -->
+<div class="absolute inset-0 bg-on-surface/40 z-20"></div>
+<!-- Bottom Sheet: Editar lançamento -->
+<div class="absolute bottom-0 left-0 right-0 z-30 bg-surface-container-lowest rounded-t-[24px] shadow-[0_-8px_24px_rgba(31,35,40,0.10)] flex flex-col max-h-[92%]">
+<!-- Top Drag Handle -->
+<div class="w-9 h-1 rounded-full bg-outline-variant/60 mx-auto mt-2.5 mb-1 shrink-0"></div>
+<!-- Header -->
+<div class="flex items-center justify-between px-margin-mobile pt-2 pb-3 shrink-0">
+<h2 class="font-headline-md text-headline-md text-on-surface">Editar lançamento</h2>
+<button aria-label="Fechar" class="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Scrollable Body -->
+<div class="flex-1 overflow-y-auto px-margin-mobile pb-4 space-y-5">
+<!-- Series Block -->
+<div class="bg-surface-container-low border border-outline-variant/50 rounded-2xl p-4">
+<!-- Top Row -->
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-md text-label-md text-on-surface">Parte de uma série de 12</span>
+<span class="inline-flex items-center gap-1 bg-surface-container-lowest border border-outline-variant/60 rounded-full px-2.5 py-0.5 font-label-sm text-label-sm text-on-surface-variant tabular-nums">
+              ↻ 3/12
+            </span>
+</div>
+<!-- Radio List -->
+<div class="space-y-1" id="series-radio-group">
+<button class="series-radio-btn w-full flex items-center justify-between py-2.5 px-1 rounded-lg text-left active:scale-[0.99] transition-transform" data-option="this" type="button">
+<span class="font-body-md text-body-md text-on-surface font-medium">Só este</span>
+<span class="radio-circle w-5 h-5 rounded-full border-2 border-primary-container bg-primary-container flex items-center justify-center">
+<span class="radio-dot w-2 h-2 rounded-full bg-on-primary"></span>
+</span>
+</button>
+<button class="series-radio-btn w-full flex items-center justify-between py-2.5 px-1 rounded-lg text-left active:scale-[0.99] transition-transform" data-option="following" type="button">
+<span class="font-body-md text-body-md text-on-surface">Este e os próximos</span>
+<span class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-surface-container-lowest flex items-center justify-center">
+<span class="radio-dot w-2 h-2 rounded-full bg-on-primary hidden"></span>
+</span>
+</button>
+<button class="series-radio-btn w-full flex items-center justify-between py-2.5 px-1 rounded-lg text-left active:scale-[0.99] transition-transform" data-option="all" type="button">
+<span class="font-body-md text-body-md text-on-surface">Toda a série</span>
+<span class="radio-circle w-5 h-5 rounded-full border-2 border-outline-variant bg-surface-container-lowest flex items-center justify-center">
+<span class="radio-dot w-2 h-2 rounded-full bg-on-primary hidden"></span>
+</span>
+</button>
+</div>
+<!-- Divider -->
+<div class="border-t border-outline-variant/50 my-3"></div>
+<!-- Meses na série -->
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-md text-label-md text-on-surface">Meses na série</p>
+<p class="font-caption text-caption text-on-surface-variant mt-0.5 tabular-nums">+3× R$ 39,90 · até jan 2028</p>
+</div>
+<div class="flex items-center gap-2.5">
+<button aria-label="Diminuir meses" class="w-9 h-9 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all" id="btn-minus" type="button">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<span class="w-6 text-center font-label-md text-label-md text-on-surface tabular-nums" id="months-count">12</span>
+<button aria-label="Aumentar meses" class="w-9 h-9 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all" id="btn-plus" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Large Tappable Amount Display -->
+<button class="w-full py-2 flex items-baseline justify-center gap-1.5 border-b border-outline-variant/40 active:scale-[0.98] transition-transform" type="button">
+<span class="font-headline-md text-headline-md text-on-surface-variant">R$</span>
+<span class="font-display-currency-mobile text-display-currency-mobile text-on-surface tabular-nums">39<span class="font-display-cents text-display-cents align-top ml-0.5">,90</span></span>
+</button>
+<!-- Category Chip -->
+<div class="flex items-center justify-between py-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Categoria</span>
+<button class="inline-flex items-center gap-2.5 pr-3 pl-1.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/50 active:scale-95 transition-transform" type="button">
+<span class="w-10 h-10 rounded-full bg-tertiary-fixed/60 text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">autorenew</span>
+</span>
+<span class="font-label-md text-label-md text-on-surface">Assinaturas</span>
+</button>
+</div>
+<!-- Description Field (Observação) -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="observacao">Observação</label>
+<input class="w-full h-12 px-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" id="observacao" type="text" value="Netflix"/>
+</div>
+<!-- Date Chip / Field (Data) -->
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-md text-label-md text-on-surface-variant">Data</span>
+<button class="inline-flex items-center gap-2 px-3.5 h-11 rounded-xl bg-surface-container-low border border-outline-variant/60 font-label-md text-label-md text-on-surface active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_today</span>
+<span>10 nov</span>
+</button>
+</div>
+</div>
+<!-- Pinned Footer -->
+<div class="px-margin-mobile pt-3 pb-6 bg-surface-container-lowest border-t border-outline-variant/30 shrink-0 flex flex-col items-center gap-2">
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary active:scale-[0.98] transition-all" type="button">
+          Salvar
+        </button>
+<button class="h-11 px-6 rounded-xl text-error font-label-md text-label-md hover:bg-error-container/40 active:scale-[0.98] transition-all" type="button">
+          Excluir
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const radioButtons = document.querySelectorAll('.series-radio-btn');
+    radioButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        radioButtons.forEach(b => {
+          const circle = b.querySelector('.radio-circle');
+          const dot = b.querySelector('.radio-dot');
+          const label = b.querySelector('span');
+          circle.classList.remove('border-primary-container', 'bg-primary-container');
+          circle.classList.add('border-outline-variant', 'bg-surface-container-lowest');
+          dot.classList.add('hidden');
+          label.classList.remove('font-medium');
+        });
+        const activeCircle = btn.querySelector('.radio-circle');
+        const activeDot = btn.querySelector('.radio-dot');
+        const activeLabel = btn.querySelector('span');
+        activeCircle.classList.remove('border-outline-variant', 'bg-surface-container-lowest');
+        activeCircle.classList.add('border-primary-container', 'bg-primary-container');
+        activeDot.classList.remove('hidden');
+        activeLabel.classList.add('font-medium');
+      });
+    });
+
+    let months = 12;
+    const monthsDisplay = document.getElementById('months-count');
+    document.getElementById('btn-minus').addEventListener('click', () => {
+      if (months > 1) {
+        months--;
+        monthsDisplay.textContent = months;
+      }
+    });
+    document.getElementById('btn-plus').addEventListener('click', () => {
+      months++;
+      monthsDisplay.textContent = months;
+    });
+  </script>
+</body></html>

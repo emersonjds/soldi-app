@@ -28,6 +28,7 @@
       "!android",
       "!assets",
       "!coverage",
+      "!docs/design/stitch",
       "!openapi.json",
       "!src/shared/api/schema.d.ts",
       "!**/*.md"

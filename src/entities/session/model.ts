@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
+import { resetSelectedMonth } from "@/entities/month/@x/session";
 import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
 
@@ -47,6 +48,7 @@ export const useSignOut = () => {
     onSettled: async () => {
       await sessionCookieStore.clear();
       queryClient.clear();
+      resetSelectedMonth();
       router.replace("/(auth)/sign-in");
     },
   });
