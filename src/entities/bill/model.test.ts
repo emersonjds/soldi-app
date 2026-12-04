@@ -59,14 +59,26 @@ const conflict = {
   response: new Response(null, { status: 409 }),
 };
 
+// Same bill, next month: pay and unpay of 2026-11 must leave it alone.
+const decemberRow: Schemas["BillOfMonth"] = {
+  ...internetRow,
+  due_date: "2026-12-10",
+  lands_on: "2026-12-10",
+  paid: true,
+  transaction_id: "tx-2",
+};
+
+const december: Schemas["MonthView"] = { ...month, month: "2026-12", bills_of_month: [decemberRow] };
+
 const seededClient = () => {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(["month", "2026-11"], month);
+  queryClient.setQueryData(["month", "2026-12"], december);
   return queryClient;
 };
 
-const rowsOf = (queryClient: ReturnType<typeof createTestQueryClient>) =>
-  queryClient.getQueryData<Schemas["MonthView"]>(["month", "2026-11"])?.bills_of_month;
+const rowsOf = (queryClient: ReturnType<typeof createTestQueryClient>, monthKey = "2026-11") =>
+  queryClient.getQueryData<Schemas["MonthView"]>(["month", monthKey])?.bills_of_month;
 
 describe("useBills", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -165,6 +177,30 @@ describe("usePayBill", () => {
     await waitFor(() =>
       expect(rowsOf(queryClient)).toEqual([{ ...internetRow, paid: true, overdue: false, lands_on: null }, otherRow]),
     );
+    expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
+  });
+
+  it("undoes only its own row when another payment is still in flight", async () => {
+    let failFirst: (reply: typeof conflict) => void = () => undefined;
+    jest
+      .spyOn(api, "POST")
+      .mockReturnValueOnce(new Promise((resolve) => (failFirst = resolve)))
+      .mockReturnValue(new Promise(() => undefined));
+    const queryClient = seededClient();
+    const wrapper = createWrapper(queryClient);
+
+    const first = await renderHook(() => usePayBill(), { wrapper });
+    const second = await renderHook(() => usePayBill(), { wrapper });
+    await act(async () => {
+      first.result.current.mutate({ billId: "bill-1", month: "2026-11" });
+    });
+    await act(async () => {
+      second.result.current.mutate({ billId: "bill-3", month: "2026-11" });
+    });
+    await act(async () => failFirst(conflict));
+
+    await waitFor(() => expect(first.result.current.isError).toBe(true));
+    expect(rowsOf(queryClient)).toEqual([internetRow, { ...otherRow, paid: true, overdue: false, lands_on: null }]);
   });
 
   it("puts the row back and refreshes bills and months when the payment fails", async () => {
@@ -202,6 +238,7 @@ describe("useUnpayBill", () => {
       .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(["month", "2026-11"], paidMonth);
+    queryClient.setQueryData(["month", "2026-12"], december);
 
     const { result } = await renderHook(() => useUnpayBill(), { wrapper: createWrapper(queryClient) });
     await act(() => result.current.mutateAsync({ billId: "bill-1", month: "2026-11" }));
@@ -211,6 +248,7 @@ describe("useUnpayBill", () => {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
     });
     expect(rowsOf(queryClient)).toEqual([{ ...internetRow, paid: false, overdue: true, transaction_id: null }]);
+    expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
   });
 
   it("puts the paid row back when undoing fails", async () => {
