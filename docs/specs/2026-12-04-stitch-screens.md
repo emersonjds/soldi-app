@@ -350,7 +350,7 @@ Shared top: 5 logo dots + "Soldi" + "Seu mês no verde.".
 | ~~`TypedConfirmSheet`~~ | dropped (§3.2): one user left (Apagar lançamentos), built inline in SOLM-40 | — |
 | `AlertBanner` | danger / warning; icon + text + link | Mês, Posso comprar |
 | `ActionSheet` | native action sheet wrapper | ⋮ menus, Sair |
-| `TabBar` center `[+]` | 56 pt raised brand circle | tabs |
+| `TabBar` center `[+]` | 48 pt brand circle inside the bar (a raised button loses touches on Android) | tabs |
 
 Already shipped and reused as-is: keypad, `BillRow`, `PayAmountSheet` (SOLM-32/37).
 
@@ -361,7 +361,7 @@ Already shipped and reused as-is: keypad, `BillRow`, `PayAmountSheet` (SOLM-32/3
 3. One `transaction/[id]` route — **one route**: one form to learn; series members get a busier header, acceptable.
 4. Fatura as Mês row + Cartões in Ajustes — **row + Ajustes**: Mês stays scannable; heavy card users pay one extra push.
 5. Hide tab bar on pushed screens — **hide**: native standard, more room; switching tabs needs a back first.
-6. Center [+] — `tabBarButton` on a never-rendered route, 56 pt raised brand circle, `Plus` icon, a11y "Lançar", no text label, never "selected", light-impact haptic, opens `/lancar` from every tab: one entry point everywhere; costs a little bar height and a custom button to test.
+6. Center [+] — `tabBarButton` on a never-rendered route, 48 pt brand circle inside the bar (a raised button loses touches on Android), `Plus` icon, a11y "Lançar", no text label, never "selected", light-impact haptic, opens `/lancar` from every tab: one entry point everywhere; costs a custom button to test.
 
 ## 3. Architecture and plan
 
