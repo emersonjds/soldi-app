@@ -7,6 +7,7 @@ import { useSignOut } from "@/entities/session/model";
 import { addMonths, monthLong, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import palette from "@/shared/config/palette.json";
+import { AddTransactionFab } from "@/widgets/app-shell/add-transaction-fab";
 
 export default function MonthScreen() {
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
@@ -68,6 +69,8 @@ export default function MonthScreen() {
           Sair
         </Text>
       </View>
+
+      <AddTransactionFab />
     </SafeAreaView>
   );
 }

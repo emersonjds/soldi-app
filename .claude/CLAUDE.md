@@ -30,10 +30,12 @@ Native iOS/Android client for Soldi (personal-finance thermometer), consuming So
 - Expo SDK (latest stable), Expo Router (file-based, typed routes), TypeScript strict, React Compiler on.
 - State: TanStack Query for all server state (mirrors `soldi-web`'s `web/`); zustand only for client-only UI state a card brief names explicitly. No Redux, no Context-as-store.
 - Forms: `react-hook-form` + `zod` + `@hookform/resolvers`, same pattern as `web/`.
-- Styling: NativeWind v4, tokens copied 1:1 from `soldi-web`'s `web/src/styles/presets/soldi.css` into `tailwind.config.js` (`docs/design/tokens.md` is the source of truth; never a raw hex outside that file).
+- Components: **Tamagui is the default component library** (owner rule, 2026-12-01, SOLM-32). Every UI piece starts from a Tamagui component (`Button`, `Input`, `Sheet`, `ToggleGroup`, `Switch`, `Toast`, `XStack`/`YStack`, …), adapted when needed. A component is built from scratch only when Tamagui has nothing that covers the need. Never hand-roll what Tamagui already ships.
+- Styling: NativeWind v4 stays allowed for layout and styling alongside Tamagui. Colors live once in `src/shared/config/palette.json` (tokens copied 1:1 from `soldi-web`'s `web/src/styles/presets/soldi.css`, `docs/design/tokens.md` is the source of truth); `tailwind.config.js` and `tamagui.config.ts` both read it, never a raw hex anywhere else.
 - API: `openapi-fetch` against the same `openapi.json` the server serves; `pnpm`-equivalent `npm run gen:api` regenerates `src/shared/api/schema.d.ts`. Session cookie persisted via `expo-secure-store` (the backend has no token auth, only the `__Host-soldi_session` cookie, D6 in `soldi-web`).
 - Lists: `@shopify/flash-list` for every long scroll (ledger, bills). Never a plain `ScrollView` map over unbounded data.
 - Auth: email/password sign-in against the same endpoint as web; after a successful session, Face ID/Touch ID (`expo-local-authentication`) unlocks the app on relaunch without re-entering the password (the session cookie itself is the credential; biometrics gate *local* app access, not the API).
+- Naming (owner rule, 2026-12-01): every variable, parameter, callback argument, catch binding and function has a semantic name (`storedCookie`, `error`, `day`), never `v`/`e`/`d`/`b`. Any dev understands a snippet in at most 10 seconds; tests included.
 - Testing: Jest + `jest-expo` + `@testing-library/react-native`, coverage ≥ 90% four metrics, same bar as `web/`.
 
 ## Money and locale
