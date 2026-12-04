@@ -48,3 +48,8 @@ export const dataOrThrow = <Data>(result: Result<Data>): Data => {
   if (result.data !== undefined) return result.data;
   throw problemOf(result);
 };
+
+/** For answers without a body (204): only the status tells success. */
+export const okOrThrow = (result: Result<unknown>) => {
+  if (!result.response.ok) throw problemOf(result);
+};

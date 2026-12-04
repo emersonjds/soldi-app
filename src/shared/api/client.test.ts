@@ -1,4 +1,4 @@
-import { ApiError, apiBaseUrl, dataOrThrow } from "./client";
+import { ApiError, apiBaseUrl, dataOrThrow, okOrThrow } from "./client";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -37,6 +37,15 @@ describe("dataOrThrow", () => {
     } catch (error) {
       expect(error).toMatchObject({ status: 503, errors: [] });
     }
+  });
+});
+
+describe("okOrThrow", () => {
+  it("accepts an empty success and throws an empty failure", () => {
+    expect(okOrThrow({ response: new Response(null, { status: 204 }) })).toBeUndefined();
+    expect(() => okOrThrow({ response: new Response(null, { status: 401, statusText: "Unauthorized" }) })).toThrow(
+      new ApiError(401, "Unauthorized"),
+    );
   });
 });
 
