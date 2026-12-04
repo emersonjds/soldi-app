@@ -22,4 +22,14 @@ describe("selected month store", () => {
 
     expect(useSelectedMonth.getState().month).toBe("2027-01");
   });
+
+  it("resets to the São Paulo month of the moment it is called", () => {
+    const useSelectedMonth = loadStore();
+    useSelectedMonth.getState().setMonth("2020-01");
+    jest.useFakeTimers({ now: new Date("2026-12-04T12:00:00-03:00") });
+
+    useSelectedMonth.getState().reset();
+
+    expect(useSelectedMonth.getState().month).toBe("2026-12");
+  });
 });

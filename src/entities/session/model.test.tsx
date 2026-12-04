@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
+import { useSelectedMonth } from "@/entities/month/selected-month";
 import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
@@ -113,7 +114,23 @@ describe("useSignIn", () => {
 });
 
 describe("useSignOut", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("puts the month back on the current São Paulo month for the next account", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-04T12:00:00-03:00"), advanceTimers: true });
+    useSelectedMonth.getState().setMonth("2020-01");
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const { result } = await renderHook(() => useSignOut(), { wrapper: createWrapper(createTestQueryClient()) });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(useSelectedMonth.getState().month).toBe("2026-12");
+  });
 
   it("clears the stored cookie and every cached query, then returns to sign-in", async () => {
     const queryClient = createTestQueryClient();
