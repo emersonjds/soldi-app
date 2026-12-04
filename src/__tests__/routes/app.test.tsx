@@ -7,6 +7,7 @@ import SignInScreen from "@/app/(auth)/sign-in";
 import TabsLayout from "@/app/(tabs)/_layout";
 import MonthScreen from "@/app/(tabs)/month";
 import SettingsScreen from "@/app/(tabs)/settings";
+import ContasFixasScreen from "@/app/contas-fixas";
 import Index from "@/app/index";
 import LancarScreen from "@/app/lancar";
 import { useLockStore } from "@/entities/session/lock";
@@ -82,6 +83,7 @@ const appRoutes = {
   "(tabs)/month": MonthScreen,
   "(tabs)/settings": SettingsScreen,
   lancar: LancarScreen,
+  "contas-fixas": ContasFixasScreen,
 };
 
 describe("sign-in route", () => {
@@ -207,6 +209,21 @@ describe("lançar route", () => {
   });
 });
 
+describe("contas fixas route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps a deep link to Contas fixas behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/contas-fixas" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Nova conta fixa")).not.toBeOnTheScreen();
+  });
+});
+
 describe("month screen", () => {
   beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
   afterEach(() => {
@@ -311,7 +328,23 @@ describe("month screen", () => {
 
     await fireEvent.press(screen.getByText("Ajustes"));
 
-    expect(await screen.findByText("Em breve.")).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Contas fixas" })).toBeOnTheScreen();
+  });
+
+  it("opens Contas fixas from Ajustes", async () => {
+    jest.spyOn(api, "GET").mockImplementation((path) =>
+      Promise.resolve({
+        data: path === "/api/months/{month}" ? monthView("2026-11") : [],
+        error: undefined,
+        response: responseOf(200),
+      }),
+    );
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Contas fixas" }));
+
+    expect(router.getPathname()).toBe("/contas-fixas");
+    expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeOnTheScreen();
   });
 });
 

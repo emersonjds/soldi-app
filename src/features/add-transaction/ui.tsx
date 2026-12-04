@@ -8,15 +8,15 @@ import { Platform } from "react-native";
 import { Button, Input, Sheet, Spinner, Text, ToggleGroup, XStack, YStack } from "tamagui";
 
 import { useCategories } from "@/entities/category/model";
+import { CategoryChips } from "@/entities/category/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
 import { calendarDay, dayMonth, previousDay, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents, TIER_LABEL, type Tier, tierOf } from "@/shared/lib/tier";
-import { CategoryIcon } from "@/shared/ui/category-icon";
+import { AmountKeypad } from "@/shared/ui/amount-keypad";
 
-import { AmountKeypad } from "./amount-keypad";
 import { kindSchema, useAddTransactionForm } from "./model";
 
 const KIND_LABEL: Record<Schemas["CategoryKind"], string> = { income: "Entrada", bill: "Conta", daily: "Diário" };
@@ -145,18 +145,7 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
                 control={form.control}
                 name="categoryId"
                 render={({ field }) => (
-                  <XStack gap="2" flexWrap="wrap">
-                    {visibleCategories.map((category) => (
-                      <Button
-                        key={category.id}
-                        theme={field.value === category.id ? "brand" : undefined}
-                        icon={<CategoryIcon icon={category.icon} color={category.color} />}
-                        onPress={() => field.onChange(category.id)}
-                      >
-                        {category.name}
-                      </Button>
-                    ))}
-                  </XStack>
+                  <CategoryChips categories={visibleCategories} selectedId={field.value} onSelect={field.onChange} />
                 )}
               />
               <FieldError message={errors.categoryId?.message} />
