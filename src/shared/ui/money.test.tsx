@@ -6,6 +6,13 @@ import { createWrapper } from "@/shared/testing/providers";
 import { Money } from "./money";
 
 describe("Money", () => {
+  it("never prefixes a plus on a zero or negative income", async () => {
+    await render(<Money amount="-50.00" tone="income" />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("menos 50 reais")).toHaveTextContent("-R$ 50,00");
+    await render(<Money amount="0.00" tone="income" />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("0 reais")).toHaveTextContent("R$ 0,00");
+  });
+
   it("reads the amount in words for the screen reader", async () => {
     await render(<Money amount="1842.10" />, { wrapper: createWrapper() });
     expect(screen.getByLabelText("1.842 reais e 10 centavos")).toHaveTextContent("R$ 1.842,10");
