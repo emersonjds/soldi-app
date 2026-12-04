@@ -8,12 +8,14 @@ import "@/global.css";
 
 export default function RootLayout() {
   return (
-    <AppProviders>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="lancar" options={{ presentation: "transparentModal" }} />
-      </Stack>
+    <>
+      <AppProviders>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="lancar" options={{ presentation: "containedTransparentModal" }} />
+        </Stack>
+      </AppProviders>
       <PrivacyCover />
-    </AppProviders>
+    </>
   );
 }
