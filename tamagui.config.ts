@@ -1,19 +1,19 @@
 import { defaultConfig } from "@tamagui/config/v6";
 import { createTamagui, createTokens } from "tamagui";
 
-import tailwindConfig from "./tailwind.config";
+import palette from "./src/shared/config/palette.json";
 
 type CamelCase<Name extends string> = Name extends `${infer Head}-${infer Tail}`
   ? `${Head}${CamelCase<Capitalize<Tail>>}`
   : Name;
 
-type TailwindColors = typeof tailwindConfig.theme.extend.colors;
+type Palette = typeof palette;
 
 const camelCase = (kebabName: string) => kebabName.replace(/-(\w)/g, (_match, letter: string) => letter.toUpperCase());
 
 const color = Object.fromEntries(
-  Object.entries(tailwindConfig.theme.extend.colors).map(([name, value]) => [camelCase(name), value]),
-) as { [Name in keyof TailwindColors as CamelCase<Name>]: string };
+  Object.entries(palette).map(([name, value]) => [camelCase(name), value]),
+) as { [Name in keyof Palette as CamelCase<Name>]: string };
 
 const tokens = createTokens({
   ...defaultConfig.tokens,
