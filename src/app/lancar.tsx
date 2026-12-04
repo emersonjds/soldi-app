@@ -1,7 +1,6 @@
 import { Redirect, router } from "expo-router";
 
 import { useLockStore } from "@/entities/session/lock";
-
 import { AddTransactionSheet } from "@/features/add-transaction/ui";
 
 export default function LancarScreen() {

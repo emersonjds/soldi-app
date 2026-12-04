@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
-import { api, ApiError, type Schemas } from "@/shared/api/client";
+import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import { useLockStore } from "./lock";
