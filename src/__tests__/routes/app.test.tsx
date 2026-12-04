@@ -321,14 +321,17 @@ describe("tab bar", () => {
     expect(screen.getByRole("button", { name: "Lançar" })).toBeOnTheScreen();
   });
 
-  it.each(["/month", "/spending", "/savings", "/settings"])("opens Lançar from the center button on %s", async (initialUrl) => {
-    monthLoads();
-    const router = await renderRouter(appRoutes, { initialUrl });
+  it.each(["/month", "/spending", "/savings", "/settings"])(
+    "opens Lançar from the center button on %s",
+    async (initialUrl) => {
+      monthLoads();
+      const router = await renderRouter(appRoutes, { initialUrl });
 
-    await fireEvent.press(screen.getByRole("button", { name: "Lançar" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Lançar" }));
 
-    expect(router.getPathname()).toBe("/add-transaction");
-  });
+      expect(router.getPathname()).toBe("/add-transaction");
+    },
+  );
 
   it("keeps the month picked on Mês when opening Para onde vai", async () => {
     monthLoads();
