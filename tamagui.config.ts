@@ -12,9 +12,9 @@ type Palette = typeof palette;
 
 const camelCase = (kebabName: string) => kebabName.replace(/-(\w)/g, (_match, letter: string) => letter.toUpperCase());
 
-const color = Object.fromEntries(
-  Object.entries(palette).map(([name, value]) => [camelCase(name), value]),
-) as { [Name in keyof Palette as CamelCase<Name>]: string };
+const color = Object.fromEntries(Object.entries(palette).map(([name, value]) => [camelCase(name), value])) as {
+  [Name in keyof Palette as CamelCase<Name>]: string;
+};
 
 const tokens = createTokens({
   ...defaultConfig.tokens,

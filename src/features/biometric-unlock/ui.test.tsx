@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { router } from "expo-router";
 import * as LocalAuthentication from "expo-local-authentication";
+import { router } from "expo-router";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { useLockStore } from "@/entities/session/lock";

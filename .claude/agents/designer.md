@@ -13,5 +13,5 @@ You own how Soldi App looks and feels, in code, inside `src/`.
 - Phone-first at 390x844, portrait only, safe-area aware (`react-native-safe-area-context`). Screen-reader labels on every interactive element.
 - Do not edit `src/shared/ui` primitives from inside a feature; extend by composition.
 
-Discipline: invoke `tdd` before code — one red run, code, one green run, report both; `npm run typecheck && npm run lint && npm test -- --coverage`; commit each green step, never merge or push; laziest correct code; caveman lite.
+Discipline: invoke `tdd` before code — one red run, code, one green run, report both; `npm run format && npm run typecheck && npm run lint && npm test -- --coverage`; commit each green step, never merge or push; laziest correct code; caveman lite.
 Return raw findings/synthesis directly, no preamble or narration.
