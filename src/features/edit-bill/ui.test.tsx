@@ -1,5 +1,4 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
 import type { SheetProps } from "tamagui";
 
 import type { Bill } from "@/entities/bill/model";
@@ -185,29 +184,36 @@ describe("EditBillSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("asks before pausing and sends only active false", async () => {
+  it("asks inside the sheet before pausing and sends only active false, once", async () => {
     mockCategories();
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
-    const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply({ ...rent, active: false }));
+    let answerPatch: () => void = () => undefined;
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockReturnValue(new Promise((resolve) => (answerPatch = () => resolve(reply({ ...rent, active: false })))));
     const { user, onClose } = await renderSheet(rent);
 
     await user.press(screen.getByText("Pausar conta"));
 
-    expect(alert).toHaveBeenCalledWith("Pausar Aluguel?", "Ela deixa de entrar nos próximos meses.", expect.any(Array));
-    const buttons: AlertButton[] = alert.mock.calls[0][2] ?? [];
-    const pressButton = (text: string) => act(async () => buttons.find((button) => button.text === text)?.onPress?.());
+    expect(screen.getByText("Pausar Aluguel?")).toBeOnTheScreen();
+    expect(screen.getByText("Ela deixa de entrar nos próximos meses.")).toBeOnTheScreen();
+    expect(screen.queryByText("Pausar conta")).not.toBeOnTheScreen();
 
-    await pressButton("Cancelar");
+    await user.press(screen.getByText("Cancelar"));
     expect(patch).not.toHaveBeenCalled();
+    expect(screen.queryByText("Pausar Aluguel?")).not.toBeOnTheScreen();
 
-    await pressButton("Pausar");
+    await user.press(screen.getByText("Pausar conta"));
+    await user.press(screen.getByText("Pausar"));
+    await user.press(screen.getByText("Pausar"));
+    expect(patch).toHaveBeenCalledTimes(1);
+
+    await act(async () => answerPatch());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(patch).toHaveBeenCalledWith(...patchOf({ active: false }));
   });
 
   it("resumes a paused bill without asking", async () => {
     mockCategories();
-    const alert = jest.spyOn(Alert, "alert");
     const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply(rent));
     const { user, onClose } = await renderSheet({ ...rent, active: false });
 
@@ -215,7 +221,7 @@ describe("EditBillSheet", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(patch).toHaveBeenCalledWith(...patchOf({ active: true }));
-    expect(alert).not.toHaveBeenCalled();
+    expect(screen.queryByText("Pausar Aluguel?")).not.toBeOnTheScreen();
   });
 
   it("shows the fixed error when pausing fails", async () => {

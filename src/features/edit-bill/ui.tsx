@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
-import { Alert } from "react-native";
 import { Button, Input, Sheet, Spinner, Switch, Text, XStack, YStack } from "tamagui";
 
 import type { Bill } from "@/entities/bill/model";
@@ -30,11 +30,7 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
       category.kind === "bill" && category.parent_id == null && !category.is_card_group && !category.is_savings,
   );
 
-  const confirmPause = (paused: Bill) =>
-    Alert.alert(`Pausar ${paused.name}?`, "Ela deixa de entrar nos próximos meses.", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Pausar", style: "destructive", onPress: () => setActive(paused.id, false) },
-    ]);
+  const [confirmingPause, setConfirmingPause] = useState(false);
 
   return (
     <Sheet
@@ -151,12 +147,33 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
               <FieldError message={errors.categoryId?.message} />
             </YStack>
 
-            {bill && bill.installments == null ? (
+            {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
+            {bill && bill.installments == null && confirmingPause ? (
+              <YStack gap="3">
+                <Text fontSize={16} fontWeight="600" color="foreground">{`Pausar ${bill.name}?`}</Text>
+                <Text color="mutedForeground">Ela deixa de entrar nos próximos meses.</Text>
+                <XStack gap="3">
+                  <Button
+                    flex={1}
+                    h={48}
+                    variant="outlined"
+                    disabled={pending}
+                    onPress={() => setConfirmingPause(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button flex={1} h={48} theme="brand" disabled={pending} onPress={() => setActive(bill.id, false)}>
+                    Pausar
+                  </Button>
+                </XStack>
+              </YStack>
+            ) : null}
+            {bill && bill.installments == null && !confirmingPause ? (
               <Button
                 variant="outlined"
                 h={48}
                 disabled={pending}
-                onPress={() => (bill.active ? confirmPause(bill) : setActive(bill.id, true))}
+                onPress={() => (bill.active ? setConfirmingPause(true) : setActive(bill.id, true))}
               >
                 {bill.active ? "Pausar conta" : "Retomar conta"}
               </Button>
