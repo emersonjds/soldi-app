@@ -6,7 +6,7 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { Segmented } from "./segmented";
 
-jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn() }));
+jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(() => Promise.reject(new Error("haptics unavailable"))) }));
 
 const OPTIONS = [
   { value: "expense", label: "Gasto" },

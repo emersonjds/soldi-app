@@ -5,7 +5,7 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { MonthSwitcher } from "./month-switcher";
 
-jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn() }));
+jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(() => Promise.reject(new Error("haptics unavailable"))) }));
 jest.mock("@/shared/lib/date", () => ({ ...jest.requireActual("@/shared/lib/date"), todayISO: () => "2026-12-04" }));
 
 describe("MonthSwitcher", () => {
@@ -23,7 +23,9 @@ describe("MonthSwitcher", () => {
   it("jumps back to the current São Paulo month when the label is tapped", async () => {
     const onChange = jest.fn();
     await render(<MonthSwitcher month="2026-03" onChange={onChange} />, { wrapper: createWrapper() });
-    await fireEvent.press(screen.getByRole("button", { name: "março de 2026" }));
+    const label = screen.getByRole("button", { name: "março de 2026" });
+    expect(label).toHaveProp("accessibilityHint", "Voltar para o mês atual");
+    await fireEvent.press(label);
     expect(onChange).toHaveBeenCalledWith("2026-12");
   });
 

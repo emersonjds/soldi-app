@@ -6,7 +6,7 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { Chip } from "./chip";
 
-jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn() }));
+jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn(() => Promise.reject(new Error("haptics unavailable"))) }));
 
 describe("Chip", () => {
   it("marks a selected filter in brand and ticks a selection haptic on press", async () => {
