@@ -24,7 +24,7 @@ const Arrow = ({ label, onPress, Icon }: { label: string; onPress: () => void; I
 export const MonthSwitcher = ({ month, onChange }: { month: string; onChange: (month: string) => void }) => {
   const change = (next: string) => {
     if (next === month) return;
-    void Haptics.selectionAsync();
+    void Haptics.selectionAsync().catch(() => undefined);
     onChange(next);
   };
   return (
@@ -34,6 +34,7 @@ export const MonthSwitcher = ({ month, onChange }: { month: string; onChange: (m
         accessible
         accessibilityRole="button"
         accessibilityLabel={monthLong(month)}
+        accessibilityHint="Voltar para o mês atual"
         onPress={() => change(todayISO().slice(0, 7))}
         minH={44}
         items="center"

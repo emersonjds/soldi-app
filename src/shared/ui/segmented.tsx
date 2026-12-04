@@ -13,7 +13,7 @@ export const Segmented = <Value extends string>({ options, value, onChange }: Se
     type="single"
     value={value}
     onValueChange={(next: string) => {
-      void Haptics.selectionAsync();
+      void Haptics.selectionAsync().catch(() => undefined);
       // ponytail: ToggleGroup reports a plain string; it is always one of `options`.
       onChange(next as Value);
     }}

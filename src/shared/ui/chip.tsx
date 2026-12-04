@@ -22,7 +22,7 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false }: C
   const state = selected ? "selected" : "idle";
   const tone = TONE[link ? "link" : state];
   const press = () => {
-    if (filter) void Haptics.selectionAsync();
+    if (filter) void Haptics.selectionAsync().catch(() => undefined);
     onPress();
   };
   return (
