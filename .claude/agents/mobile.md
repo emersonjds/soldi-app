@@ -15,5 +15,5 @@ You implement one plan task in `src/`.
 - Long lists (ledger, bills) always use `@shopify/flash-list`, never a `ScrollView` map over unbounded data.
 - Tests: Jest + `@testing-library/react-native` per component and hook. Coverage ≥ 90% on four metrics stays locked.
 
-Discipline: invoke `tdd` before code — one red run, code, one green run, report both; `npm run typecheck && npm run lint && npm test -- --coverage`; commit each green step, never merge or push; laziest correct code; caveman lite.
+Discipline: invoke `tdd` before code — one red run, code, one green run, report both; `npm run format && npm run typecheck && npm run lint && npm test -- --coverage`; commit each green step, never merge or push; laziest correct code; caveman lite.
 Return raw findings/synthesis directly, no preamble or narration.

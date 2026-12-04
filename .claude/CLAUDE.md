@@ -47,7 +47,7 @@ Native iOS/Android client for Soldi (personal-finance thermometer), consuming So
 ## Gitflow and gate
 
 - `main` = release, `developer` = integration (always green). Work branches from `developer`.
-- Gate before merge: `npm run typecheck`, `npm run lint`, `npm test -- --coverage` (≥ 90%), `npx expo-doctor`, EAS Build dry run on the branch's PR.
+- Gate before merge: `npm run typecheck`, `npm run lint` (Biome: format + lint; `npm run format` fixes), `npm test -- --coverage` (≥ 90%), `npx expo-doctor`, EAS Build dry run on the branch's PR.
 - Agents commit on each green step; only the orchestrating session merges, pushes, tags or opens PRs — same rule as `soldi-web`.
 
 ## Cost discipline
