@@ -1,0 +1,220 @@
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+
+import type { Bill, BillOfMonth } from "@/entities/bill/model";
+import { api, type Schemas } from "@/shared/api/client";
+import { addMonths, todayISO } from "@/shared/lib/date";
+import { createWrapper } from "@/shared/testing/providers";
+
+import { BillList } from "./ui";
+
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+
+const currentMonth = todayISO().slice(0, 7);
+
+const category = (name: string, icon: string): Schemas["Category"] => ({
+  id: `id-${name}`,
+  name,
+  kind: "bill",
+  color: "cat-3",
+  icon,
+  is_card_group: false,
+  is_savings: false,
+});
+
+const categories = [category("Moradia", "home"), category("Internet", "wifi"), category("Saúde", "dumbbell")];
+
+const bill = (name: string, extra: Partial<Bill> = {}): Bill => ({
+  id: `bill-${name}`,
+  category_id: "id-Moradia",
+  name,
+  amount: "100.00",
+  due_day: 5,
+  active: true,
+  variable: false,
+  ...extra,
+});
+
+const rent = bill("Aluguel", { amount: "1500.00", due_day: 5 });
+const internet = bill("Internet", { category_id: "id-Internet", due_day: 10, variable: true, amount: "120.00" });
+const gym = bill("Academia", { category_id: "id-Saúde", due_day: 1, active: false, amount: "99.90" });
+const streaming = bill("Streaming", { category_id: "id-unknown", due_day: 20, amount: null });
+
+const rowOf = (owner: Bill, extra: Partial<BillOfMonth> = {}): BillOfMonth => ({
+  bill_id: owner.id,
+  name: owner.name,
+  icon: "home",
+  color: "cat-3",
+  amount: owner.amount ?? "0.00",
+  due_date: `${currentMonth}-${String(owner.due_day).padStart(2, "0")}`,
+  paid: false,
+  overdue: false,
+  lands_on: null,
+  is_card: false,
+  variable: owner.variable,
+  adjusted: false,
+  skipped: false,
+  ...extra,
+});
+
+const monthOf = (rows: BillOfMonth[]): Schemas["MonthView"] => ({
+  month: currentMonth,
+  balance_today: "0.00",
+  balance_today_tier: "green",
+  projected_balance: "0.00",
+  projected_tier: "green",
+  bills_of_month: rows,
+  days: [],
+  savings: { saved: "0.00" },
+  totals: { income: "0.00", performance: "0.00", saved: "0.00", spent: "0.00" },
+});
+
+const thisMonth = monthOf([
+  rowOf(rent),
+  rowOf(internet),
+  rowOf(gym),
+  rowOf(streaming, { due_date: `${addMonths(currentMonth, -1)}-20` }),
+]);
+
+type Replies = { bills?: Bill[] | Error; month?: Schemas["MonthView"] | Error };
+
+const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response: new Response() });
+
+const mockApi = ({ bills = [rent, internet, gym, streaming], month = thisMonth }: Replies = {}) =>
+  jest.spyOn(api, "GET").mockImplementation((path) => {
+    if (path === "/api/categories") return ok(categories);
+    const reply = path === "/api/bills" ? bills : month;
+    return reply instanceof Error ? Promise.reject(reply) : ok(reply);
+  });
+
+const renderList = async () => {
+  await render(<BillList />, { wrapper: createWrapper() });
+  return userEvent.setup();
+};
+
+const offline = new TypeError("Network request failed");
+
+describe("BillList", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("lists active bills by due day, paused last, each with this month's pill", async () => {
+    mockApi();
+    await renderList();
+
+    await screen.findByText("Aluguel");
+    const order = screen.getAllByLabelText(/^Editar /).map((row) => row.props.accessibilityLabel);
+    expect(order).toEqual(["Editar Aluguel", "Editar Internet", "Editar Streaming", "Editar Academia"]);
+    expect(await screen.findByRole("button", { name: "Pagar Aluguel" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar Academia" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Pagar Streaming" })).not.toBeOnTheScreen();
+    expect(screen.getByText("Pausada")).toBeOnTheScreen();
+    expect(screen.getByText("vence dia 05")).toBeOnTheScreen();
+    expect(screen.getByText("vence dia 10 · valor variável")).toBeOnTheScreen();
+    expect(screen.getByText(/^≈ R\$\s120,00$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^R\$\s1\.500,00$/)).toBeOnTheScreen();
+    expect(
+      within(screen.getByLabelText("Editar Streaming")).getByTestId("category-dot", { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByLabelText("Editar Internet")).getByTestId("category-glyph", { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the paid amount without the estimate mark once a variable bill is paid", async () => {
+    mockApi({ bills: [internet], month: monthOf([rowOf(internet, { paid: true, amount: "133.40" })]) });
+    await renderList();
+
+    expect(await screen.findByText(/^R\$\s133,40$/)).toBeOnTheScreen();
+  });
+
+  it("shows a spinner while the bills load", async () => {
+    jest.spyOn(api, "GET").mockReturnValue(new Promise(() => undefined));
+    await renderList();
+
+    expect(screen.getByLabelText("Carregando contas")).toBeOnTheScreen();
+  });
+
+  it("offers a retry when the bills fail to load", async () => {
+    const get = mockApi({ bills: offline });
+    const user = await renderList();
+
+    expect(await screen.findByText("Não foi possível carregar as contas.")).toBeOnTheScreen();
+    get.mockRestore();
+    mockApi();
+    await user.press(screen.getByText("Tentar de novo"));
+
+    expect(await screen.findByText("Aluguel")).toBeOnTheScreen();
+  });
+
+  it("invites the first bill when there is none", async () => {
+    mockApi({ bills: [] });
+    const user = await renderList();
+
+    expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Nova conta fixa" }));
+
+    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
+  });
+
+  it("keeps the rows without pills when the month fails, with a retry", async () => {
+    const get = mockApi({ month: offline });
+    const user = await renderList();
+
+    expect(await screen.findByText("Não foi possível carregar os pagamentos do mês.")).toBeOnTheScreen();
+    expect(screen.getByText("Aluguel")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Pagar Aluguel" })).not.toBeOnTheScreen();
+    get.mockRestore();
+    mockApi();
+    await user.press(screen.getByText("Tentar de novo"));
+
+    expect(await screen.findByRole("button", { name: "Pagar Aluguel" })).toBeOnTheScreen();
+  });
+
+  it("opens the edit sheet prefilled on a row press, and closes it", async () => {
+    mockApi();
+    const user = await renderList();
+
+    await user.press(await screen.findByLabelText("Editar Aluguel"));
+
+    expect(await screen.findByText("Editar conta fixa")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Nome")).toHaveDisplayValue("Aluguel");
+    await user.press(screen.getByText("Fechar"));
+    expect(screen.queryByText("Editar conta fixa")).not.toBeOnTheScreen();
+  });
+
+  it("opens an empty sheet from the header button", async () => {
+    mockApi();
+    const user = await renderList();
+
+    await screen.findByText("Aluguel");
+    await user.press(screen.getByRole("button", { name: "Nova conta fixa" }));
+
+    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
+  });
+
+  it("asks a variable bill's amount in the pay sheet, and closes it", async () => {
+    mockApi();
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Pagar Internet" }));
+
+    expect(await screen.findByText("Pagar Internet")).toBeOnTheScreen();
+    await user.press(screen.getByText("Fechar"));
+    expect(screen.queryByText("Pagar Internet")).not.toBeOnTheScreen();
+  });
+
+  it("refetches bills and month on pull to refresh", async () => {
+    const get = mockApi();
+    await renderList();
+    await screen.findByRole("button", { name: "Pagar Aluguel" });
+    get.mockClear();
+
+    await fireEvent(screen.getByTestId("bill-list"), "refresh");
+
+    expect(get).toHaveBeenCalledWith("/api/bills", expect.anything());
+    expect(get).toHaveBeenCalledWith("/api/months/{month}", expect.anything());
+  });
+});
