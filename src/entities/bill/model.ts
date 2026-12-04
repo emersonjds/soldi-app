@@ -37,27 +37,28 @@ export const useUpdateBill = () => {
 
 type Payment = { billId: string; month: string };
 
-/** Rewrites one row in every cached month that shows it (a carried row sits in the next month too) and hands back how to undo it. */
+/**
+ * Rewrites one row in every cached month that shows it (a carried row sits in the next month too) and hands back
+ * how to undo it. The undo puts back only that row, so another payment still in flight keeps its own.
+ */
 const patchRow = async (
   client: QueryClient,
   { billId, month }: Payment,
   patch: (row: BillOfMonth) => Partial<BillOfMonth>,
 ) => {
   const filters = { queryKey: ["month"] };
+  const isTarget = (row: BillOfMonth) => row.bill_id === billId && row.due_date.startsWith(month);
+  const rewrite = (view: Schemas["MonthView"] | undefined, toRow: (row: BillOfMonth) => BillOfMonth) =>
+    view && { ...view, bills_of_month: view.bills_of_month.map((row) => (isTarget(row) ? toRow(row) : row)) };
+
   await client.cancelQueries(filters);
   const previous = client.getQueriesData<Schemas["MonthView"]>(filters);
-  client.setQueriesData<Schemas["MonthView"]>(
-    filters,
-    (view) =>
-      view && {
-        ...view,
-        bills_of_month: view.bills_of_month.map((row) =>
-          row.bill_id === billId && row.due_date.startsWith(month) ? { ...row, ...patch(row) } : row,
-        ),
-      },
-  );
+  client.setQueriesData<Schemas["MonthView"]>(filters, (view) => rewrite(view, (row) => ({ ...row, ...patch(row) })));
   return () => {
-    for (const [queryKey, view] of previous) client.setQueryData(queryKey, view);
+    for (const [queryKey, view] of previous) {
+      const original = view?.bills_of_month.find(isTarget);
+      if (original) client.setQueryData<Schemas["MonthView"]>(queryKey, (current) => rewrite(current, () => original));
+    }
   };
 };
 
