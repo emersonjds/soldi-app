@@ -5,7 +5,7 @@ Brief: `soldi/docs/design/stitch-prompt-mobile-v1.md` screen 2 (LANÇAR). Behavi
 ## Decisions
 
 - **Tamagui is the default component library** (owner rule, 2026-12-01). NativeWind stays allowed for styling. A piece is built from scratch only when Tamagui has nothing for it.
-- **One source of color.** `tamagui.config.ts` reads the colors from `tailwind.config.js` (`theme.extend.colors`, kebab-case keys turned into camelCase tokens, tier colors included). No hex literal in `tamagui.config.ts`.
+- **One source of color.** `tamagui.config.ts` reads the colors from `src/shared/config/palette.json` (SOLM-45; the same file `tailwind.config.js` reads), kebab-case keys turned into camelCase tokens, tier colors included. No hex literal in `tamagui.config.ts`.
 - **Unused Tamagui packages go.** Keep only what is imported. `Sheet` comes from `tamagui`, so `@tamagui/sheet` is dropped if `tamagui` re-exports it, and `@tamagui/toast` is dropped (no toast in this card). All `@tamagui/*` packages must be on versions compatible with `tamagui@3.3.3`, and `npx expo-doctor` must pass.
 - **Icons come from `lucide-react-native`.** Tamagui v3 ships no icon package, so lucide-react-native is used directly (same icon family as web).
 - **Tests mock the API client, not the network.** `msw` and `src/shared/testing/msw-fetch.ts` are removed. Tests use `jest.spyOn(api, "GET" | "POST")` from `@/shared/api/client` and resolve `{ data, error, response }`. The `_probe*.test.ts` and `_debug.test.tsx` files are deleted.
@@ -48,5 +48,5 @@ Repetir (series), Parcelar, "Transformar em conta fixa", subcategories ("Ver mai
 - [ ] Hoje / Ontem / Escolher data set the date; the picked date shows as `dd/mm`.
 - [ ] Tier preview matches `tierOf` for income and spending, and is hidden while loading.
 - [ ] Successful save posts the right body, invalidates the month and closes the sheet; an API error keeps the sheet open with the message.
-- [ ] Only Tamagui components for UI pieces (plus the native date picker); no hex outside `tailwind.config.js`.
+- [ ] Only Tamagui components for UI pieces (plus the native date picker); no hex outside `src/shared/config/palette.json`.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test -- --coverage` (≥ 90% four metrics) and `npx expo-doctor` all green.
