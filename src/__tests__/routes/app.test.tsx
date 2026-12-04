@@ -11,6 +11,7 @@ import TabsLayout from "@/app/(tabs)/_layout";
 import MonthScreen from "@/app/(tabs)/month";
 import SettingsScreen from "@/app/(tabs)/settings";
 import Index from "@/app/index";
+import LancarScreen from "@/app/lancar";
 
 jest.mock("@/global.css", () => ({}));
 jest.mock("expo-secure-store", () => ({
@@ -81,6 +82,7 @@ const appRoutes = {
   "(tabs)/_layout": TabsLayout,
   "(tabs)/month": MonthScreen,
   "(tabs)/settings": SettingsScreen,
+  lancar: LancarScreen,
 };
 
 describe("sign-in route", () => {
@@ -188,6 +190,21 @@ describe("app entry", () => {
 
     expect(router.getPathname()).toBe("/");
     expect(screen.queryByText("Entrar")).not.toBeOnTheScreen();
+  });
+});
+
+describe("lançar route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps a deep link to Lançar behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/lancar" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Salvar")).not.toBeOnTheScreen();
   });
 });
 
