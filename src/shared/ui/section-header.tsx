@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type ColorTokens, Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "tamagui";
 
 /** Card section title with an optional caption and trailing link or chip. */
 export const SectionHeader = ({
@@ -17,7 +17,7 @@ export const SectionHeader = ({
         {title}
       </Text>
       {caption ? (
-        <Text fontSize={11} lineHeight={14} fontWeight="500" color={"mutedForeground" as ColorTokens}>
+        <Text fontSize={11} lineHeight={14} fontWeight="500" color={"mutedForeground"}>
           {caption}
         </Text>
       ) : null}

@@ -1,5 +1,5 @@
 import { UserRound } from "lucide-react-native";
-import { type ColorTokens, getTokens, Text, View, XStack } from "tamagui";
+import { getTokens, Text, View, XStack } from "tamagui";
 
 /** Tab screen title; the avatar shows only when there is an account action. */
 export const ScreenHeader = ({ title, onAvatarPress }: { title: string; onAvatarPress?: () => void }) => (
@@ -17,7 +17,7 @@ export const ScreenHeader = ({ title, onAvatarPress }: { title: string; onAvatar
         w={40}
         h={40}
         rounded="full"
-        bg={"brandSoft" as ColorTokens}
+        bg={"brandSoft"}
         items="center"
         justify="center"
       >
