@@ -4,9 +4,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMonth } from "@/entities/month/model";
 import { useSignOut } from "@/entities/session/model";
+import palette from "@/shared/config/palette.json";
 import { addMonths, monthLong, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
-import palette from "@/shared/config/palette.json";
 import { AddTransactionFab } from "@/widgets/app-shell/add-transaction-fab";
 
 export default function MonthScreen() {

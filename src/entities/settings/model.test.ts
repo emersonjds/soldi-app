@@ -22,7 +22,9 @@ describe("useSettings", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it("loads the tier bounds from the settings endpoint", async () => {
-    const get = jest.spyOn(api, "GET").mockResolvedValue({ data: settings, error: undefined, response: new Response() });
+    const get = jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: settings, error: undefined, response: new Response() });
 
     const { result } = await renderHook(() => useSettings(), { wrapper: createWrapper() });
 
