@@ -1,4 +1,4 @@
-import { type ColorTokens, Text, View, XStack } from "tamagui";
+import { Text, View, XStack } from "tamagui";
 
 import { TIER_LABEL, type Tier } from "@/shared/lib/tier";
 
@@ -24,14 +24,14 @@ export const TierPill = ({ tier, size = "default" }: { tier: Tier; size?: "defau
       px={compact ? 8 : 12}
       py={compact ? 2 : 6}
       rounded="full"
-      bg={`${TOKEN[tier]}Soft` as ColorTokens}
+      bg={`${TOKEN[tier]}Soft` as const}
     >
-      <View testID="tier-dot" w={compact ? 6 : 8} h={compact ? 6 : 8} rounded="full" bg={TOKEN[tier] as ColorTokens} />
+      <View testID="tier-dot" w={compact ? 6 : 8} h={compact ? 6 : 8} rounded="full" bg={TOKEN[tier]} />
       <Text
         fontSize={compact ? 11 : 12}
         lineHeight={compact ? 14 : 16}
         fontWeight="600"
-        color={`${TOKEN[tier]}Foreground` as ColorTokens}
+        color={`${TOKEN[tier]}Foreground` as const}
       >
         {label}
       </Text>

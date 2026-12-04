@@ -1,4 +1,4 @@
-import { type ColorTokens, View } from "tamagui";
+import { View } from "tamagui";
 
 const SHAPE = {
   block: { w: "100%", h: 72, rounded: 12 },
@@ -21,7 +21,7 @@ export const Skeleton = ({
     testID="skeleton"
     accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants"
-    bg={"muted" as ColorTokens}
+    bg={"muted"}
     w={width ?? SHAPE[shape].w}
     h={height ?? SHAPE[shape].h}
     rounded={SHAPE[shape].rounded}
