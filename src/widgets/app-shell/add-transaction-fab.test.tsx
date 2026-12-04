@@ -13,6 +13,6 @@ describe("AddTransactionFab", () => {
 
     await userEvent.setup().press(screen.getByLabelText("Lançar"));
 
-    expect(router.push).toHaveBeenCalledWith("/lancar");
+    expect(router.push).toHaveBeenCalledWith("/add-transaction");
   });
 });

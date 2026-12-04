@@ -12,11 +12,8 @@ export default function RootLayout() {
       <AppProviders>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="lancar" options={{ presentation: "containedTransparentModal" }} />
-          <Stack.Screen
-            name="contas-fixas"
-            options={{ headerShown: true, title: "Contas fixas", headerBackTitle: "Ajustes" }}
-          />
+          <Stack.Screen name="add-transaction" options={{ presentation: "containedTransparentModal" }} />
+          <Stack.Screen name="bills" options={{ headerShown: true, title: "Contas fixas" }} />
         </Stack>
       </AppProviders>
       <PrivacyCover />
