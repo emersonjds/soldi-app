@@ -39,7 +39,7 @@ type Result<Data> = {
 };
 
 const problemOf = ({ error, response }: Result<unknown>) =>
-  new ApiError(response.status, error?.detail ?? "", error?.errors, error?.type);
+  new ApiError(response.status, error?.detail ?? response.statusText, error?.errors, error?.type);
 
 export const dataOrThrow = <Data>(result: Result<Data>): Data => {
   if (result.data !== undefined) return result.data;
