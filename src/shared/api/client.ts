@@ -23,12 +23,15 @@ export class ApiError extends Error {
   readonly errors: Schemas["FieldError"][];
   /** The problem `type`, `urn:soldi:error:<slug>` for a business rule. */
   readonly type?: string;
+  /** The problem `detail` exactly as sent; absent when the message is only the status text. */
+  readonly detail?: string;
 
-  constructor(status: number, detail: string, errors: Schemas["FieldError"][] = [], type?: string) {
-    super(detail);
+  constructor(status: number, message: string, errors: Schemas["FieldError"][] = [], type?: string, detail?: string) {
+    super(message);
     this.status = status;
     this.errors = errors;
     this.type = type;
+    this.detail = detail;
   }
 }
 
@@ -39,7 +42,7 @@ type Result<Data> = {
 };
 
 const problemOf = ({ error, response }: Result<unknown>) =>
-  new ApiError(response.status, error?.detail ?? response.statusText, error?.errors, error?.type);
+  new ApiError(response.status, error?.detail ?? response.statusText, error?.errors, error?.type, error?.detail);
 
 export const dataOrThrow = <Data>(result: Result<Data>): Data => {
   if (result.data !== undefined) return result.data;
