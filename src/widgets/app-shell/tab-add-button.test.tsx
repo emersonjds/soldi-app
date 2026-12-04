@@ -7,7 +7,10 @@ import { createWrapper } from "@/shared/testing/providers";
 import { TabAddButton } from "./tab-add-button";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
-jest.mock("expo-haptics", () => ({ impactAsync: jest.fn(() => Promise.reject(new Error("haptics unavailable"))), ImpactFeedbackStyle: { Light: "light" } }));
+jest.mock("expo-haptics", () => ({
+  impactAsync: jest.fn(() => Promise.reject(new Error("haptics unavailable"))),
+  ImpactFeedbackStyle: { Light: "light" },
+}));
 
 describe("TabAddButton", () => {
   it("opens the Lançar sheet with a light tap feedback", async () => {
