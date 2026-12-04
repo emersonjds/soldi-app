@@ -12,7 +12,8 @@ Brief: `soldi/docs/design/stitch-prompt-mobile-v1.md` screen 2 (LANÇAR). Behavi
 
 ## Presentation
 
-- Route `src/app/lancar.tsx` is a `transparentModal` (`_layout.tsx`) that renders an open Tamagui `Sheet` (`modal`, `Sheet.Overlay`, `Sheet.Handle`, `Sheet.Container` (Tamagui v3 name), near full height: one snap point at 92%). Closing the sheet (drag down, overlay tap or "Fechar") calls `router.back()`, or `router.replace("/(tabs)/month")` when there is no history (deep link).
+- Route `src/app/lancar.tsx` is a `containedTransparentModal` (`_layout.tsx`) that renders an open Tamagui `Sheet` (not `modal`: the route already is the modal, and a portaled sheet would draw over `PrivacyCover`; `Sheet.Overlay`, `Sheet.Handle`, `Sheet.Container` (Tamagui v3 name), near full height: one snap point at 92%). Closing the sheet (drag down, overlay tap or "Fechar") calls `router.back()`, or `router.replace("/(tabs)/month")` when there is no history (deep link).
+- The route honours the biometric lock: while `useLockStore` is locked it redirects to `/(tabs)/month`, whose layout shows the lock screen (a `soldiapp://lancar` deep link never skips Face ID). `PrivacyCover` renders after `AppProviders` so nothing paints over it.
 - `AddTransactionFab` (`src/widgets/app-shell/add-transaction-fab.tsx`) becomes a Tamagui `Button` (circular, brand, `Plus` icon, `accessibilityLabel="Lançar"`, 56 px).
 - "Salvar" is pinned in a footer below the scroll area.
 
@@ -34,7 +35,7 @@ Brief: `soldi/docs/design/stitch-prompt-mobile-v1.md` screen 2 (LANÇAR). Behavi
 ## Validation and errors
 
 - Zod schema in `src/features/add-transaction/model.ts`: amount > 0 → `Informe um valor`; category required → `Escolha uma categoria`. Errors render under their field once Salvar has been pressed.
-- An API error shows the Problem `detail` above Salvar in the destructive color. If there is no detail: `Não foi possível salvar. Tente de novo.` The sheet stays open and the input is kept.
+- An API error shows the Problem `detail` above Salvar in the destructive color. If there is no detail (a bare status text such as `Bad Gateway` never reaches the screen): `Não foi possível salvar. Tente de novo.` Salvar sends one request per save: a second tap while the first is validating or in flight is ignored. The sheet stays open and the input is kept.
 
 ## Out of scope (follow-up cards)
 
