@@ -96,6 +96,7 @@ describe("useAddTransactionForm", () => {
 
     await waitFor(() => expect(result.current.submitError).toBe("Não foi possível salvar. Tente de novo."));
   });
+
   it("falls back to the generic message when the problem has no detail", async () => {
     jest.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
@@ -111,5 +112,21 @@ describe("useAddTransactionForm", () => {
     });
 
     await waitFor(() => expect(result.current.submitError).toBe("Não foi possível salvar. Tente de novo."));
+  });
+
+  it("sends one request when Salvar is pressed twice in a row", async () => {
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: transaction, error: undefined, response: new Response(null, { status: 201 }) });
+    const { result, onDone } = await renderForm();
+
+    await act(async () => {
+      result.current.form.setValue("amountCents", 500);
+      result.current.form.setValue("categoryId", CATEGORY_ID);
+      await Promise.all([result.current.onSubmit(), result.current.onSubmit()]);
+    });
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });
