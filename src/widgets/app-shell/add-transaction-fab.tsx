@@ -13,6 +13,6 @@ export const AddTransactionFab = () => (
     b={24}
     r={24}
     accessibilityLabel="Lançar"
-    onPress={() => router.push("/lancar")}
+    onPress={() => router.push("/add-transaction")}
   />
 );

@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useMonth } from "@/entities/month/model";
-import { useSignOut } from "@/entities/session/model";
 import palette from "@/shared/config/palette.json";
 import { addMonths, monthLong, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
@@ -12,7 +11,6 @@ import { AddTransactionFab } from "@/widgets/app-shell/add-transaction-fab";
 export default function MonthScreen() {
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
   const { data, isLoading, isError, refetch } = useMonth(month);
-  const signOut = useSignOut();
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -64,10 +62,6 @@ export default function MonthScreen() {
             <Text className="text-3xl font-semibold text-tier-green-foreground">{formatBRL(data.balance_today)}</Text>
           </View>
         ) : null}
-
-        <Text className="text-sm text-muted-foreground self-end" onPress={() => signOut.mutate()}>
-          Sair
-        </Text>
       </View>
 
       <AddTransactionFab />
