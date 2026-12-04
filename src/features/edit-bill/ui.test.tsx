@@ -1,0 +1,268 @@
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Alert, type AlertButton } from "react-native";
+import type { SheetProps } from "tamagui";
+
+import type { Bill } from "@/entities/bill/model";
+import { api, type Schemas } from "@/shared/api/client";
+import { createWrapper } from "@/shared/testing/providers";
+
+import { EditBillSheet } from "./ui";
+
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+
+const mockSheetProps: { current?: SheetProps } = {};
+jest.mock("tamagui", () => {
+  const tamagui = jest.requireActual<typeof import("tamagui")>("tamagui");
+  const SheetSpy = (props: SheetProps) => {
+    mockSheetProps.current = props;
+    return <tamagui.Sheet {...props} />;
+  };
+  const { Overlay, Handle, Container, ScrollView } = tamagui.Sheet;
+  return { ...tamagui, Sheet: Object.assign(SheetSpy, { Overlay, Handle, Container, ScrollView }) };
+});
+
+const category = (
+  name: string,
+  kind: Schemas["CategoryKind"],
+  extra: Partial<Schemas["Category"]> = {},
+): Schemas["Category"] => ({
+  id: `id-${name}`,
+  name,
+  kind,
+  color: "cat-3",
+  icon: "house",
+  is_card_group: false,
+  is_savings: false,
+  ...extra,
+});
+
+const categories = [
+  category("Aluguel", "bill"),
+  category("Internet", "bill"),
+  category("Mercado", "daily"),
+  category("Condomínio", "bill", { parent_id: "id-Aluguel" }),
+  category("Nubank", "bill", { is_card_group: true }),
+  category("Reserva", "bill", { is_savings: true }),
+];
+
+const rent: Bill = {
+  id: "bill-1",
+  category_id: "id-Aluguel",
+  name: "Aluguel",
+  amount: "1234.56",
+  due_day: 5,
+  active: true,
+  variable: false,
+};
+
+const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
+
+const reply = (bill: Bill) => Promise.resolve({ data: bill, error: undefined, response: new Response() });
+
+const refusal = {
+  data: undefined,
+  error: { detail: "Parcelada não pausa", status: 422, title: "Unprocessable", type: "urn:soldi:error:x" },
+  response: new Response(null, { status: 422 }),
+};
+
+const mockCategories = (fail = false) =>
+  jest
+    .spyOn(api, "GET")
+    .mockImplementation(() =>
+      fail
+        ? Promise.reject(new TypeError("Network request failed"))
+        : Promise.resolve({ data: categories, error: undefined, response: new Response() }),
+    );
+
+const renderSheet = async (bill?: Bill, readyText = "Aluguel") => {
+  const onClose = jest.fn();
+  await render(<EditBillSheet bill={bill} onClose={onClose} />, { wrapper: createWrapper() });
+  await screen.findAllByText(readyText);
+  return { onClose, user: userEvent.setup() };
+};
+
+const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: string[]) => {
+  for (const key of keys) await user.press(screen.getByText(key));
+};
+
+const patchOf = (body: Schemas["UpdateBill"]) => ["/api/bills/{id}", { params: { path: { id: "bill-1" } }, body }];
+
+describe("EditBillSheet", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("asks for every field once Salvar is pressed on a new bill", async () => {
+    mockCategories();
+    const post = jest.spyOn(api, "POST");
+    const { user } = await renderSheet();
+
+    expect(screen.getByText("Nova conta fixa")).toBeOnTheScreen();
+    expect(screen.queryByText("Pausar conta")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    expect(await screen.findByText("Informe o nome")).toBeOnTheScreen();
+    expect(screen.getByText("Informe um valor")).toBeOnTheScreen();
+    expect(screen.getByText("Escolha um dia de 1 a 31")).toBeOnTheScreen();
+    expect(screen.getByText("Escolha uma categoria")).toBeOnTheScreen();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("lists only top-level bill categories", async () => {
+    mockCategories();
+    await renderSheet();
+
+    expect(screen.getByText("Internet")).toBeOnTheScreen();
+    for (const hidden of ["Mercado", "Condomínio", "Nubank", "Reserva"]) {
+      expect(screen.queryByText(hidden)).not.toBeOnTheScreen();
+    }
+  });
+
+  it("creates a variable bill with the amount as a Decimal string", async () => {
+    mockCategories();
+    const post = jest.spyOn(api, "POST").mockReturnValue(reply(rent));
+    const { user, onClose } = await renderSheet();
+
+    expect(screen.getByText("Valor mensal")).toBeOnTheScreen();
+    expect(screen.getByText("Paga sozinha no dia do vencimento.")).toBeOnTheScreen();
+    await user.type(screen.getByLabelText("Nome"), "Luz");
+    await typeAmount(user, "1", "5", "0");
+    await user.press(screen.getByLabelText("Valor varia todo mês"));
+    await user.type(screen.getByLabelText("Dia do vencimento"), "10");
+    await user.press(screen.getByText("Internet"));
+    expect(screen.getByText("Valor estimado")).toBeOnTheScreen();
+    expect(screen.getByText("O valor fica como estimativa e você ajusta ao pagar.")).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/bills", {
+      body: { name: "Luz", amount: "1.50", due_day: 10, category_id: "id-Internet", variable: true },
+    });
+  });
+
+  it("prefills the bill and patches its fields, leaving variable alone when unchanged", async () => {
+    mockCategories();
+    const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply(rent));
+    const { user, onClose } = await renderSheet(rent);
+
+    expect(screen.getByText("Editar conta fixa")).toBeOnTheScreen();
+    expect(screen.getByText(/1\.234,56/)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Dia do vencimento")).toHaveDisplayValue("5");
+    await user.clear(screen.getByLabelText("Nome"));
+    await user.type(screen.getByLabelText("Nome"), "Aluguel novo");
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patch).toHaveBeenCalledWith(
+      ...patchOf({ name: "Aluguel novo", amount: "1234.56", due_day: 5, category_id: "id-Aluguel" }),
+    );
+  });
+
+  it("sends one request on a double tap", async () => {
+    mockCategories();
+    const patch = jest.spyOn(api, "PATCH").mockReturnValue(new Promise(() => undefined));
+    const { user } = await renderSheet(rent);
+
+    await user.press(screen.getByText("Salvar"));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    await user.press(screen.getByText("Salvar"));
+
+    expect(patch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the sheet open with a fixed text, never the server's, when saving fails", async () => {
+    mockCategories();
+    jest.spyOn(api, "PATCH").mockResolvedValue(refusal);
+    const { user, onClose } = await renderSheet(rent);
+
+    await user.press(screen.getByText("Salvar"));
+
+    expect(await screen.findByText(SAVE_FAILED)).toBeOnTheScreen();
+    expect(screen.queryByText("Parcelada não pausa")).not.toBeOnTheScreen();
+    expect(screen.getByLabelText("Nome")).toHaveDisplayValue("Aluguel");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("asks before pausing and sends only active false", async () => {
+    mockCategories();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply({ ...rent, active: false }));
+    const { user, onClose } = await renderSheet(rent);
+
+    await user.press(screen.getByText("Pausar conta"));
+
+    expect(alert).toHaveBeenCalledWith("Pausar Aluguel?", "Ela deixa de entrar nos próximos meses.", expect.any(Array));
+    const buttons: AlertButton[] = alert.mock.calls[0][2] ?? [];
+    const pressButton = (text: string) => act(async () => buttons.find((button) => button.text === text)?.onPress?.());
+
+    await pressButton("Cancelar");
+    expect(patch).not.toHaveBeenCalled();
+
+    await pressButton("Pausar");
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patch).toHaveBeenCalledWith(...patchOf({ active: false }));
+  });
+
+  it("resumes a paused bill without asking", async () => {
+    mockCategories();
+    const alert = jest.spyOn(Alert, "alert");
+    const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply(rent));
+    const { user, onClose } = await renderSheet({ ...rent, active: false });
+
+    await user.press(screen.getByText("Retomar conta"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patch).toHaveBeenCalledWith(...patchOf({ active: true }));
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("shows the fixed error when pausing fails", async () => {
+    mockCategories();
+    jest.spyOn(api, "PATCH").mockResolvedValue(refusal);
+    const { user, onClose } = await renderSheet({ ...rent, active: false });
+
+    await user.press(screen.getByText("Retomar conta"));
+
+    expect(await screen.findByText(SAVE_FAILED)).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("hides the pause button on a parcelado bill", async () => {
+    mockCategories();
+    await renderSheet({ ...rent, installments: 10, last_month: "2027-06" });
+
+    expect(screen.queryByText("Pausar conta")).not.toBeOnTheScreen();
+  });
+
+  it("types Nome and Dia do vencimento at 16 px", async () => {
+    mockCategories();
+    await renderSheet();
+
+    expect(screen.getByLabelText("Nome")).toHaveStyle({ fontSize: 16 });
+    expect(screen.getByLabelText("Dia do vencimento")).toHaveStyle({ fontSize: 16 });
+  });
+
+  it("closes on Fechar and on the overlay, not while open", async () => {
+    mockCategories();
+    const { user, onClose } = await renderSheet();
+
+    await act(async () => mockSheetProps.current?.onOpenChange?.(true));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.press(screen.getByText("Fechar"));
+    await user.press(screen.getByTestId("sheet-overlay"));
+
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers a retry when the categories fail to load", async () => {
+    mockCategories(true);
+    const { user } = await renderSheet(undefined, "Não foi possível carregar as categorias.");
+
+    mockCategories();
+    await user.press(screen.getByText("Tentar de novo"));
+
+    expect(await screen.findByText("Internet")).toBeOnTheScreen();
+  });
+});
