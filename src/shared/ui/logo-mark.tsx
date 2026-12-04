@@ -1,4 +1,5 @@
 import Svg, { Circle } from "react-native-svg";
+
 import palette from "@/shared/config/palette.json";
 
 const DOTS = [

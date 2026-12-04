@@ -31,8 +31,7 @@ const TIER_COLORS = {
   green: { background: "tierGreenSoft", foreground: "tierGreenForeground" },
 } as const satisfies Record<Tier, { background: string; foreground: string }>;
 
-const FieldError = ({ message }: { message?: string }) =>
-  message ? <Text color="destructive">{message}</Text> : null;
+const FieldError = ({ message }: { message?: string }) => (message ? <Text color="destructive">{message}</Text> : null);
 
 const SectionLabel = ({ children }: { children: string }) => (
   <Text fontSize={14} fontWeight="600" color="mutedForeground">

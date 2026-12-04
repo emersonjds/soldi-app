@@ -1,9 +1,6 @@
-import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as LocalAuthentication from "expo-local-authentication";
+import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
-
-import { useLockStore } from "@/entities/session/lock";
-import { api, type Schemas } from "@/shared/api/client";
 
 import RootLayout from "@/app/_layout";
 import SignInScreen from "@/app/(auth)/sign-in";
@@ -12,6 +9,8 @@ import MonthScreen from "@/app/(tabs)/month";
 import SettingsScreen from "@/app/(tabs)/settings";
 import Index from "@/app/index";
 import LancarScreen from "@/app/lancar";
+import { useLockStore } from "@/entities/session/lock";
+import { api, type Schemas } from "@/shared/api/client";
 
 jest.mock("@/global.css", () => ({}));
 jest.mock("expo-secure-store", () => ({
