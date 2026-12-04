@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { X } from "lucide-react-native";
-import { type ColorTokens, getTokens, Text, XStack } from "tamagui";
+import { getTokens, Text, XStack } from "tamagui";
 
 type ChipProps = {
   label: string;
@@ -39,9 +39,9 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false }: C
       minH={32}
       px={link ? 0 : 12}
       rounded="full"
-      bg={tone.bg as ColorTokens}
+      bg={tone.bg}
     >
-      <Text fontSize={12} lineHeight={16} fontWeight="600" color={tone.fg as ColorTokens}>
+      <Text fontSize={12} lineHeight={16} fontWeight="600" color={tone.fg}>
         {link ? `${label} ›` : label}
       </Text>
       {variant === "removable" ? <X size={14} color={getTokens().color.mutedForeground.val} /> : null}

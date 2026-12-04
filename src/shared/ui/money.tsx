@@ -1,4 +1,4 @@
-import { type ColorTokens, Text, XStack } from "tamagui";
+import { Text, XStack } from "tamagui";
 
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents } from "@/shared/lib/tier";
@@ -8,12 +8,12 @@ type Tone = "neutral" | "income" | "expense" | "muted";
 
 const FONT_SIZE: Record<Size, number> = { hero: 44, card: 28, row: 15 };
 
-const COLOR: Record<Tone, ColorTokens> = {
-  neutral: "foreground" as ColorTokens,
-  income: "incomeText" as ColorTokens,
-  expense: "expenseText" as ColorTokens,
-  muted: "mutedForeground" as ColorTokens,
-};
+const COLOR = {
+  neutral: "foreground",
+  income: "incomeText",
+  expense: "expenseText",
+  muted: "mutedForeground",
+} as const satisfies Record<Tone, string>;
 
 const wholeNumber = new Intl.NumberFormat("pt-BR");
 

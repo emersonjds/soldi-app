@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
-import { Button, type ColorTokens, getTokens, Text, YStack } from "tamagui";
+import { Button, getTokens, Text, YStack } from "tamagui";
 
 type EmptyStateProps = {
   icon: LucideIcon;
@@ -18,7 +18,7 @@ export const EmptyState = ({ icon: Icon, title, body, action, variant = "full-sc
       <Text accessibilityRole="header" fontSize={16} lineHeight={24} fontWeight="600" color="foreground" text="center">
         {title}
       </Text>
-      <Text fontSize={14} lineHeight={20} color={"mutedForeground" as ColorTokens} text="center">
+      <Text fontSize={14} lineHeight={20} color="mutedForeground" text="center">
         {body}
       </Text>
       {action ? (

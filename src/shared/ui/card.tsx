@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { type ColorTokens, YStack } from "tamagui";
+import { YStack } from "tamagui";
 
 const TINT = {
   selected: { bg: "brandSoft", border: "brand" },
@@ -18,9 +18,9 @@ type CardProps = {
 export const Card = ({ children, tint, onPress, accessibilityLabel, testID }: CardProps) => (
   <YStack
     testID={testID}
-    bg={(tint ? TINT[tint].bg : "card") as ColorTokens}
+    bg={tint ? TINT[tint].bg : "card"}
     borderWidth={1}
-    borderColor={(tint ? TINT[tint].border : "border") as ColorTokens}
+    borderColor={tint ? TINT[tint].border : "border"}
     rounded={12}
     p={16}
     gap={12}

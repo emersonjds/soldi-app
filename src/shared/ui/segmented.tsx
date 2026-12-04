@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { type ColorTokens, Text, ToggleGroup } from "tamagui";
+import { Text, ToggleGroup } from "tamagui";
 
 type SegmentedProps<Value extends string> = {
   options: readonly { value: Value; label: string }[];
@@ -19,7 +19,7 @@ export const Segmented = <Value extends string>({ options, value, onChange }: Se
     }}
     disableDeactivation
     rounded="full"
-    bg={"muted" as ColorTokens}
+    bg="muted"
     p={4}
     gap={4}
   >
@@ -33,14 +33,9 @@ export const Segmented = <Value extends string>({ options, value, onChange }: Se
           h={36}
           rounded="full"
           borderWidth={0}
-          bg={(selected ? "brand" : "transparent") as ColorTokens}
+          bg={selected ? "brand" : "transparent"}
         >
-          <Text
-            fontSize={14}
-            lineHeight={20}
-            fontWeight="600"
-            color={(selected ? "brandForeground" : "foreground") as ColorTokens}
-          >
+          <Text fontSize={14} lineHeight={20} fontWeight="600" color={selected ? "brandForeground" : "foreground"}>
             {option.label}
           </Text>
         </ToggleGroup.Item>
