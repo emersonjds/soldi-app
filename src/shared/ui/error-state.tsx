@@ -1,5 +1,5 @@
 import { TriangleExclamationPoint, WifiOff } from "lucide-react-native";
-import { type ColorTokens, Text, XStack } from "tamagui";
+import { Text, XStack } from "tamagui";
 
 import { ApiError } from "@/shared/api/client";
 
@@ -14,7 +14,7 @@ export const ErrorState = ({ error, onRetry, variant = "full-screen" }: ErrorSta
   if (variant === "card-inline") {
     return (
       <XStack items="center" gap={8} flexWrap="wrap">
-        <Text fontSize={14} lineHeight={20} color={"mutedForeground" as ColorTokens}>
+        <Text fontSize={14} lineHeight={20} color="mutedForeground">
           Não deu para carregar esta parte.
         </Text>
         <Text accessibilityRole="link" onPress={onRetry} hitSlop={12} fontSize={14} fontWeight="600" color="brand">
