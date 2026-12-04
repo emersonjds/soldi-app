@@ -68,7 +68,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "e2e": "ARGS=$(node scripts/e2e-seed.mjs) && maestro test .maestro/ $ARGS",
-    "gen:api": "openapi-typescript https://raw.githubusercontent.com/emersonjds/soldi-api/v0.18.0/contract/openapi.json -o src/shared/api/schema.d.ts"
+    "gen:api": "openapi-typescript https://raw.githubusercontent.com/emersonjds/soldi-api/v0.18.0/contract/openapi.json -o src/shared/api/schema.d.ts",
+    "eas-build-pre-install": "bash scripts/check-release.sh"
   },
   "private": true,
   "jest": {
