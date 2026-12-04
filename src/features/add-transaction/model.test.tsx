@@ -96,4 +96,20 @@ describe("useAddTransactionForm", () => {
 
     await waitFor(() => expect(result.current.submitError).toBe("Não foi possível salvar. Tente de novo."));
   });
+  it("falls back to the generic message when the problem has no detail", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: { status: 502, title: "Bad Gateway", type: "about:blank" },
+      response: new Response(null, { status: 502, statusText: "Bad Gateway" }),
+    });
+    const { result } = await renderForm();
+
+    await act(async () => {
+      result.current.form.setValue("amountCents", 500);
+      result.current.form.setValue("categoryId", CATEGORY_ID);
+      await result.current.onSubmit();
+    });
+
+    await waitFor(() => expect(result.current.submitError).toBe("Não foi possível salvar. Tente de novo."));
+  });
 });

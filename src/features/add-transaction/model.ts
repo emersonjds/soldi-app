@@ -21,7 +21,7 @@ export type AddTransactionValues = z.infer<typeof addTransactionSchema>;
 
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
-const messageOf = (error: Error) => (error instanceof ApiError && error.message) || SAVE_FAILED;
+const messageOf = (error: Error) => (error instanceof ApiError && error.detail) || SAVE_FAILED;
 
 export const useAddTransactionForm = (onDone: () => void) => {
   const createTransaction = useCreateTransaction();
