@@ -47,14 +47,14 @@ Tests mock the client (`jest.spyOn(api, "GET" | "POST" | "PATCH" | "DELETE")`, `
 
 ## Out of scope / follow-ups
 
-1. D56 per-month adjust or skip (`PUT/DELETE /api/bills/{id}/months/{month}`) and paying a fixed bill with another amount.
-2. Parcelado in the sheet (`installments`, `last_month`, "Parcela atual", `até mmm`).
-3. Excluir conta fixa (`DELETE /api/bills/{id}`) with undo.
-4. Cartões screen (`closing_day` bills, fatura pay).
-5. Summary cards (Total de despesas fixas, Próximo vencimento) and the Todas/Ativas/Pausadas filter.
-6. Subcategories and Economia in the bill category picker.
-7. Maestro `contas-fixas.yaml`: the e2e seed has no bills and the API's `SOLDI_TODAY` (2026-11-10) differs from the device month, so the status pill is not deterministic yet.
-8. "Receitas fixas" from the desktop mock: the API only takes `bill` categories.
+1. D56 per-month adjust or skip (`PUT/DELETE /api/bills/{id}/months/{month}`) and paying a fixed bill with another amount. (SOLM-61)
+2. Parcelado in the sheet (`installments`, `last_month`, "Parcela atual", `até mmm`). (SOLM-62)
+3. Excluir conta fixa (`DELETE /api/bills/{id}`) with undo. (SOLM-62)
+4. Cartões screen (`closing_day` bills, fatura pay). (SOLM-63)
+5. Summary cards (Total de despesas fixas, Próximo vencimento) and the Todas/Ativas/Pausadas filter. (SOLM-64)
+6. Subcategories and Economia in the bill category picker. (SOLM-47)
+7. Maestro `contas-fixas.yaml`: the e2e seed has no bills and the API's `SOLDI_TODAY` (2026-11-10) differs from the device month, so the status pill is not deterministic yet. (SOLM-65)
+8. "Receitas fixas" from the desktop mock: the API only takes `bill` categories. No card until the API takes income categories.
 
 ## Acceptance
 
