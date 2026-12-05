@@ -5,7 +5,7 @@ Maestro flows drive the real app on the iOS simulator against a local soldi-api.
 ## Once per machine
 
 - Maestro: `curl -fsSL https://get.maestro.mobile.dev | bash` (or Homebrew). Check with `maestro --version`.
-- Xcode with the "iPhone 18 Pro" simulator (iOS 27.2).
+- Xcode with the "iPhone 17e" simulator (iOS 27.2), the lighter phone every screen is checked on.
 - soldi-api cloned next to this repo (`../soldi-api`), with its dependencies installed.
 
 ## 1. Start the API
@@ -28,7 +28,7 @@ The server listens on `http://localhost:8080`, the URL a debug build uses (`src/
 ## 2. Build the app once
 
 ```sh
-bunx expo run:ios --device "iPhone 18 Pro"
+bunx expo run:ios --device "iPhone 17e"
 ```
 
 This generates `ios/` (git-ignored, regenerated from `app.json`), installs the debug build on the simulator and starts Metro. Rebuild only after a native change (a new native module or an `app.json` change). Later sessions only need Metro: `bunx expo start`.

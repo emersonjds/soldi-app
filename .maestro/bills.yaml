@@ -37,17 +37,27 @@ name: Contas fixas
 - tapOn:
     id: bill-name
 - inputText: Internet
+# A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS); it covers the sheet's lower half.
+- tapOn: Valor mensal
 - tapOn: "9"
 - tapOn: "9"
 - tapOn: "9"
 - tapOn: "0"
 - assertVisible: R\$.99,90
+- scrollUntilVisible:
+    element: ${E2E_BILL_CATEGORY}
+    centerElement: true
 - tapOn: ${E2E_BILL_CATEGORY}
 - takeScreenshot: nova-conta-fixa
+- scrollUntilVisible:
+    element:
+      id: bill-due-day
+    centerElement: true
 - tapOn:
     id: bill-due-day
 - inputText: "15"
-# Salvar sits pinned above the number pad, no scrolling.
+- tapOn: Paga sozinha no dia do vencimento.
+# Salvar sits pinned under the form, no scrolling.
 - tapOn: Salvar
 - assertVisible: Editar Internet
 # Fixed bill: one tap pays, the pill flips to Pago and back.
