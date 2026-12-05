@@ -11,6 +11,8 @@ import { fromCents } from "@/shared/lib/tier";
 
 export const SUGGESTIONS = ["Aluguel", "Luz", "Internet", "Celular", "Academia"];
 
+export const MAX_BILLS = 50;
+
 /** Seed category for a suggestion without a namesake; any other bill falls back to Casa. */
 const CATEGORY_OF: Record<string, string> = { Celular: "Assinaturas", Academia: "Saúde" };
 
@@ -19,23 +21,30 @@ const isDueDay = (text: string) => /^\d{1,2}$/.test(text) && Number(text) >= 1 &
 const onboardingSchema = z.object({
   balanceCents: z.number().int(),
   negative: z.boolean(),
-  bills: z.array(
-    z.object({
-      name: z.string().trim().min(1, "Informe o nome").max(100, "Use até 100 caracteres."),
-      amountCents: z.number().int().positive("Informe um valor"),
-      dueDay: z.string().refine(isDueDay, "Escolha um dia de 1 a 31"),
-      suggested: z.boolean(),
-    }),
-  ),
+  bills: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Informe o nome").max(100, "Use até 100 caracteres."),
+        amountCents: z.number().int().positive("Informe um valor"),
+        dueDay: z.string().refine(isDueDay, "Escolha um dia de 1 a 31"),
+        suggested: z.boolean(),
+        /** The user's pick; empty follows the suggestion for the name. */
+        categoryId: z.string(),
+      }),
+    )
+    .max(MAX_BILLS, "Até 50 contas."),
 });
 
 export type OnboardingValues = z.infer<typeof onboardingSchema>;
 
-const categoryFor = (name: string, categories: Schemas["Category"][]) => {
-  const eligible = categories.filter(
-    (category) => category.kind === "bill" && !category.is_card_group && !category.is_savings,
-  );
-  const named = (target?: string) => eligible.find((category) => category.name === target);
+const billCategories = (categories: Schemas["Category"][]) =>
+  categories.filter((category) => category.kind === "bill" && !category.is_card_group && !category.is_savings);
+
+const suggestedCategory = (name: string, eligible: Schemas["Category"][]) => {
+  const named = (target?: string) =>
+    target === undefined
+      ? undefined
+      : eligible.find((category) => category.name.localeCompare(target, "pt-BR", { sensitivity: "base" }) === 0);
   return (named(name) ?? named(CATEGORY_OF[name]) ?? named("Casa") ?? eligible[0])?.id;
 };
 
@@ -50,6 +59,9 @@ export const useOnboardingForm = () => {
   });
   const bills = useFieldArray({ control: form.control, name: "bills" });
   const categories = useCategories();
+  const eligibleCategories = billCategories(categories.data ?? []);
+  const categoryOf = (bill: Pick<OnboardingValues["bills"][number], "name" | "categoryId">) =>
+    bill.categoryId || suggestedCategory(bill.name.trim(), eligibleCategories);
   const completeOnboarding = useCompleteOnboarding();
   const submitting = useRef(false);
 
@@ -67,11 +79,11 @@ export const useOnboardingForm = () => {
 
   const toggleSuggestion = (name: string) => {
     const index = bills.fields.findIndex((bill) => bill.suggested && bill.name === name);
-    if (index === -1) bills.append({ name, amountCents: 0, dueDay: "", suggested: true });
+    if (index === -1) bills.append({ name, amountCents: 0, dueDay: "", suggested: true, categoryId: "" });
     else bills.remove(index);
   };
 
-  const addOther = () => bills.append({ name: "", amountCents: 0, dueDay: "", suggested: false });
+  const addOther = () => bills.append({ name: "", amountCents: 0, dueDay: "", suggested: false, categoryId: "" });
 
   const finish = () => {
     if (submitting.current) return;
@@ -85,7 +97,7 @@ export const useOnboardingForm = () => {
           name: bill.name.trim(),
           amount: fromCents(bill.amountCents),
           due_day: Number(bill.dueDay),
-          category_id: categoryFor(bill.name.trim(), categories.data ?? []),
+          category_id: categoryOf(bill),
         })),
       },
       {
@@ -96,5 +108,19 @@ export const useOnboardingForm = () => {
     );
   };
 
-  return { step, form, bills, next, back, skipBills, toggleSuggestion, addOther, finish, completeOnboarding };
+  return {
+    step,
+    form,
+    bills,
+    categories,
+    eligibleCategories,
+    categoryOf,
+    next,
+    back,
+    skipBills,
+    toggleSuggestion,
+    addOther,
+    finish,
+    completeOnboarding,
+  };
 };

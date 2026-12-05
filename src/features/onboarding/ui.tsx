@@ -10,6 +10,7 @@ import {
   ScrollView,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { problemMessage } from "@/shared/api/problem-message";
 import { formatBRL } from "@/shared/lib/format-brl";
@@ -19,12 +20,14 @@ import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Chip } from "@/shared/ui/chip";
+import { ErrorState } from "@/shared/ui/error-state";
 import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
 import { SafeAreaView } from "@/shared/ui/safe-area-view";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Text } from "@/shared/ui/text";
 
-import { SUGGESTIONS, signedCents, useOnboardingForm } from "./model";
+import { MAX_BILLS, SUGGESTIONS, signedCents, useOnboardingForm } from "./model";
 
 const PRIMARY = "h-13 rounded-[14px] bg-brand active:bg-brand-hover";
 const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
@@ -58,11 +61,19 @@ const Heading = ({ title, subtitle }: { title: string; subtitle: string }) => (
   </View>
 );
 
-const PrimaryButton = ({ onPress, pending = false }: { onPress: () => void; pending?: boolean }) => (
+const PrimaryButton = ({
+  onPress,
+  pending = false,
+  disabled = pending,
+}: {
+  onPress: () => void;
+  pending?: boolean;
+  disabled?: boolean;
+}) => (
   <Button
     accessibilityLabel="Continuar"
-    accessibilityState={{ disabled: pending }}
-    disabled={pending}
+    accessibilityState={{ disabled }}
+    disabled={disabled}
     className={PRIMARY}
     onPress={onPress}
   >
@@ -105,8 +116,21 @@ const BalanceStep = ({ form, next }: Flow) => {
   );
 };
 
-const BillsStep = ({ form, bills, next, skipBills, toggleSuggestion, addOther }: Flow) => {
+const BillsStep = ({
+  form,
+  bills,
+  categories,
+  eligibleCategories,
+  categoryOf,
+  next,
+  skipBills,
+  toggleSuggestion,
+  addOther,
+}: Flow) => {
   const { errors } = form.formState;
+  const liveBills = useWatch({ control: form.control, name: "bills" });
+  const insets = useSafeAreaInsets();
+  const contentInsets = { top: insets.top, bottom: insets.bottom, left: 20, right: 20 };
   const chosen = new Set(bills.fields.filter((bill) => bill.suggested).map((bill) => bill.name));
   return (
     <>
@@ -123,8 +147,13 @@ const BillsStep = ({ form, bills, next, skipBills, toggleSuggestion, addOther }:
             />
           ))}
         </View>
+        {categories.isError ? (
+          <ErrorState variant="card-inline" error={categories.error} onRetry={categories.refetch} />
+        ) : null}
         {bills.fields.map((bill, index) => {
           const rowErrors = errors.bills?.[index];
+          const categoryId = categoryOf(liveBills[index] ?? bill);
+          const category = eligibleCategories.find((eligible) => eligible.id === categoryId);
           return (
             <Card key={bill.id} className="gap-3 p-4">
               <View className="flex-row items-center gap-2">
@@ -190,24 +219,40 @@ const BillsStep = ({ form, bills, next, skipBills, toggleSuggestion, addOther }:
               </View>
               <FieldError message={rowErrors?.amountCents?.message} />
               <FieldError message={rowErrors?.dueDay?.message} />
+              <Select
+                value={category && { value: category.id, label: category.name }}
+                onValueChange={(option) => form.setValue(`bills.${index}.categoryId`, option?.value ?? "")}
+              >
+                <SelectTrigger accessibilityLabel={`Categoria de ${bill.name || "conta"}`}>
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent insets={contentInsets} className="w-72">
+                  {eligibleCategories.map((eligible) => (
+                    <SelectItem key={eligible.id} value={eligible.id} label={eligible.name} />
+                  ))}
+                </SelectContent>
+              </Select>
             </Card>
           );
         })}
-        <Button
-          variant="ghost"
-          className="h-11 self-start px-0"
-          accessibilityLabel="Adicionar outra"
-          onPress={addOther}
-        >
-          <Icon as={Plus} size={20} className="text-brand" />
-          <Text className="text-body-lg font-semibold text-brand">Adicionar outra</Text>
-        </Button>
+        <FieldError message={errors.bills?.root?.message ?? errors.bills?.message} />
+        {bills.fields.length < MAX_BILLS ? (
+          <Button
+            variant="ghost"
+            className="h-11 self-start px-0"
+            accessibilityLabel="Adicionar outra"
+            onPress={addOther}
+          >
+            <Icon as={Plus} size={20} className="text-brand" />
+            <Text className="text-body-lg font-semibold text-brand">Adicionar outra</Text>
+          </Button>
+        ) : null}
       </ScrollView>
       <View className="gap-2 px-5 pb-4">
         <Button variant="ghost" className="h-11" accessibilityLabel="Pular por agora" onPress={skipBills}>
           <Text className="text-body-lg font-semibold text-muted-foreground">Pular por agora</Text>
         </Button>
-        <PrimaryButton onPress={next} />
+        <PrimaryButton onPress={next} disabled={!categories.isSuccess} />
       </View>
     </>
   );
