@@ -92,6 +92,7 @@ const MoveCofrinhoSheet = ({
         {move.error ? <Text className="text-destructive">{problemMessage(move.error, SAVE_FAILED)}</Text> : null}
         <Button
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
+          testID="move-cofrinho-submit"
           disabled={move.isPending}
           onPress={submit}
         >

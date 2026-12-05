@@ -108,6 +108,7 @@ export const CreateCofrinhoSheet = ({ onClose }: { onClose: () => void }) => {
       <FieldError message={submitError} />
       <Button
         className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
+        testID="create-cofrinho-submit"
         disabled={pending || !economia}
         onPress={() => onSubmit()}
       >
