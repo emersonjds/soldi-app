@@ -8,6 +8,7 @@ import { problemMessage } from "@/shared/api/problem-message";
 import { addDays, addMonths, monthShort, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { fromCents } from "@/shared/lib/tier";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 export const kindSchema = z.enum(["income", "bill", "daily"]);
 
@@ -29,9 +30,13 @@ const dayShort = (date: string) => `${Number(date.slice(8, 10))} ${monthShort(da
 export const seriesEnd = (every: Every, date: string, count: number) => {
   if (every === "week") return dayShort(addDays(date, 7 * (count - 1)));
   if (every === "day") return dayShort(addDays(date, count - 1));
-  if (every === "year") return String(Number(date.slice(0, 4)) + count - 1);
+  if (every === "year") return String(Math.min(2100, Number(date.slice(0, 4)) + count - 1));
   return monthShort(addMonths(date.slice(0, 7), count - 1));
 };
+
+/** The API keeps a series up to 2100 (`within2100`); only a yearly one reaches it within 60 entries. */
+export const maxCount = (every: Every, date: string) =>
+  every === "year" ? Math.min(60, 2101 - Number(date.slice(0, 4))) : 60;
 
 type SeriesValues = { mode: SeriesMode; every: Every; count: number; amountCents: number; date: string };
 
@@ -58,6 +63,10 @@ const addTransactionSchema = z
   .refine((values) => values.mode !== "installments" || installmentCents(values.amountCents, values.count).each > 0, {
     path: ["amountCents"],
     message: "Cada parcela precisa de pelo menos R$ 0,01.",
+  })
+  .refine((values) => values.mode !== "repeat" || values.count <= maxCount(values.every, values.date), {
+    path: ["count"],
+    message: "A repetição vai até 2100.",
   });
 
 export type AddTransactionValues = z.infer<typeof addTransactionSchema>;
@@ -66,6 +75,7 @@ const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
 export const useAddTransactionForm = (onDone: () => void) => {
   const createTransaction = useCreateTransaction();
+  const showToast = useToastStore((state) => state.show);
   const saving = useRef(false);
   const form = useForm<AddTransactionValues>({
     resolver: zodResolver(addTransactionSchema),
@@ -96,7 +106,13 @@ export const useAddTransactionForm = (onDone: () => void) => {
           // The API splits `amount` as the total (R9).
           ...(values.mode === "installments" && { installments: values.count }),
         })
-        .then(onDone, () => undefined)
+        .then(
+          () => {
+            if (values.mode !== "none") showToast({ message: `${values.count} lançamentos criados` });
+            onDone();
+          },
+          () => undefined,
+        )
         .finally(() => {
           saving.current = false;
         });
