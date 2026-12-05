@@ -219,3 +219,173 @@ describe("EditTransactionById", () => {
     expect(screen.getByText("Editar lançamento")).toBeOnTheScreen();
   });
 });
+
+describe("EditTransactionSheet series", () => {
+  const series = (extra: Partial<Schemas["TransactionSeries"]> = {}): Schemas["TransactionSeries"] => ({
+    id: "series-netflix",
+    position: 3,
+    total: 12,
+    last_date: "2027-08-09",
+    every: "month",
+    open_ended: false,
+    ...extra,
+  });
+  const netflix: Schemas["Transaction"] = {
+    ...groceries,
+    id: "tx-netflix",
+    amount: "39.90",
+    note: "Netflix",
+    series: series(),
+  };
+  const cafe: Schemas["Transaction"] = {
+    ...groceries,
+    id: "tx-cafe",
+    amount: "8.50",
+    note: "Café",
+    series: series({ id: "series-cafe", position: 4, total: 20, every: "day" }),
+  };
+  const DAY = Number(YESTERDAY.slice(8, 10));
+
+  it("shows no series block on a single entry", async () => {
+    await renderSheet();
+    expect(screen.queryByText(/Parte de uma série/)).not.toBeOnTheScreen();
+    expect(screen.queryByText("Meses na série")).not.toBeOnTheScreen();
+  });
+
+  it("names the series and its position, without Toda a série past the first member", async () => {
+    await renderSheet(netflix);
+
+    expect(screen.getByText("Parte de uma série de 12")).toBeOnTheScreen();
+    expect(screen.getByText("↻ 3/12")).toBeOnTheScreen();
+    expect(screen.getByText("Só este")).toBeOnTheScreen();
+    expect(screen.getByText("Este e os próximos")).toBeOnTheScreen();
+    expect(screen.queryByText("Toda a série")).not.toBeOnTheScreen();
+  });
+
+  it("offers Toda a série on the first member", async () => {
+    await renderSheet({ ...netflix, series: series({ position: 1 }) });
+    expect(screen.getByText("Toda a série")).toBeOnTheScreen();
+  });
+
+  it("updates the stepper helper per tap with the count and the end month", async () => {
+    const { user } = await renderSheet(netflix);
+
+    await user.press(screen.getByRole("button", { name: "Mais um mês" }));
+    expect(screen.getByTestId("series-months")).toHaveTextContent("13");
+    expect(screen.getByText("+1× R$ 39,90 · até set 2027")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Mais um mês" }));
+    expect(screen.getByText("+2× R$ 39,90 · até out 2027")).toBeOnTheScreen();
+    for (let tap = 0; tap < 4; tap += 1) await user.press(screen.getByRole("button", { name: "Menos um mês" }));
+    expect(screen.getByText("Remove os 2 últimos")).toBeOnTheScreen();
+  });
+
+  it("never shrinks the series below this entry", async () => {
+    const { user } = await renderSheet({ ...netflix, series: series({ position: 3, total: 3 }) });
+
+    await user.press(screen.getByRole("button", { name: "Menos um mês" }));
+
+    expect(screen.getByTestId("series-months")).toHaveTextContent("3");
+    expect(screen.queryByText(/Remove os/)).not.toBeOnTheScreen();
+  });
+
+  it("has no stepper on an open series", async () => {
+    await renderSheet({ ...netflix, series: series({ open_ended: true }) });
+    expect(screen.getByText("↻ Todo mês")).toBeOnTheScreen();
+    expect(screen.queryByText("Meses na série")).not.toBeOnTheScreen();
+  });
+
+  it("saves this and the following members with the new length and says the series was resized", async () => {
+    const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(netflix));
+    const { user } = await renderSheet(netflix);
+
+    await user.press(screen.getByText("Este e os próximos"));
+    await user.press(screen.getByRole("button", { name: "Mais um mês" }));
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(patchSpy).toHaveBeenCalled());
+    expect(patchSpy).toHaveBeenCalledWith("/api/transactions/{id}", {
+      params: { path: { id: "tx-netflix" }, query: { scope: "following" } },
+      body: { amount: "39.90", category_id: "id-Mercado", date: TODAY, note: "Netflix", repeat_months: 13 },
+    });
+    await waitFor(() => expect(useToastStore.getState().toast?.message).toBe("Série ajustada para 13 meses"));
+  });
+
+  it("moves the following members to the new day and says so", async () => {
+    jest.spyOn(api, "PATCH").mockReturnValue(ok(netflix));
+    const { user } = await renderSheet(netflix);
+
+    await user.press(screen.getByText("Este e os próximos"));
+    await user.press(screen.getByText("Ontem"));
+    expect(screen.getByText(`Os próximos também vão para o dia ${DAY}.`)).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(useToastStore.getState().toast?.message).toBe(`Série movida para o dia ${DAY}`));
+  });
+
+  it("moves only this member of a daily series", async () => {
+    const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(cafe));
+    const { user } = await renderSheet(cafe);
+
+    await user.press(screen.getByText("Este e os próximos"));
+    await user.press(screen.getByText("Ontem"));
+    expect(screen.getByText("Só este pode mudar de dia; os próximos ficam no mesmo dia.")).toBeOnTheScreen();
+    expect(screen.queryByText("Meses na série")).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(patchSpy).toHaveBeenCalled());
+    expect(patchSpy).toHaveBeenCalledWith(
+      "/api/transactions/{id}",
+      expect.objectContaining({ params: { path: { id: "tx-cafe" }, query: { scope: "this" } } }),
+    );
+  });
+
+  it("asks Excluir quais? in the sheet and names the count of the chosen scope", async () => {
+    const deleteSpy = jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const { onClose, queryClient, user } = await renderSheet(netflix);
+    const earlier = { ...netflix, id: "tx-earlier", date: previousDay(YESTERDAY), series: series({ position: 2 }) };
+    const later = { ...netflix, id: "tx-later", date: "2099-01-01", series: series({ position: 4 }) };
+    queryClient.setQueryData(["transactions", "2099-01", null], [later]);
+    queryClient.setQueryData(["transactions", MONTH, null], [earlier, netflix]);
+
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+    expect(screen.getByText("Excluir quais?")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Excluir 1 lançamento" })).toBeOnTheScreen();
+    await user.press(screen.getByText("Este e os próximos"));
+    await user.press(screen.getByRole("button", { name: "Excluir 10 lançamentos" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(["transactions", MONTH, null])).toEqual([earlier]);
+    expect(queryClient.getQueryData(["transactions", "2099-01", null])).toEqual([]);
+    const toast = useToastStore.getState().toast;
+    expect(toast?.message).toBe("10 lançamentos excluídos");
+    expect(deleteSpy).not.toHaveBeenCalled();
+    await act(async () => toast?.onExpire?.());
+    expect(deleteSpy).toHaveBeenCalledWith("/api/transactions/{id}", {
+      params: { path: { id: "tx-netflix" }, query: { scope: "following" } },
+    });
+  });
+
+  it("deletes the whole series from the first member", async () => {
+    const { queryClient, user } = await renderSheet({ ...netflix, series: series({ position: 1 }) });
+    const sibling = { ...netflix, id: "tx-sibling", date: "2000-01-01" };
+    queryClient.setQueryData(["transactions", "2000-01", null], [sibling]);
+
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+    await user.press(screen.getByText("Toda a série"));
+    await user.press(screen.getByRole("button", { name: "Excluir 12 lançamentos" }));
+
+    expect(queryClient.getQueryData(["transactions", "2000-01", null])).toEqual([]);
+  });
+
+  it("goes back to the form from Excluir quais?", async () => {
+    const { onClose, user } = await renderSheet(netflix);
+
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+    await user.press(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.getByText("Editar lançamento")).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
