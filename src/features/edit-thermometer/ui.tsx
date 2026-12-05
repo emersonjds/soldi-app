@@ -89,7 +89,7 @@ const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] }) => {
     <View className="flex-1 bg-background">
       <ScrollView contentContainerClassName="gap-5 p-4 pb-8">
         <Text className="text-body-lg text-foreground">O saldo de cada dia ganha uma cor conforme estas faixas.</Text>
-        <ThermometerStrip tier={previewBalance && tierOf(previewBalance, previewBounds)} />
+        <ThermometerStrip tier={previewBalance ? tierOf(previewBalance, previewBounds) : undefined} />
         <View className="gap-2">
           <Card className="gap-0 overflow-hidden p-0">
             {BOUND_ROWS.map(({ field, label }, index) => {
