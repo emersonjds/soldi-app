@@ -32,7 +32,8 @@ name: Month
 - assertVisible: dezembro de 2026
 - tapOn: Mês anterior
 - assertVisible: novembro de 2026
-- takeScreenshot: .maestro/screenshots/month
+- takeScreenshot: month-november
 - tapOn: "Ajustes, tab.*"
 - tapOn: Sair
 - assertVisible: Entrar
+- takeScreenshot: month

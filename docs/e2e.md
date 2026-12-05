@@ -43,6 +43,18 @@ It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed
 
 Run a single flow: `maestro test .maestro/month.yaml $(node scripts/e2e-seed.mjs)`.
 
+## Device check
+
+One flow on the booted simulator, with its screenshot kept, for checking a card on the device:
+
+```sh
+bash scripts/device-check.sh sign-in
+```
+
+- The dev client is built once (step 2); after that, start Metro from the card's worktree (`bunx expo start --dev-client`) so the simulator runs that card's code.
+- It fails fast without a booted simulator, seeds a fresh user (`scripts/e2e-seed.mjs`), runs `.maestro/<flow>.yaml` and prints `PASS <flow> <png>` or `FAIL <flow>: <failed step>`, exiting non-zero on failure.
+- Every flow ends with `takeScreenshot: <flow>`. Maestro writes it under `~/.maestro/tests/<run>/`; the script copies the newest `<flow>.png` to `.maestro/screenshots/` (git-ignored).
+
 ## Flows
 
 - `.maestro/sign-in.yaml`: wrong password shows the error, right password lands on Mês.
