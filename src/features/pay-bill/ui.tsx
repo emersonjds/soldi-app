@@ -41,7 +41,7 @@ export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; na
   const unpay = useUnpayBill();
   if (row.skipped)
     return (
-      <View accessible accessibilityLabel={`${name} pulada neste mês`} className="rounded-full bg-muted px-3 py-1">
+      <View className="rounded-full bg-muted px-3 py-1">
         <Text className="text-label-sm font-semibold text-muted-foreground">Pulada</Text>
       </View>
     );
@@ -103,6 +103,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
         {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
         {pay.error ? <Text className="text-destructive">{PAY_FAILED}</Text> : null}
         <Button
+          testID="pay-amount-submit"
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
           disabled={pay.isPending}
           onPress={submit}
@@ -120,9 +121,13 @@ type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 /** The form-sheet route's body: the bill's unpaid row of `month`; a fixed bill comes here to pay another amount. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
-  const row = monthQuery.data?.bills_of_month.find(
+  const found = monthQuery.data?.bills_of_month.find(
     (candidate) =>
       candidate.bill_id === billId && candidate.due_date.startsWith(month) && !candidate.paid && !candidate.skipped,
   );
+  // Held once found: paying flips the row to paid at once, and the sheet must stay until the server answers.
+  const [held, setHeld] = useState<BillOfMonth>();
+  if (found && !held) setHeld(found);
+  const row = held ?? found;
   return row ? <PayAmountSheet row={row} onClose={onClose} /> : <BillLookup query={monthQuery} onClose={onClose} />;
 };

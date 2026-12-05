@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 
@@ -202,7 +202,6 @@ describe("BillPayPill", () => {
     await renderPill({ skipped: true });
 
     expect(screen.getByText("Pulada")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Internet pulada neste mês")).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -312,6 +311,30 @@ describe("PayBillById", () => {
 
     expect(screen.getByText("Pagar Internet")).toBeOnTheScreen();
     expect(screen.getByLabelText("R$ 120,00")).toBeOnTheScreen();
+  });
+
+  it("closes once paid, though the paid row has left the month's unpaid rows", async () => {
+    let answer: (reply: typeof paidReply) => void = () => undefined;
+    jest.spyOn(api, "POST").mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], month);
+    const onClose = jest.fn();
+    await render(<PayBillById billId="bill-1" month="2026-11" onClose={onClose} />, {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Pagar" }));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Schemas["MonthView"]>(["month", "2026-11"])?.bills_of_month[0].paid).toBe(true),
+    );
+    await act(async () => answer(paidReply));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(screen.queryByText("Conta não encontrada")).not.toBeOnTheScreen();
   });
 
   it("asks nothing for a paid or skipped month", async () => {

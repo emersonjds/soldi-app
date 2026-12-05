@@ -84,7 +84,12 @@ const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void 
       )}
       <View className="min-h-11 flex-row items-center justify-between gap-3">
         <Text className="text-body-md text-foreground">{`Pular ${mes}`}</Text>
-        <Switch accessibilityLabel={`Pular ${mes}`} checked={row.skipped} onCheckedChange={toggleSkip} />
+        <Switch
+          testID="skip-month"
+          accessibilityLabel={`Pular ${mes}`}
+          checked={row.skipped}
+          onCheckedChange={toggleSkip}
+        />
       </View>
     </View>
   );
