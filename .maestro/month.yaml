@@ -16,7 +16,7 @@ name: Month
     text: Not Now
     optional: true
 - assertVisible: Saldo hoje
-# Mês opens on the device's month; the seed lives in the API's (SOLDI_TODAY=2026-11-10).
+# Mês opens on the device's month; the seed's spends live in November 2026 (scripts/e2e-seed.mjs).
 - repeat:
     times: 24
     while:
@@ -26,14 +26,24 @@ name: Month
 - assertVisible: novembro de 2026
 # Past the seed month the hero reads "Fechou o mês com".
 - assertVisible: (Saldo hoje|Fechou o mês com)
-# Money reads its amount in words to VoiceOver, which is what Maestro matches.
-- assertVisible: 1.457 reais e 50 centavos
 - tapOn: Próximo mês
 - assertVisible: dezembro de 2026
 - tapOn: Mês anterior
 - assertVisible: novembro de 2026
+# The balances move with the API's today; the seeded R$ 42,50 spend does not. Money reads its amount in words to
+# VoiceOver, which is what Maestro matches.
+- scrollUntilVisible:
+    element:
+      text: ".*42 reais e 50 centavos.*"
 - takeScreenshot: month-november
 - tapOn: "Ajustes, tab.*"
+- scrollUntilVisible:
+    element: Sair
 - tapOn: Sair
+# iOS confirms in an action sheet whose destructive option is also "Sair".
+- assertVisible: Sair da conta?
+- tapOn:
+    text: Sair
+    below: Sair da conta?
 - assertVisible: Entrar
 - takeScreenshot: month

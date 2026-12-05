@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import type { BillOfMonth } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
@@ -64,25 +64,41 @@ export const BillsCard = ({ month }: { month: string }) => {
         </Text>
       ) : null}
       <View>
-        {shown.slice(0, MAX_ROWS).map((row) => (
-          <ListRow
-            key={row.bill_id}
-            icon={row.icon}
-            color={row.color}
-            title={row.name}
-            caption={captionOf(row)}
-            tint={row.overdue ? "overdue" : undefined}
-            trailing={
-              <View className="items-end gap-1">
-                <View className="flex-row items-center gap-1">
-                  {row.variable && !row.paid ? <Text className="text-muted-foreground">≈</Text> : null}
-                  <Money amount={row.amount} />
+        {shown.slice(0, MAX_ROWS).map((row) => {
+          const listRow = (
+            <ListRow
+              key={row.bill_id}
+              icon={row.icon}
+              color={row.color}
+              title={row.name}
+              caption={captionOf(row)}
+              tint={row.overdue ? "overdue" : undefined}
+              trailing={
+                <View className="items-end gap-1">
+                  <View className="flex-row items-center gap-1">
+                    {row.variable && !row.paid ? <Text className="text-muted-foreground">≈</Text> : null}
+                    <Money amount={row.amount} />
+                  </View>
+                  {row.is_card ? null : <BillPayPill row={row} name={row.name} />}
                 </View>
-                {row.is_card ? null : <BillPayPill row={row} name={row.name} />}
-              </View>
-            }
-          />
-        ))}
+              }
+            />
+          );
+          if (!row.is_card) return listRow;
+          return (
+            <Pressable
+              key={row.bill_id}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver fatura ${row.name}`}
+              className="active:bg-muted"
+              onPress={() =>
+                router.push({ pathname: "/cards/[id]", params: { id: row.bill_id, month: row.due_date.slice(0, 7) } })
+              }
+            >
+              {listRow}
+            </Pressable>
+          );
+        })}
       </View>
     </Card>
   );
