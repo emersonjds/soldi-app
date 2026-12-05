@@ -27,6 +27,7 @@ import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
+import OnboardingScreen from "@/app/onboarding";
 import EraseTransactionsScreen from "@/app/settings/erase-transactions";
 import ThermometerScreen from "@/app/thermometer";
 import EditTransactionScreen from "@/app/transaction/[id]";
@@ -176,6 +177,7 @@ const appRoutes = {
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
+  onboarding: OnboardingScreen,
   "settings/erase-transactions": EraseTransactionsScreen,
   thermometer: ThermometerScreen,
   transactions: TransactionsScreen,
@@ -318,6 +320,60 @@ describe("app entry", () => {
 
     expect(router.getPathname()).toBe("/");
     expect(screen.queryByText("Entrar")).not.toBeOnTheScreen();
+  });
+});
+
+describe("onboarding route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const newAccount = { ...user, onboarded: false, tour_seen: false };
+
+  it("sends a signed-in user who never onboarded to onboarding", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    mockApi({ "/api/auth/me": newAccount });
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("Quanto você tem hoje?")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/onboarding");
+  });
+
+  it("goes from Criar conta straight to onboarding", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+    jest.spyOn(api, "POST").mockResolvedValue({ data: newAccount, error: undefined, response: responseOf(201) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/sign-up" });
+
+    await fireEvent.changeText(screen.getByTestId("sign-up-name"), "Ana");
+    await fireEvent.changeText(screen.getByTestId("sign-up-email"), "ana@example.com");
+    await fireEvent.changeText(screen.getByTestId("sign-up-password"), "secret12");
+    await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
+
+    expect(router.getPathname()).toBe("/onboarding");
+    expect(screen.getByText("Quanto você tem hoje?")).toBeOnTheScreen();
+  });
+
+  it("unlocks before onboarding on a cold start", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    mockApi({ "/api/auth/me": newAccount });
+
+    await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Quanto você tem hoje?")).not.toBeOnTheScreen();
+    await act(async () => useLockStore.getState().unlock());
+    expect(screen.getByText("Quanto você tem hoje?")).toBeOnTheScreen();
+  });
+
+  it("never shows onboarding to an account already onboarded, e.g. on the web", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    mockApi();
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/onboarding" });
+
+    expect(await screen.findByText("Nenhum lançamento ainda")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/month");
   });
 });
 

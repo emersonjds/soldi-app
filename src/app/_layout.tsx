@@ -40,6 +40,7 @@ export default function RootLayout() {
           <Stack.Screen name="cofrinhos/new" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
           <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
           <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
           <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
