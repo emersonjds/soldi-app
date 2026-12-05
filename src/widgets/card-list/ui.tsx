@@ -40,7 +40,7 @@ const CardRow = ({ item: { card, row, loaded }, month, first, last }: CardRowPro
         last && "rounded-b-card border-b",
       )}
     >
-      <CategoryIcon size={40} icon="credit-card" color={row?.color ?? ""} />
+      <CategoryIcon size={40} icon="credit-card" color="" />
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={2} className="text-body-md font-semibold text-foreground">
           {card.name}
