@@ -1,6 +1,6 @@
 {
   "name": "soldi-app",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.1.0",
@@ -75,11 +75,17 @@
   "jest": {
     "preset": "jest-expo",
     "clearMocks": true,
-    "setupFiles": ["@shopify/flash-list/jestSetup"],
+    "setupFiles": [
+      "@shopify/flash-list/jestSetup"
+    ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|standard-navigation|tamagui|@tamagui/.*|lucide-react-native|react-native-reanimated|@shopify/flash-list)"
     ],
-    "collectCoverageFrom": ["src/**/*.{ts,tsx}", "!src/**/*.d.ts", "!src/**/fixtures.ts"],
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/**/*.d.ts",
+      "!src/**/fixtures.ts"
+    ],
     "coverageThreshold": {
       "global": {
         "branches": 90,
