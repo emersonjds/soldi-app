@@ -4,7 +4,7 @@ import type { Bill } from "@/entities/bill/model";
 import { api } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
-import { useEditBillForm } from "./model";
+import { parseBillPrefill, useEditBillForm } from "./model";
 
 const rent: Bill = {
   id: "bill-1",
@@ -53,5 +53,24 @@ describe("useEditBillForm", () => {
     expect(messageOf("dueDay")).toBe("Escolha um dia de 1 a 31");
     expect(messageOf("categoryId")).toBe("Escolha uma categoria");
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe("parseBillPrefill", () => {
+  const CATEGORY_ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+  it.each([
+    ["a Lançar hand-over", { amount: "39.90", categoryId: CATEGORY_ID }, { amount: "39.90", categoryId: CATEGORY_ID }],
+    ["no params", {}, { amount: undefined, categoryId: undefined }],
+    ["a non-decimal amount", { amount: "abc", categoryId: "" }, { amount: undefined, categoryId: undefined }],
+    ["an amount without cents", { amount: "39", categoryId: "x" }, { amount: undefined, categoryId: undefined }],
+    [
+      "repeated params",
+      { amount: ["12.00", "99.00"], categoryId: [CATEGORY_ID, "x"] },
+      { amount: "12.00", categoryId: CATEGORY_ID },
+    ],
+    ["empty repeated params", { amount: [], categoryId: [] }, { amount: undefined, categoryId: undefined }],
+  ])("reads %s", (_name, params, prefill) => {
+    expect(parseBillPrefill(params)).toEqual(prefill);
   });
 });
