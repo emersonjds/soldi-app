@@ -45,7 +45,12 @@ export const AmountDisplay = ({ amountCents }: { amountCents: number }) => {
       <Text aria-hidden className="text-headline-md font-medium text-muted-foreground">
         {formatted.slice(0, digitsStart).trim()}
       </Text>
-      <Text aria-hidden className="text-display-currency-mobile font-bold text-foreground tabular-nums">
+      <Text
+        aria-hidden
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className="text-display-currency-mobile font-bold text-foreground tabular-nums"
+      >
         {formatted.slice(digitsStart, decimalComma)}
       </Text>
       <Text aria-hidden className="text-display-cents font-semibold text-foreground tabular-nums">
