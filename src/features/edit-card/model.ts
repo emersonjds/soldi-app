@@ -23,7 +23,7 @@ const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 export const useEditCardForm = (card: Card | undefined, onDone: () => void, onDeleted: () => void) => {
   const createBill = useCreateBill();
   const updateBill = useUpdateBill();
-  const deleteBill = useDeleteBill();
+  const deleteBill = useDeleteBill(onDeleted);
   const saving = useRef(false);
   const form = useForm<EditCardValues>({
     resolver: zodResolver(editCardSchema),
@@ -46,7 +46,7 @@ export const useEditCardForm = (card: Card | undefined, onDone: () => void, onDe
         });
     })();
 
-  const remove = (id: string) => deleteBill.mutate(id, { onSuccess: onDeleted });
+  const remove = (id: string) => deleteBill.mutate(id);
 
   const pending = form.formState.isSubmitting || createBill.isPending || updateBill.isPending || deleteBill.isPending;
   const error = createBill.error ?? updateBill.error ?? deleteBill.error;

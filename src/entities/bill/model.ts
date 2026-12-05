@@ -60,11 +60,12 @@ export const useUpdateBill = () => {
   });
 };
 
-/** Archives the bill (a card has no pause, D28); an archived card's unpaid faturas stay payable. */
-export const useDeleteBill = () => {
+/** Archives the bill (a card has no pause, D28); an archived card's unpaid faturas stay payable. `onDeleted` runs before the refetch. */
+export const useDeleteBill = (onDeleted?: () => void) => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => okOrThrow(await api.DELETE("/api/bills/{id}", { params: { path: { id } } })),
+    onSuccess: onDeleted,
     onSettled: () => refresh(client),
   });
 };
