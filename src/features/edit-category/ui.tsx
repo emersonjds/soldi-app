@@ -127,6 +127,7 @@ export const EditCategorySheet = ({ category, onClose, ...start }: EditCategoryS
           name="name"
           render={({ field }) => (
             <Input
+              testID="category-name"
               accessibilityLabel="Nome"
               value={field.value}
               onChangeText={field.onChange}
