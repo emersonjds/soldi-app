@@ -1249,6 +1249,19 @@ describe("bill sheet routes", () => {
 
     expect(await screen.findByText("Água em novembro")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByText("Água em novembro")).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    { kind: "paid", row: { ...water, paid: true } },
+    { kind: "skipped", row: { ...water, skipped: true } },
+  ])("refuses a deep link to this month's amount of a $kind bill", async ({ row }) => {
+    mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [row] } });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/month?month=2026-11" });
+
+    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+    expect(screen.queryByText("Água em novembro")).not.toBeOnTheScreen();
   });
 
   it.each([
