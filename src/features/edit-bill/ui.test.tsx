@@ -97,6 +97,27 @@ describe("EditBillSheet", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it("starts a new bill from the amount and category Lançar handed over", async () => {
+    mockCategories();
+    const post = jest.spyOn(api, "POST").mockReturnValue(reply(rent));
+    const onClose = jest.fn();
+    await render(<EditBillSheet prefill={{ amount: "39.90", categoryId: "id-Internet" }} onClose={onClose} />, {
+      wrapper: createWrapper(),
+    });
+    await screen.findByText("Internet");
+    const user = userEvent.setup();
+
+    expect(screen.getByLabelText(/R\$\s39,90/)).toBeOnTheScreen();
+    await user.type(screen.getByLabelText("Nome"), "Internet");
+    await user.type(screen.getByLabelText("Dia do vencimento"), "10");
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/bills", {
+      body: { name: "Internet", amount: "39.90", due_day: 10, category_id: "id-Internet" },
+    });
+  });
+
   it("lists only top-level bill categories", async () => {
     mockCategories();
     await renderSheet();

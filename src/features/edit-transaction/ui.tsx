@@ -1,4 +1,4 @@
-import { Minus, Plus, Receipt } from "lucide-react-native";
+import { Receipt } from "lucide-react-native";
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
@@ -18,9 +18,9 @@ import { Button } from "@/shared/ui/button";
 import { DateChips } from "@/shared/ui/date-chips";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
-import { Icon } from "@/shared/ui/icon";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
+import { Stepper } from "@/shared/ui/stepper";
 import { Text } from "@/shared/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
@@ -99,33 +99,19 @@ type StepperProps = { series: Series; months: number; amountCents: number; onCha
 const SeriesStepper = ({ series, months, amountCents, onChange }: StepperProps) => {
   const helper = stepperHelper(series, months, amountCents);
   return (
-    <View className="flex-row items-center gap-3 border-t border-border pt-3">
-      <View className="flex-1">
-        <Text className="text-label-md font-semibold text-foreground">Meses na série</Text>
-        {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
-      </View>
-      <Button
-        variant="outline"
-        size="icon"
-        accessibilityLabel="Menos um mês"
-        className="size-11 rounded-full"
-        onPress={() => onChange(Math.max(2, series.position, months - 1))}
-      >
-        <Icon as={Minus} size={20} className="text-foreground" />
-      </Button>
-      <Text testID="series-months" className="w-8 text-center text-label-md font-semibold text-foreground">
-        {months}
-      </Text>
-      <Button
-        variant="outline"
-        size="icon"
-        accessibilityLabel="Mais um mês"
-        className="size-11 rounded-full"
-        onPress={() => onChange(Math.min(60, months + 1))}
-      >
-        <Icon as={Plus} size={20} className="text-foreground" />
-      </Button>
-    </View>
+    <Stepper
+      value={months}
+      min={Math.max(2, series.position)}
+      max={60}
+      onChange={onChange}
+      decreaseLabel="Menos um mês"
+      increaseLabel="Mais um mês"
+      testID="series-months"
+      className="border-t border-border pt-3"
+    >
+      <Text className="text-label-md font-semibold text-foreground">Meses na série</Text>
+      {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
+    </Stepper>
   );
 };
 
