@@ -1,0 +1,30 @@
+appId: app.getsoldi.mobile
+name: Cartões
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- tapOn:
+    id: tab-settings
+- tapOn: Cartões
+# The seed's card closes on the 8th; its two December spends sit before it. The row reads as one button.
+- assertVisible: "Nubank, fatura aberta"
+- takeScreenshot: cartoes
+- tapOn: "Nubank, fatura aberta"
+- assertVisible: Fatura de dezembro
+- assertVisible: 312 reais e 40 centavos
+- assertVisible: Vence dia 15/12 · fecha dia 08/12
+- assertVisible: "Fone.*"
+- takeScreenshot: cards
