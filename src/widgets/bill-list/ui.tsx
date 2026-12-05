@@ -1,6 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
-import { Plus } from "lucide-react-native";
+import { ListFilter, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
@@ -15,6 +15,7 @@ import { formatBRL } from "@/shared/lib/format-brl";
 import { wholeShare } from "@/shared/lib/percent";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
+import { Alert, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -47,17 +48,24 @@ const EMPTY_FILTER: Record<Filter, string> = {
 
 const sumCents = (rows: BillOfMonth[]) => rows.reduce((sum, row) => sum + cents(row.amount), 0);
 
+/** 100% only once nothing is left, 0% only while nothing is paid. */
+const paidShare = (paid: number, total: number) =>
+  paid === 0 || paid === total ? wholeShare(paid, total) : Math.min(99, Math.max(1, wholeShare(paid, total)));
+
 /** The month's rows in integer cents, a skipped month owing nothing; hidden while the month owes nothing. */
-const Summary = ({ rows }: { rows: BillOfMonth[] }) => {
+const Summary = ({ rows, month }: { rows: BillOfMonth[]; month: string }) => {
   const owing = rows.filter((row) => !row.skipped);
   const total = sumCents(owing);
   if (total === 0) return null;
   const paid = sumCents(owing.filter((row) => row.paid));
-  const share = wholeShare(paid, total);
+  const share = paidShare(paid, total);
   const today = todayISO();
-  const [next] = owing
-    .filter((row) => !row.paid && (row.overdue || row.due_date >= today))
-    .sort((left, right) => left.due_date.localeCompare(right.due_date));
+  const [next] =
+    month >= today.slice(0, 7)
+      ? owing
+          .filter((row) => !row.paid && (row.overdue || row.due_date >= today))
+          .sort((left, right) => left.due_date.localeCompare(right.due_date))
+      : [];
   return (
     <Card className="mb-4">
       <View className="flex-row flex-wrap items-baseline gap-x-2">
@@ -200,7 +208,7 @@ export const BillList = () => {
           keyExtractor={(item) => item.bill.id}
           ListHeaderComponent={
             <>
-              <Summary rows={monthRows} />
+              <Summary rows={monthRows} month={selectedMonth} />
               <View className="mb-4 flex-row gap-2">
                 {FILTER_LABELS.map((label) => (
                   <Chip key={label} label={label} selected={filter === label} onPress={() => setFilter(label)} />
@@ -208,7 +216,11 @@ export const BillList = () => {
               </View>
             </>
           }
-          ListEmptyComponent={<Text className="text-body-md text-muted-foreground">{EMPTY_FILTER[filter]}</Text>}
+          ListEmptyComponent={
+            <Alert icon={ListFilter} accessible>
+              <AlertTitle>{EMPTY_FILTER[filter]}</AlertTitle>
+            </Alert>
+          }
           renderItem={({ item, index }) => (
             <BillRow item={item} first={index === 0} last={index === shown.length - 1} />
           )}
