@@ -60,7 +60,12 @@ export const AmountDisplay = ({ amountCents }: { amountCents: number }) => {
   );
 };
 
-export const AmountKeypad = ({ amountCents, onChange }: AmountKeypadProps) => {
+/** `onToggleSign` swaps the `00` key for `−/+`, for an amount that may be negative. */
+export const AmountKeypad = ({
+  amountCents,
+  onChange,
+  onToggleSign,
+}: AmountKeypadProps & { onToggleSign?: () => void }) => {
   const keyProps = { amountCents, onChange };
   return (
     <View className="gap-1.5">
@@ -72,7 +77,13 @@ export const AmountKeypad = ({ amountCents, onChange }: AmountKeypadProps) => {
         </View>
       ))}
       <View className="flex-row gap-1.5">
-        <KeyButton digitKey="00" {...keyProps} />
+        {onToggleSign ? (
+          <Button variant="ghost" className={KEY_CLASS} accessibilityLabel="Inverter sinal" onPress={onToggleSign}>
+            <Text className="text-headline-md font-semibold text-foreground">−/+</Text>
+          </Button>
+        ) : (
+          <KeyButton digitKey="00" {...keyProps} />
+        )}
         <KeyButton digitKey="0" {...keyProps} />
         <Button
           variant="ghost"

@@ -34,12 +34,13 @@ const call = async (method, path, body) => {
   });
   if (!response.ok) fail(`${method} ${path} → ${response.status} ${await response.text()}`);
   cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie;
-  return response.json();
+  return response.status === 204 ? null : response.json();
 };
 
 const email = `e2e+${Date.now()}@soldi.test`;
 await call("POST", "/api/auth/sign-up", { email, password: PASSWORD });
 await call("POST", "/api/onboarding", { opening_balance: "1500.00", opening_date: "2026-11-01" });
+await call("POST", "/api/me/tour-seen");
 const categories = await call("GET", "/api/categories");
 const daily = categories.find((category) => category.kind === "daily");
 if (!daily) fail("the new user has no daily category");
