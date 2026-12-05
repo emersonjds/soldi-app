@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
+import { PayWith } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
-import { CategoryChips } from "@/entities/category/ui";
+import { CategoryChips, CategoryPicker } from "@/entities/category/ui";
 import { useTransactions } from "@/entities/transaction/model";
 import { seriesBadge } from "@/entities/transaction/ui";
 import type { Schemas } from "@/shared/api/client";
@@ -129,25 +130,14 @@ type EditTransactionSheetProps = { transaction: Schemas["Transaction"]; onClose:
 /** Lançar's form prefilled; the kind stays, so the chips list the entry's kind plus its own category. */
 export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSheetProps) => {
   const { form, onSubmit, onDelete, pending, submitError } = useEditTransactionForm(transaction, onClose);
-  const [amountCents, date, scope, months] = useWatch({
+  const [amountCents, date, scope, months, cardId] = useWatch({
     control: form.control,
-    name: ["amountCents", "date", "scope", "months"],
+    name: ["amountCents", "date", "scope", "months", "cardId"],
   });
   const [askingScope, setAskingScope] = useState(false);
   const { series } = transaction;
   const { errors } = form.formState;
   const categories = useCategories();
-
-  // A cofrinho's deposit or resgate keeps its category (server rule).
-  const visibleCategories = (categories.data ?? []).filter(
-    (category) =>
-      category.id === transaction.category.id ||
-      (!transaction.cofrinho_id &&
-        category.kind === transaction.kind &&
-        category.parent_id == null &&
-        !category.is_card_group &&
-        !category.is_savings),
-  );
 
   const setScope = (choice: Schemas["Scope"]) => form.setValue("scope", choice);
 
@@ -222,12 +212,26 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
         <Controller
           control={form.control}
           name="categoryId"
-          render={({ field }) => (
-            <CategoryChips categories={visibleCategories} selectedId={field.value} onSelect={field.onChange} />
-          )}
+          render={({ field }) =>
+            // A cofrinho's deposit or resgate keeps its category (server rule).
+            transaction.cofrinho_id ? (
+              <CategoryChips categories={[transaction.category]} selectedId={field.value} onSelect={field.onChange} />
+            ) : (
+              <CategoryPicker
+                categories={categories.data ?? []}
+                kind={transaction.kind}
+                selectedId={field.value}
+                onSelect={field.onChange}
+              />
+            )
+          }
         />
         <FieldError message={errors.categoryId?.message} />
       </View>
+
+      {transaction.kind === "daily" ? (
+        <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} />
+      ) : null}
 
       <View className="gap-1">
         <SectionLabel>Data</SectionLabel>

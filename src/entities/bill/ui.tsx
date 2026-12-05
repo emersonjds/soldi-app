@@ -3,12 +3,57 @@ import { ActivityIndicator, View } from "react-native";
 
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
+import { Chip } from "@/shared/ui/chip";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Icon } from "@/shared/ui/icon";
 import { Text } from "@/shared/ui/text";
+import { SEGMENT_GROUP, segmentItem, segmentText, ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import type { FaturaStatus } from "./fatura";
+import { useCards } from "./model";
+
+const BALANCE = "saldo";
+
+type PayWithProps = { value: string; onChange: (cardId: string) => void };
+
+/** Saldo or a live card (D28; the API lists no archived card); `""` is Saldo. No card, no field (D25). */
+export const PayWith = ({ value, onChange }: PayWithProps) => {
+  const cards = (useCards().data ?? []).filter((card) => card.active);
+  if (cards.length === 0) return null;
+  const options = [{ id: BALANCE, name: "Saldo" }, ...cards];
+  const selected = value || BALANCE;
+  const pick = (choice: string | undefined) => {
+    if (choice) onChange(choice === BALANCE ? "" : choice);
+  };
+  return (
+    <View className="gap-2">
+      <Text className="text-label-md font-semibold text-foreground">Pagar com</Text>
+      {options.length <= 4 ? (
+        <ToggleGroup type="single" value={selected} onValueChange={pick} className={SEGMENT_GROUP}>
+          {options.map((option) => (
+            <ToggleGroupItem key={option.id} value={option.id} className={segmentItem(selected === option.id)}>
+              <Text numberOfLines={1} className={segmentText(selected === option.id)}>
+                {option.name}
+              </Text>
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ) : (
+        <View className="flex-row flex-wrap gap-2">
+          {options.map((option) => (
+            <Chip
+              key={option.id}
+              label={option.name}
+              selected={selected === option.id}
+              onPress={() => pick(option.id)}
+            />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+};
 
 const STATUS_TONE = {
   Aberta: { icon: LockOpen, badge: "bg-tier-yellow-soft", text: "text-tier-yellow-foreground" },

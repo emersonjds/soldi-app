@@ -10,6 +10,13 @@ import { toggleVariants } from "@/shared/ui/toggle";
 
 const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants> | null>(null);
 
+/** Brand pill switch of the Stitch Lançar frame. */
+export const SEGMENT_GROUP = "flex-row gap-1 rounded-xl bg-muted p-1";
+export const segmentItem = (selected: boolean) =>
+  cn("h-11 flex-1 rounded-lg", selected ? "bg-brand" : "bg-transparent");
+export const segmentText = (selected: boolean) =>
+  cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-foreground");
+
 function ToggleGroup({
   className,
   variant,
