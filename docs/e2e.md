@@ -39,7 +39,7 @@ This generates `ios/` (git-ignored, regenerated from `app.json`), installs the d
 bun run e2e
 ```
 
-It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed.mjs`: sign-up, onboarding with R$ 1.500,00 on 2026-11-01, one Diário expense of R$ 42,50 on 2026-11-10), then runs every flow in `.maestro/` through `scripts/device-check.sh` (a fresh user per flow) with `E2E_EMAIL` and `E2E_PASSWORD`. Each run creates a new user, so it can repeat.
+It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed.mjs`: sign-up, onboarding with R$ 1.500,00 on 2026-11-01, tour seen, one Diário expense of R$ 42,50 on 2026-11-10), then runs every flow in `.maestro/` through `scripts/device-check.sh` (a fresh user per flow) with `E2E_EMAIL` and `E2E_PASSWORD`. Each run creates a new user, so it can repeat.
 
 Run a single flow: `maestro test .maestro/month.yaml $(node scripts/e2e-seed.mjs)`.
 
@@ -58,6 +58,7 @@ bash scripts/device-check.sh sign-in
 ## Flows
 
 - `.maestro/sign-in.yaml`: wrong password shows the error, right password lands on Mês.
+- `.maestro/onboarding.yaml`: Criar conta → onboarding (saldo, Aluguel, Tudo pronto) → tour → Mês with the opening balance; a relaunch shows neither again.
 - `.maestro/month.yaml`: Mês reaches novembro de 2026 with the seeded balance, moves to dezembro and back, and Sair returns to sign-in.
 - `.maestro/lancar.yaml`: Lançar types an amount, picks the seeded category and saves back to Mês.
 - `.maestro/relaunch-lock.yaml`: signs in, enrolls Face ID, relaunches with the stored session, meets the Face ID prompt, matches and lands on Mês. Run it through `scripts/device-check.sh`, which serves the Face ID calls.
