@@ -1,0 +1,26 @@
+appId: app.getsoldi.mobile
+name: Excluir conta
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- tapOn: Minha conta
+- tapOn: Excluir conta
+- tapOn:
+    id: delete-account-password
+- inputText: ${E2E_PASSWORD}
+- tapOn:
+    id: delete-account-submit
+- assertVisible: Entre para ver seu termômetro do mês
+- takeScreenshot: delete-account

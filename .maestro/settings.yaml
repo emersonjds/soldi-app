@@ -1,0 +1,45 @@
+appId: app.getsoldi.mobile
+name: Ajustes
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# Minha conta from the header avatar: rename inline.
+- tapOn: Minha conta
+- tapOn: "Nome, .*"
+- eraseText: 60
+- inputText: Maria Teste
+- tapOn:
+    id: account-name-save
+- assertVisible: "Nome, Maria Teste"
+- takeScreenshot: settings-account
+# iOS back gesture from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 80%, 50%
+- waitForAnimationToEnd
+- assertVisible: Saldo hoje
+- tapOn: "Ajustes, tab.*"
+- assertVisible: "Faixas e saldo inicial.*"
+- takeScreenshot: settings
+# Termômetro: drop the last digit of Crítico (R$ -500,00 → R$ -50,00) and save.
+- tapOn: "Faixas e saldo inicial.*"
+- tapOn: "Crítico abaixo de.*"
+- tapOn: Apagar
+- assertVisible: "Crítico abaixo de.*50,00"
+- tapOn:
+    id: thermometer-save
+- assertVisible: Faixas salvas
+- takeScreenshot: settings-thermometer
