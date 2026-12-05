@@ -3,8 +3,9 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { api, type Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 import { createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
-import { installmentCents, seriesEnd, seriesHelper, useAddTransactionForm } from "./model";
+import { installmentCents, maxCount, seriesEnd, seriesHelper, useAddTransactionForm } from "./model";
 
 const CATEGORY_ID = "11111111-1111-1111-1111-111111111111";
 
@@ -32,6 +33,7 @@ const renderForm = async (onDone = jest.fn()) => {
 };
 
 describe("useAddTransactionForm", () => {
+  beforeEach(() => useToastStore.setState({ toast: null, pendingIds: new Set() }));
   afterEach(() => jest.restoreAllMocks());
 
   it("asks for an amount and a category before calling the API", async () => {
@@ -136,11 +138,26 @@ describe("useAddTransactionForm", () => {
   });
 
   it.each([
-    ["a monthly repeat", { mode: "repeat", every: "month", count: 12 }, { repeat_months: 12, repeat_every: "month" }],
-    ["a weekly repeat", { mode: "repeat", every: "week", count: 3 }, { repeat_months: 3, repeat_every: "week" }],
-    ["installments of the total", { mode: "installments", every: "week", count: 3 }, { installments: 3 }],
-    ["a single entry", { mode: "none", every: "month", count: 6 }, {}],
-  ] as const)("posts %s", async (_name, series, extra) => {
+    [
+      "a monthly repeat",
+      { mode: "repeat", every: "month", count: 12 },
+      { repeat_months: 12, repeat_every: "month" },
+      "12 lançamentos criados",
+    ],
+    [
+      "a weekly repeat",
+      { mode: "repeat", every: "week", count: 3 },
+      { repeat_months: 3, repeat_every: "week" },
+      "3 lançamentos criados",
+    ],
+    [
+      "installments of the total",
+      { mode: "installments", every: "week", count: 3 },
+      { installments: 3 },
+      "3 lançamentos criados",
+    ],
+    ["a single entry", { mode: "none", every: "month", count: 6 }, {}, undefined],
+  ] as const)("posts %s", async (_name, series, extra, toast) => {
     const post = jest
       .spyOn(api, "POST")
       .mockResolvedValue({ data: transaction, error: undefined, response: new Response(null, { status: 201 }) });
@@ -159,6 +176,25 @@ describe("useAddTransactionForm", () => {
       body: { amount: "100.00", category_id: CATEGORY_ID, kind: "daily", date: todayISO(), note: null, ...extra },
     });
     await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(useToastStore.getState().toast?.message).toBe(toast);
+  });
+
+  it("refuses a yearly repeat past 2100, where the API stops", async () => {
+    const post = jest.spyOn(api, "POST");
+    const { result } = await renderForm();
+
+    await act(async () => {
+      result.current.form.setValue("amountCents", 1_000);
+      result.current.form.setValue("categoryId", CATEGORY_ID);
+      result.current.form.setValue("date", "2095-03-10");
+      result.current.form.setValue("mode", "repeat");
+      result.current.form.setValue("every", "year");
+      result.current.form.setValue("count", 7);
+      await result.current.onSubmit();
+    });
+
+    expect(result.current.form.getFieldState("count").error?.message).toBe("A repetição vai até 2100.");
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("refuses installments that would leave a parcel at zero", async () => {
@@ -199,8 +235,19 @@ describe("seriesEnd", () => {
     ["week", "2026-12-01", 5, "29 dez 2026"],
     ["day", "2026-12-30", 3, "1 jan 2027"],
     ["year", "2026-02-28", 11, "2036"],
+    ["year", "2095-02-28", 12, "2100"],
   ] as const)("ends a %s series from %s after %i at %s", (every, date, count, end) => {
     expect(seriesEnd(every, date, count)).toBe(end);
+  });
+});
+
+describe("maxCount", () => {
+  it.each([
+    ["year", "2095-03-10", 6],
+    ["year", "2026-03-10", 60],
+    ["month", "2095-03-10", 60],
+  ] as const)("caps a %s series from %s at %i entries", (every, date, max) => {
+    expect(maxCount(every, date)).toBe(max);
   });
 });
 
