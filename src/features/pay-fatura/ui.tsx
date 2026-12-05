@@ -1,8 +1,8 @@
 import * as Haptics from "expo-haptics";
+import { useRef } from "react";
 
-import { type BillOfMonth, usePayBill, useUnpayBill } from "@/entities/bill/model";
+import { type BillOfMonth, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
 import { problemMessage } from "@/shared/api/problem-message";
-import { todayISO } from "@/shared/lib/date";
 import { cents } from "@/shared/lib/tier";
 import { Button } from "@/shared/ui/button";
 import { Text } from "@/shared/ui/text";
@@ -17,14 +17,16 @@ const showFailure = (error: unknown) =>
 export const PayFaturaButton = ({ row, total }: { row: BillOfMonth; total: string }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
+  const submitting = useRef(false);
   const payment = { billId: row.bill_id, month: row.due_date.slice(0, 7) };
 
   const press = () => {
-    const today = todayISO();
-    // The API dates a payment inside the fatura's month: today, or the due date of an earlier or later one (web payDateFor).
-    const date = today.startsWith(payment.month) ? today : row.due_date;
-    const paying = pay.mutateAsync({ ...payment, amount: total, date });
-    paying.catch(showFailure);
+    if (submitting.current) return;
+    submitting.current = true;
+    const paying = pay.mutateAsync({ ...payment, amount: total, date: payDateOf(row) });
+    paying.catch(showFailure).finally(() => {
+      submitting.current = false;
+    });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     useToastStore.getState().show({
       message: "Fatura paga",

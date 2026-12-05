@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 
 import type { BillOfMonth } from "@/entities/bill/model";
@@ -135,6 +135,20 @@ describe("PayFaturaButton", () => {
       params: { path: { id: "card-1" }, query: { month: "2026-11" } },
       body: { date: "2026-11-15", amount: "1562.94" },
     });
+  });
+
+  it("sends one request on a double tap", async () => {
+    const post = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    await renderButton();
+    const button = await screen.findByRole("button", { name: "Pagar fatura" });
+
+    // Both presses land before React re-renders the disabled button.
+    await act(async () => {
+      void fireEvent.press(button);
+      void fireEvent.press(button);
+    });
+
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it("undoes the payment once it has landed", async () => {
