@@ -25,7 +25,9 @@ import PayBillScreen from "@/app/bills/[id]/pay";
 import NewBillScreen from "@/app/bills/new";
 import CanIAffordScreen from "@/app/can-i-afford";
 import CardsScreen from "@/app/cards";
+import EditCardScreen from "@/app/cards/[id]/edit";
 import FaturaScreen from "@/app/cards/[id]/index";
+import NewCardScreen from "@/app/cards/new";
 import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
@@ -201,6 +203,8 @@ const appRoutes = {
   "bills/[id]/pay": PayBillScreen,
   cards: CardsScreen,
   "cards/[id]/index": FaturaScreen,
+  "cards/[id]/edit": EditCardScreen,
+  "cards/new": NewCardScreen,
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
@@ -556,7 +560,41 @@ describe("contas fixas route", () => {
 describe("cartões routes", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it.each(["/cards", `/cards/${nubankCard.id}?month=2026-11`])(
+  it("opens Novo cartão as its own route and closes back to Cartões, or onto it from a cold link", async () => {
+    mockApi({ "/api/bills": [nubankCard] });
+    const router = await renderRouter(appRoutes, { initialUrl: "/cards" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Novo cartão" }));
+    expect(router.getPathname()).toBe("/cards/new");
+    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe("/cards");
+
+    await act(() => navigation.replace("/cards/new"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe("/cards");
+  });
+
+  it("edits a card from its fatura and lands on Cartões after deleting it", async () => {
+    mockApi({ "/api/bills": [nubankCard], "/api/months/{month}/faturas/{card_id}": nubankFatura });
+    jest.spyOn(api, "DELETE").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/cards" });
+    await fireEvent.press(await screen.findByRole("button", { name: /^Nubank/ }));
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Editar cartão" }));
+    expect(router.getPathname()).toBe(`/cards/${nubankCard.id}/edit`);
+    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("Nubank");
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe(`/cards/${nubankCard.id}`);
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Editar cartão" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Excluir cartão" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir" }));
+    await screen.findByRole("button", { name: "Novo cartão" });
+    expect(router.getPathname()).toBe("/cards");
+  });
+
+  it.each(["/cards", `/cards/${nubankCard.id}?month=2026-11`, "/cards/new", `/cards/${nubankCard.id}/edit`])(
     "keeps a deep link to %s behind the lock screen",
     async (initialUrl) => {
       useLockStore.getState().lock();
