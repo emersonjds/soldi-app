@@ -53,7 +53,7 @@ export const BillPayPill = ({ row, name }: { row: BillOfMonth; name: string }) =
       onPress={press}
       className={cn("h-auto min-h-11 rounded-full px-3", pill.pillClass)}
     >
-      <Text className={cn("text-xs leading-4 font-semibold", pill.textClass)}>{pill.text}</Text>
+      <Text className={cn("text-label-sm font-semibold", pill.textClass)}>{pill.text}</Text>
     </Button>
   );
 };

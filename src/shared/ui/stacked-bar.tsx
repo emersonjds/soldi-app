@@ -39,11 +39,11 @@ export const StackedBar = ({ segments }: { segments: StackedSegment[] }) => {
           <View key={segment.label} testID={`legend-${segment.label}`} className="min-w-24 flex-1 gap-0.5">
             <View className="flex-row items-center gap-1.5">
               <View className={cn("size-2.5 rounded-full border border-border", TONE[segment.tone])} />
-              <Text className="text-xs leading-4 text-muted-foreground">{segment.label}</Text>
+              <Text className="text-caption text-muted-foreground">{segment.label}</Text>
             </View>
             <View className="flex-row flex-wrap items-baseline gap-1">
               <Money amount={segment.amount} />
-              <Text className="text-xs leading-4 tabular-nums text-muted-foreground">
+              <Text className="text-caption tabular-nums text-muted-foreground">
                 {`· ${wholeShare(segment.amountCents, base)}%`}
               </Text>
             </View>

@@ -15,10 +15,10 @@ export const SectionHeader = ({
 }) => (
   <View className="flex-row items-center justify-between gap-2">
     <View className="flex-1">
-      <Text accessibilityRole="header" className="text-base leading-6 font-semibold text-foreground">
+      <Text accessibilityRole="header" className="text-headline-sm font-bold text-foreground">
         {title}
       </Text>
-      {caption ? <Text className="text-[11px] leading-3.5 font-medium text-muted-foreground">{caption}</Text> : null}
+      {caption ? <Text className="text-caption text-muted-foreground">{caption}</Text> : null}
     </View>
     {trailing}
   </View>

@@ -16,7 +16,7 @@ export const ErrorState = ({ error, onRetry, variant = "full-screen" }: ErrorSta
   if (variant === "card-inline") {
     return (
       <View className="flex-row flex-wrap items-center gap-2">
-        <Text className="text-sm leading-5 text-muted-foreground">Não deu para carregar esta parte.</Text>
+        <Text className="text-body-md text-muted-foreground">Não deu para carregar esta parte.</Text>
         <TextLink onPress={onRetry}>{RETRY}</TextLink>
       </View>
     );

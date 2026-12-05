@@ -56,10 +56,11 @@ describe("Money", () => {
     expect(muted).toHaveProp("className", expect.stringContaining("text-muted-foreground"));
   });
 
-  it("splits the hero amount into reais and raised cents", async () => {
-    await render(<Money amount="1842.10" size="hero" />, { wrapper: createWrapper() });
-    expect(screen.getByText("R$ 1.842")).toBeOnTheScreen();
-    expect(screen.getByText(",10")).toBeOnTheScreen();
+  it("splits the hero amount into currency, reais and cents on the display scale", async () => {
+    await render(<Money amount="-1842.10" size="hero" />, { wrapper: createWrapper() });
+    expect(screen.getByText("R$")).toHaveProp("className", expect.stringContaining("text-label-md"));
+    expect(screen.getByText("-1.842")).toHaveProp("className", expect.stringContaining("text-display-currency-mobile"));
+    expect(screen.getByText(",10")).toHaveProp("className", expect.stringContaining("text-display-cents"));
   });
 
   it("shows the card size whole", async () => {

@@ -49,7 +49,7 @@ export const SpendingCard = ({ month }: { month: string }) => {
             trailing={
               <View className="flex-row items-center gap-2">
                 <Money amount={share.amount} />
-                <Text className="text-xs leading-4 text-muted-foreground">{formatPct(share.pct)}</Text>
+                <Text className="text-caption text-muted-foreground">{formatPct(share.pct)}</Text>
               </View>
             }
           />

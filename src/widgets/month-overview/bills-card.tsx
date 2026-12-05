@@ -59,7 +59,7 @@ export const BillsCard = ({ month }: { month: string }) => {
         ))}
       </View>
       {shown.length === 0 ? (
-        <Text className="text-sm leading-5 text-muted-foreground">
+        <Text className="text-body-md text-muted-foreground">
           {filter === "Pagas" ? "Nenhuma conta paga ainda." : "Nenhuma conta a pagar."}
         </Text>
       ) : null}

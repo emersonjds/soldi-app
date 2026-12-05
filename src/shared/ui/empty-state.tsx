@@ -21,10 +21,10 @@ export const EmptyState = ({ icon, title, body, action, variant = "full-screen" 
   return (
     <View className={cn("items-center justify-center gap-2", full ? "flex-1 p-6" : "p-4")}>
       <Icon as={icon} size={full ? 40 : 24} className="text-muted-foreground" />
-      <Text accessibilityRole="header" className="text-center text-base leading-6 font-semibold text-foreground">
+      <Text accessibilityRole="header" className="text-center text-headline-sm font-semibold text-foreground">
         {title}
       </Text>
-      <Text className="text-center text-sm leading-5 text-muted-foreground">{body}</Text>
+      <Text className="text-center text-body-md text-muted-foreground">{body}</Text>
       {action ? (
         <Button className="mt-2 h-11" accessibilityLabel={action.label} onPress={action.onPress}>
           <Text>{action.label}</Text>

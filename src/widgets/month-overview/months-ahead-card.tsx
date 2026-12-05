@@ -25,7 +25,7 @@ const Tile = ({ tile, critical, onPress }: { tile: MonthAhead; critical: boolean
     )}
   >
     <View className="flex-row items-center justify-between">
-      <Text className="text-[13px] leading-4.5 font-semibold text-foreground">{monthShort(tile.month)}</Text>
+      <Text className="text-label-md font-semibold text-foreground">{monthShort(tile.month)}</Text>
       {critical ? <Icon as={TriangleAlert} testID="critical-icon" size={14} className="text-tier-red" /> : null}
     </View>
     {tile.lowest ? (
