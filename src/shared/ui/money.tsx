@@ -49,13 +49,15 @@ export const Money = ({ amount, size = "row", tone = "neutral" }: { amount: stri
       </Text>
     );
 
-  const figure = formatted.replace(/R\$\s/, "");
-  const decimalComma = figure.lastIndexOf(",");
+  const digitsStart = formatted.search(/\d/);
+  const decimalComma = formatted.lastIndexOf(",");
   return (
     <View accessible accessibilityLabel={label} className="flex-row items-baseline gap-0.5">
-      <Text className={cn(text, "text-label-md font-medium text-muted-foreground")}>R$</Text>
-      <Text className={cn(text, "text-display-currency-mobile")}>{figure.slice(0, decimalComma)}</Text>
-      <Text className={cn(text, "text-display-cents font-semibold")}>{figure.slice(decimalComma)}</Text>
+      <Text className={cn(text, "text-label-md font-medium text-muted-foreground")}>
+        {formatted.slice(0, digitsStart).trim()}
+      </Text>
+      <Text className={cn(text, "text-display-currency-mobile")}>{formatted.slice(digitsStart, decimalComma)}</Text>
+      <Text className={cn(text, "text-display-cents font-semibold")}>{formatted.slice(decimalComma)}</Text>
     </View>
   );
 };
