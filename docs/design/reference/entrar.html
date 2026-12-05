@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Soldi — Entrar</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d7dae1",
+            "on-background": "#181c21",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#bec9c5",
+            "surface-container": "#ebeef5",
+            "secondary-fixed": "#ffdcc7",
+            "surface-bright": "#f7f9ff",
+            "secondary-container": "#febf96",
+            "surface": "#f7f9ff",
+            "inverse-surface": "#2d3136",
+            "tertiary-fixed-dim": "#e1c37c",
+            "on-tertiary-container": "#fff2da",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#311300",
+            "surface-container-high": "#e5e8ef",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eef1f8",
+            "surface-variant": "#e0e2e9",
+            "inverse-primary": "#8fd4c4",
+            "tertiary": "#6a5418",
+            "on-surface-variant": "#3f4946",
+            "tertiary-fixed": "#ffdf95",
+            "on-error": "#ffffff",
+            "primary": "#166155",
+            "on-tertiary-fixed": "#251a00",
+            "secondary-fixed-dim": "#f8b991",
+            "on-primary-container": "#c3fff0",
+            "surface-container-low": "#f1f4fa",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#e0e2e9",
+            "background": "#f7f9ff",
+            "on-primary-fixed": "#00201b",
+            "primary-fixed": "#abf0e0",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-secondary-fixed-variant": "#673c1d",
+            "primary-fixed-dim": "#8fd4c4",
+            "tertiary-container": "#846c2e",
+            "secondary": "#835332",
+            "surface-tint": "#21695d",
+            "primary-container": "#357a6d",
+            "on-error-container": "#93000a",
+            "outline": "#6f7976",
+            "on-surface": "#181c21",
+            "on-secondary-container": "#794b2b",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#005045"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "display-cents": ["Inter"],
+            "body-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-currency": ["Inter"],
+            "caption": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .pt-safe {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .active-scale:active {
+      transform: scale(0.98);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex items-center justify-center px-margin-mobile pt-safe pb-safe">
+<main class="w-full max-w-[390px] mx-auto py-space-xl flex flex-col justify-center">
+<header class="flex flex-col items-center text-center mb-space-xl">
+<div aria-label="Soldi" class="flex items-center justify-center gap-1.5 mb-space-md">
+<span class="w-2 h-2 rounded-full inline-block" style="background-color: #F2D38A;"></span>
+<span class="w-2 h-2 rounded-full inline-block" style="background-color: #F2B48C;"></span>
+<span class="w-2 h-2 rounded-full inline-block" style="background-color: #8CC5B0;"></span>
+<span class="w-2 h-2 rounded-full inline-block" style="background-color: #5FA894;"></span>
+<span class="w-2 h-2 rounded-full inline-block" style="background-color: #357A6D;"></span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Soldi</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">Seu mês no verde.</p>
+</header>
+<form class="flex flex-col gap-space-md" id="login-form" novalidate="">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="email">E-mail</label>
+<input autocomplete="email" class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-lg text-body-lg placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" id="email" name="email" placeholder="seu@email.com" required="" type="email"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="password">Senha</label>
+<div class="relative flex items-center">
+<input autocomplete="current-password" class="w-full h-12 pl-4 pr-12 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-lg text-body-lg placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors duration-150" id="password" name="password" placeholder="••••••••" required="" type="password"/>
+<button aria-label="Mostrar senha" class="absolute right-0 h-12 w-12 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-r-xl focus:outline-none transition-colors duration-150" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-[20px]" id="toggle-password-icon">visibility</span>
+</button>
+</div>
+</div>
+<button class="w-full h-12 mt-space-sm rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center active-scale hover:bg-primary transition-all duration-150 shadow-sm" type="submit">
+        Entrar
+      </button>
+</form>
+<footer class="mt-space-lg flex items-center justify-between gap-space-sm">
+<a class="min-h-[44px] inline-flex items-center justify-center px-2 font-label-md text-label-md text-primary hover:text-primary-container transition-colors duration-150" href="#criar-conta">
+        Criar conta
+      </a>
+<a class="min-h-[44px] inline-flex items-center justify-center px-2 font-label-md text-label-md text-primary hover:text-primary-container transition-colors duration-150" href="#esqueci-senha">
+        Esqueci minha senha
+      </a>
+</footer>
+</main>
+<script>
+    const toggleBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('toggle-password-icon');
+
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      toggleBtn.setAttribute('aria-label', isPassword ? 'Ocultar senha' : 'Mostrar senha');
+    });
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+    });
+  </script>
+</body></html>

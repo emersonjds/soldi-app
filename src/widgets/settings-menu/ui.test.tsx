@@ -1,0 +1,110 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+import Constants from "expo-constants";
+import { router } from "expo-router";
+
+import { api, type Schemas } from "@/shared/api/client";
+import { createWrapper } from "@/shared/testing/providers";
+
+import { SettingsMenu } from "./ui";
+
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(async () => "__Host-soldi_session=abc"),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false },
+}));
+jest.mock("./confirm-sign-out", () => ({ confirmSignOut: jest.fn((signOut: () => void) => signOut()) }));
+jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "0.1.0" } } }));
+
+const user: Schemas["User"] = {
+  id: "7f1c2b8e-0000-4000-8000-000000000001",
+  email: "ana@example.com",
+  name: "Ana",
+  email_verified: true,
+  onboarded: true,
+  tour_seen: true,
+};
+
+const settings: Schemas["Settings"] = {
+  currency: "BRL",
+  daily_estimate: null,
+  daily_estimate_on: false,
+  opening_balance: "0.00",
+  opening_date: "2026-11-01",
+  savings_target_pct: null,
+  tier_red: "-500.00",
+  tier_zero: "0.00",
+  tier_yellow: "1000.00",
+  tier_green: "2000.00",
+};
+
+const mockApi = () =>
+  jest
+    .spyOn(api, "GET")
+    .mockImplementation((path) =>
+      Promise.resolve({ data: path === "/api/settings" ? settings : user, error: undefined, response: new Response() }),
+    );
+
+const renderMenu = async () => {
+  await render(<SettingsMenu />, { wrapper: createWrapper() });
+  await screen.findByText("ana@example.com");
+  return userEvent.setup();
+};
+
+afterEach(() => jest.restoreAllMocks());
+
+describe("SettingsMenu", () => {
+  it("groups the rows with the thermometer and account captions and the app version", async () => {
+    mockApi();
+    await renderMenu();
+
+    expect(screen.getByRole("header", { name: "Ajustes" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Minha conta, ana@example.com" })).toBeOnTheScreen();
+    for (const section of ["Organização", "Termômetro", "Dados", "Ajuda", "Conta"]) {
+      expect(screen.getByText(section)).toBeOnTheScreen();
+    }
+    expect(await screen.findByText(/^Crítico abaixo de .*500,00$/)).toBeOnTheScreen();
+    expect(screen.getByText("Versão 0.1.0")).toBeOnTheScreen();
+  });
+
+  it("leaves the version line out when the build has no version", async () => {
+    mockApi();
+    const noConfig = jest.replaceProperty(Constants, "expoConfig", null);
+    await renderMenu();
+
+    expect(screen.queryByText(/^Versão/)).not.toBeOnTheScreen();
+    noConfig.restore();
+  });
+
+  it.each([
+    ["Contas fixas", "/bills"],
+    ["Cartões", "/cards"],
+    ["Categorias", "/categories"],
+    ["Faixas e saldo inicial", "/thermometer"],
+    ["Apagar lançamentos", "/settings/erase-transactions"],
+    ["Tour de boas-vindas", "/tour?replay=1"],
+    ["Minha conta", "/account"],
+  ])("opens %s", async (label, route) => {
+    mockApi();
+    const press = await renderMenu();
+
+    await press.press(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
+
+    expect(router.push).toHaveBeenCalledWith(route);
+  });
+
+  it("signs out after the confirm", async () => {
+    mockApi();
+    const signOut = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const press = await renderMenu();
+
+    await press.press(screen.getByRole("button", { name: "Sair" }));
+
+    expect(signOut).toHaveBeenCalledWith("/api/auth/sign-out");
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+  });
+});

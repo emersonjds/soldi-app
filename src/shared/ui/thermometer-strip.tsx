@@ -1,40 +1,36 @@
-import { Text, View, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { TIER_LABEL, TIER_ORDER, type Tier } from "@/shared/lib/tier";
+import { cn } from "@/shared/lib/utils";
 
-import { TIER_TOKEN } from "./tier-pill";
+import { Text } from "./text";
+import { TIER_CLASS } from "./tier-pill";
 
-/** The 5 tiers low to high with each word under its segment; the current one is taller and marked "Hoje". */
-export const ThermometerStrip = ({ tier }: { tier: Tier }) => (
-  <XStack accessible accessibilityLabel={`Termômetro: faixa ${TIER_LABEL[tier]}`} gap={4} items="flex-end">
+/** The 5 tiers low to high with each word under its segment; the current one, when known, is taller and marked "Hoje". */
+export const ThermometerStrip = ({ tier }: { tier?: Tier }) => (
+  <View
+    accessible
+    accessibilityLabel={tier ? `Termômetro: faixa ${TIER_LABEL[tier]}` : "Termômetro"}
+    className="flex-row items-end gap-1"
+  >
     {TIER_ORDER.map((segment) => {
       const current = segment === tier;
       return (
-        <YStack key={segment} testID={`thermometer-${segment}`} flex={1} items="center" gap={4}>
-          {current ? (
-            <Text fontSize={11} lineHeight="14px" fontWeight="700" color="foreground">
-              Hoje
-            </Text>
-          ) : null}
+        <View key={segment} testID={`thermometer-${segment}`} className="flex-1 items-center gap-1">
+          {current ? <Text className="text-label-sm font-bold text-foreground">Hoje</Text> : null}
           <View
             testID={`thermometer-bar-${segment}`}
-            self="stretch"
-            h={current ? 12 : 8}
-            rounded="full"
-            bg={TIER_TOKEN[segment]}
+            className={cn("self-stretch rounded-full", current ? "h-3" : "h-2", TIER_CLASS[segment].dot)}
           />
           <Text
-            fontSize={11}
-            lineHeight="14px"
-            fontWeight={current ? "700" : "400"}
-            color={current ? "foreground" : "mutedForeground"}
+            className={cn("text-label-sm", current ? "font-bold text-foreground" : "font-normal text-muted-foreground")}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
             {TIER_LABEL[segment]}
           </Text>
-        </YStack>
+        </View>
       );
     })}
-  </XStack>
+  </View>
 );

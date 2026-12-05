@@ -1,23 +1,47 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type Query, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
+import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
 export type Bill = Schemas["Bill"];
 export type BillOfMonth = Schemas["BillOfMonth"];
 
-/** Paused bills included; cards (D28, a closing day) belong to the Cartões screen. */
-export const useBills = () =>
+/** Paused bills included; cards (D28, a closing day) belong to the Cartões screen. A bill pending a delete stays out. */
+export const useBills = () => {
+  const pendingIds = useToastStore((state) => state.pendingIds);
+  return useQuery({
+    queryKey: ["bills"],
+    queryFn: async () => dataOrThrow(await api.GET("/api/bills", { params: { query: { include_inactive: true } } })),
+    select: (bills) => bills.filter((bill) => bill.closing_day == null && !pendingIds.has(bill.id)),
+  });
+};
+
+export type Card = Bill & { closing_day: number };
+
+/** D28: a card is a bill with a closing day, created and edited like any bill. */
+export const useCards = () =>
   useQuery({
     queryKey: ["bills"],
     queryFn: async () => dataOrThrow(await api.GET("/api/bills", { params: { query: { include_inactive: true } } })),
-    select: (bills) => bills.filter((bill) => bill.closing_day == null),
+    select: (bills) =>
+      bills.flatMap((bill): Card[] => (bill.closing_day == null ? [] : [{ ...bill, closing_day: bill.closing_day }])),
+  });
+
+/** Under `["month", month]`, so every bill and entry mutation refreshes it (web SOL-119). */
+export const useFatura = (month: string, cardId: string) =>
+  useQuery({
+    queryKey: ["month", month, "fatura", cardId],
+    queryFn: async () =>
+      dataOrThrow(
+        await api.GET("/api/months/{month}/faturas/{card_id}", { params: { path: { month, card_id: cardId } } }),
+      ),
   });
 
 // A bill changes the projection of every month it falls in; a payment is a transaction.
 const refresh = (client: QueryClient) =>
   Promise.all(
-    ["bills", "month", "transactions", "forecast", "report", "cofrinhos"].map((key) =>
+    ["bills", "month", "transactions", "transaction-count", "forecast", "report", "cofrinhos"].map((key) =>
       client.invalidateQueries({ queryKey: [key] }),
     ),
   );
@@ -39,7 +63,30 @@ export const useUpdateBill = () => {
   });
 };
 
+/**
+ * Archives the bill (a card has no pause, D28); an archived card's unpaid faturas stay payable. `onDeleted` runs
+ * before the refetch; a bill hidden while its undo toast showed comes back (or stays gone) once it settles.
+ */
+export const useDeleteBill = (onDeleted?: () => void, onError?: (error: Error) => void) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => okOrThrow(await api.DELETE("/api/bills/{id}", { params: { path: { id } } })),
+    onSuccess: onDeleted,
+    onError,
+    onSettled: async (_result, _error, id) => {
+      await refresh(client);
+      setPending([id], false);
+    },
+  });
+};
+
 type Payment = { billId: string; month: string };
+
+/** Web `payDateFor`: the API dates a payment inside the row's month, so today there, else the row's due date. */
+export const payDateOf = (row: BillOfMonth) => {
+  const today = todayISO();
+  return today.startsWith(row.due_date.slice(0, 7)) ? today : row.due_date;
+};
 
 /**
  * Rewrites one row in every cached month that shows it (a carried row sits in the next month too) and hands back
@@ -50,7 +97,8 @@ const patchRow = async (
   { billId, month }: Payment,
   patch: (row: BillOfMonth) => Partial<BillOfMonth>,
 ) => {
-  const filters = { queryKey: ["month"] };
+  // `["month", month]` only: a fatura sits under it too and is no MonthView.
+  const filters = { queryKey: ["month"], predicate: (query: Query) => query.queryKey.length === 2 };
   const isTarget = (row: BillOfMonth) => row.bill_id === billId && row.due_date.startsWith(month);
   const rewrite = (view: Schemas["MonthView"] | undefined, toRow: (row: BillOfMonth) => BillOfMonth) =>
     view && { ...view, bills_of_month: view.bills_of_month.map((row) => (isTarget(row) ? toRow(row) : row)) };
@@ -66,15 +114,15 @@ const patchRow = async (
   };
 };
 
-/** `amount` omitted: the API pays the month's own amount, then the bill's. */
+/** `amount` omitted: the API pays the month's own amount, then the bill's (a card has none). `date` defaults to today and must sit in `month`. */
 export const usePayBill = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ billId, month, amount }: Payment & Pick<Schemas["PayBill"], "amount">) =>
+    mutationFn: async ({ billId, month, amount, date = todayISO() }: Payment & Partial<Schemas["PayBill"]>) =>
       dataOrThrow(
         await api.POST("/api/bills/{id}/pay", {
           params: { path: { id: billId }, query: { month } },
-          body: { date: todayISO(), amount },
+          body: { date, amount },
         }),
       ),
     onMutate: (payment) =>
@@ -101,6 +149,48 @@ export const useUnpayBill = () => {
         overdue: row.due_date < todayISO(),
       })),
     onError: (_error, _payment, rollback) => rollback?.(),
+    onSettled: () => refresh(client),
+  });
+};
+
+/** D56: what one month of a bill holds of its own; `{ amount: null, skipped: false }` is the bill's normal month. */
+export type MonthState = { amount: string | null; skipped: boolean };
+
+export const monthStateOf = (row: BillOfMonth): MonthState => ({
+  amount: row.adjusted ? row.amount : null,
+  skipped: row.skipped,
+});
+
+/** `normal`: the bill's own amount, shown at once when the month goes back to it. */
+export type MonthChange = Payment & MonthState & { normal?: string };
+
+/**
+ * `onError` lives on the hook: the change fires as the sheet that asked for it closes. Only `month` changes.
+ * Scoped per bill month: Desfazer queues behind the change it undoes.
+ */
+export const useSetBillMonth = (
+  { billId, month }: { billId: string; month: string },
+  onError: (error: Error) => void,
+) => {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: `${billId}|${month}` },
+    mutationFn: async ({ billId, month, amount, skipped }: MonthChange) => {
+      const params = { path: { id: billId, month } };
+      if (amount === null && !skipped) return okOrThrow(await api.DELETE("/api/bills/{id}/months/{month}", { params }));
+      return okOrThrow(await api.PUT("/api/bills/{id}/months/{month}", { params, body: { amount, skipped } }));
+    },
+    onMutate: (change) =>
+      patchRow(client, change, (row) => ({
+        amount: change.amount ?? change.normal ?? row.amount,
+        adjusted: change.amount !== null,
+        skipped: change.skipped,
+        ...(change.skipped && { lands_on: null, overdue: false }),
+      })),
+    onError: (error, _change, rollback) => {
+      rollback?.();
+      onError(error);
+    },
     onSettled: () => refresh(client),
   });
 };

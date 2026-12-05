@@ -1,4 +1,10 @@
-import { formatPct, wholeShare } from "./percent";
+import { formatPct, formatSentPct, wholeShare } from "./percent";
+
+describe("formatSentPct", () => {
+  it("keeps the API's digits with a comma and drops a zero decimal", () => {
+    expect(["53.1", "18.0", "100.0", "0.8", "45"].map(formatSentPct)).toEqual(["53,1", "18", "100", "0,8", "45"]);
+  });
+});
 
 describe("formatPct", () => {
   it("writes the API's percentage as a whole pt-BR percent", () => {

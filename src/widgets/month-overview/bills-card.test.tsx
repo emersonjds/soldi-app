@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { monthViewFixture } from "@/entities/month/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
+import { setPending } from "@/shared/ui/undo-toast";
 
 import { BillsCard } from "./bills-card";
 
@@ -27,7 +28,19 @@ const renderCard = async () => {
 const internet = monthViewFixture.bills_of_month[3];
 
 describe("BillsCard", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    setPending([internet.bill_id], false);
+  });
+
+  it("hides a bill whose delete waits on the undo toast", async () => {
+    setPending([internet.bill_id], true);
+    mockMonth(monthViewFixture);
+    await renderCard();
+
+    expect(await screen.findByText("4 contas · 3 a pagar")).toBeOnTheScreen();
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
 
   it("counts every bill of the month and lists them by due date", async () => {
     mockMonth(monthViewFixture);
@@ -67,13 +80,19 @@ describe("BillsCard", () => {
     expect(screen.getByRole("button", { name: "Pagar Seguro Auto, vencida" })).toHaveTextContent("Vencido");
   });
 
-  it("shows the fatura amount only, with no pay pill", async () => {
+  it("shows the fatura amount with no pay pill, and opens the fatura of its due month", async () => {
     mockMonth(monthViewFixture);
-    await renderCard();
+    const user = await renderCard();
 
     expect(await screen.findByText("Fatura · vence dia 23/11")).toBeOnTheScreen();
     expect(screen.getByText("R$ 1.562,94")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: /Nubank/ })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Pagar Nubank/ })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Ver fatura Nubank" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/cards/[id]",
+      params: { id: "bill-nubank", month: "2026-11" },
+    });
   });
 
   it("marks an unpaid variable bill as an estimate and asks its amount before paying", async () => {
@@ -82,9 +101,10 @@ describe("BillsCard", () => {
 
     expect(await screen.findByText("≈")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Pagar Luz (Enel)" }));
-    expect(await screen.findByText("Pagar Luz (Enel)")).toBeOnTheScreen();
-    await user.press(screen.getByRole("button", { name: "Fechar" }));
-    expect(screen.queryByText("Pagar Luz (Enel)")).not.toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: expect.any(String), month: "2026-11" },
+    });
   });
 
   it("says so when no bill is left to pay on A pagar", async () => {

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Soldi — Posso comprar isso?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#3f4946",
+            "secondary-container": "#febf96",
+            "on-primary-container": "#c3fff0",
+            "on-error": "#ffffff",
+            "surface-tint": "#21695d",
+            "primary-fixed": "#abf0e0",
+            "inverse-on-surface": "#eef1f8",
+            "surface-dim": "#d7dae1",
+            "tertiary": "#6a5418",
+            "secondary-fixed": "#ffdcc7",
+            "surface-container-highest": "#e0e2e9",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#ebeef5",
+            "primary-container": "#357a6d",
+            "background": "#f7f9ff",
+            "tertiary-fixed": "#ffdf95",
+            "on-primary-fixed": "#00201b",
+            "on-error-container": "#93000a",
+            "secondary": "#835332",
+            "on-tertiary-container": "#fff2da",
+            "on-secondary-container": "#794b2b",
+            "on-secondary-fixed-variant": "#673c1d",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed": "#311300",
+            "surface-container-high": "#e5e8ef",
+            "on-primary-fixed-variant": "#005045",
+            "surface-bright": "#f7f9ff",
+            "error": "#ba1a1a",
+            "tertiary-container": "#846c2e",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#8fd4c4",
+            "tertiary-fixed-dim": "#e1c37c",
+            "on-surface": "#181c21",
+            "surface": "#f7f9ff",
+            "surface-container-low": "#f1f4fa",
+            "outline-variant": "#bec9c5",
+            "on-tertiary-fixed-variant": "#584407",
+            "surface-variant": "#e0e2e9",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#8fd4c4",
+            "on-background": "#181c21",
+            "inverse-surface": "#2d3136",
+            "secondary-fixed-dim": "#f8b991",
+            "primary": "#166155",
+            "on-tertiary-fixed": "#251a00",
+            "outline": "#6f7976"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "gutter-mobile": "0.75rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin-mobile": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "display-cents": ["Inter"],
+            "headline-lg": ["Inter"],
+            "caption": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "display-currency": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+    .pt-safe {
+      padding-top: env(safe-area-inset-top, 12px);
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-lowest text-on-surface min-h-screen flex justify-center">
+<!-- Mobile Canvas Container (390x844) -->
+<div class="w-full max-w-[390px] min-h-screen bg-surface-container-lowest flex flex-col relative">
+<!-- Native iOS-style TopAppBar -->
+<header class="sticky top-0 z-30 bg-surface-container-lowest/95 backdrop-blur-md pt-safe">
+<div class="flex items-center justify-between h-12 px-margin-mobile">
+<button aria-label="Voltar" class="w-11 h-11 -ml-2.5 flex items-center justify-center rounded-full text-on-surface active:scale-95 transition-transform duration-150 hover:bg-surface-container-low" type="button">
+<span class="material-symbols-outlined text-[24px]">chevron_left</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight text-center">Posso comprar isso?</h1>
+<div aria-hidden="true" class="w-11 h-11 -mr-2.5"></div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin-mobile pt-2 pb-safe flex flex-col gap-space-md">
+<!-- 1. Top Caption -->
+<p class="font-body-md text-body-md text-on-surface-variant text-center">
+        Simule uma compra. Nada é lançado.
+      </p>
+<!-- 2. Hero Amount Display -->
+<section class="flex flex-col items-center pt-1 pb-2">
+<span class="font-label-md text-label-md text-on-surface-variant mb-1">Quanto custa?</span>
+<div class="flex items-baseline justify-center tabular-nums">
+<span class="font-headline-md text-headline-md text-on-surface-variant mr-1.5 font-medium">R$</span>
+<span class="font-display-currency-mobile text-display-currency-mobile text-on-surface tracking-tight">1.000</span>
+<span class="font-display-cents text-display-cents text-on-surface self-start mt-1">,00</span>
+</div>
+<div class="w-40 h-px bg-outline-variant/60 mt-2"></div>
+</section>
+<!-- 3. Pill Segmented Control -->
+<section aria-label="Forma de pagamento" class="bg-surface-container-low p-1 rounded-full flex items-center border border-outline-variant/40">
+<button class="flex-1 h-10 rounded-full font-label-md text-label-md text-on-surface-variant transition-all duration-150 active:scale-98" id="btn-avista" type="button">
+          À vista
+        </button>
+<button class="flex-1 h-10 rounded-full font-label-md text-label-md bg-primary-container text-on-primary shadow-sm transition-all duration-150 active:scale-98" id="btn-parcelado" type="button">
+          Parcelado
+        </button>
+</section>
+<!-- 4. Parcelas Stepper Row -->
+<section class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl px-4 py-3 flex items-center justify-between card-shadow" id="parcelas-section">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Parcelas</span>
+<span class="font-caption text-caption text-on-surface-variant tabular-nums mt-0.5" id="parcela-helper">10× R$ 100,00</span>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Diminuir parcelas" class="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" id="btn-minus" type="button">
+<span class="material-symbols-outlined text-[20px]">remove</span>
+</button>
+<span class="font-headline-sm text-headline-sm text-on-surface w-6 text-center tabular-nums" id="parcelas-count">10</span>
+<button aria-label="Aumentar parcelas" class="w-11 h-11 rounded-full border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" id="btn-plus" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+</section>
+<!-- 5. Quando? Chips -->
+<section class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Quando?</span>
+<div class="flex items-center gap-2.5">
+<button class="h-11 px-4 rounded-full font-label-md text-label-md bg-primary-fixed/40 text-primary-container border border-primary-container transition-all duration-150 active:scale-98" id="chip-hoje" type="button">
+            Hoje
+          </button>
+<button class="h-11 px-4 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant transition-all duration-150 active:scale-98 hover:bg-surface-container-low" id="chip-data" type="button">
+            Escolher data
+          </button>
+</div>
+</section>
+<!-- 6. Full-width Primary Button -->
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center active:bg-primary active:scale-98 transition-all duration-150 shadow-sm" id="btn-simular" type="button">
+        Simular
+      </button>
+<!-- 7. Result Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden card-shadow flex flex-col" id="result-card">
+<!-- Green Banner -->
+<div class="bg-primary-fixed/35 px-4 py-3.5 flex items-start gap-3 border-b border-outline-variant/40">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-label-md text-label-md text-on-surface">Cabe no seu mês</h2>
+<p class="font-caption text-caption text-on-surface-variant mt-0.5 tabular-nums">
+              O mês mais apertado fica em <span class="font-semibold text-on-surface">R$ 820,00</span> (Apertado)
+            </p>
+</div>
+</div>
+<!-- Chart Area -->
+<div class="p-4 flex flex-col gap-3">
+<!-- Legend -->
+<div class="flex items-center justify-end gap-4">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-outline/60 inline-block"></span>
+<span class="font-caption text-caption text-on-surface-variant">Sem a compra</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span>
+<span class="font-caption text-caption text-on-surface font-medium">Com a compra</span>
+</div>
+</div>
+<!-- 12-Month Line Chart -->
+<div class="w-full">
+<svg aria-label="Gráfico de projeção de 12 meses" class="w-full h-auto overflow-visible" viewbox="0 0 326 110">
+<!-- Subtle horizontal grid lines -->
+<line stroke="#ebeef5" stroke-width="1" x1="8" x2="318" y1="16" y2="16"></line>
+<line stroke="#ebeef5" stroke-width="1" x1="8" x2="318" y1="48" y2="48"></line>
+<line stroke="#ebeef5" stroke-width="1" x1="8" x2="318" y1="80" y2="80"></line>
+<!-- Series 1: Sem a compra (muted grey line) -->
+<polyline fill="none" points="12,34 39,30 67,38 95,28 122,32 150,24 178,26 205,22 233,28 261,20 288,18 316,16" stroke="#9ca3af" stroke-dasharray="3 3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<!-- Series 2: Com a compra (brand color #357A6D) -->
+<polyline fill="none" points="12,48 39,44 67,56 95,46 122,50 150,40 178,42 205,36 233,44 261,32 288,22 316,18" stroke="#357a6d" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></polyline>
+<!-- Highlight dot on tightest month (fev) -->
+<circle cx="67" cy="56" fill="#357a6d" r="4" stroke="#ffffff" stroke-width="1.5"></circle>
+<!-- 12 Month Labels -->
+<g class="font-label-sm text-label-sm fill-on-surface-variant" style="font-size: 10px;" text-anchor="middle">
+<text x="12" y="102">dez</text>
+<text x="39" y="102">jan</text>
+<text fill="#357a6d" font-weight="700" x="67" y="102">fev</text>
+<text x="95" y="102">mar</text>
+<text x="122" y="102">abr</text>
+<text x="150" y="102">mai</text>
+<text x="178" y="102">jun</text>
+<text x="205" y="102">jul</text>
+<text x="233" y="102">ago</text>
+<text x="261" y="102">set</text>
+<text x="288" y="102">out</text>
+<text x="316" y="102">nov</text>
+</g>
+</svg>
+</div>
+</div>
+</section>
+</main>
+</div>
+<script>
+    (function () {
+      const btnAvista = document.getElementById('btn-avista');
+      const btnParcelado = document.getElementById('btn-parcelado');
+      const parcelasSection = document.getElementById('parcelas-section');
+      const btnMinus = document.getElementById('btn-minus');
+      const btnPlus = document.getElementById('btn-plus');
+      const parcelasCountEl = document.getElementById('parcelas-count');
+      const parcelaHelperEl = document.getElementById('parcela-helper');
+      const chipHoje = document.getElementById('chip-hoje');
+      const chipData = document.getElementById('chip-data');
+
+      let parcelas = 10;
+      const totalAmount = 1000;
+
+      function formatBRL(value) {
+        return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function updateParcelasUI() {
+        parcelasCountEl.textContent = parcelas;
+        const valorParcela = totalAmount / parcelas;
+        parcelaHelperEl.textContent = `${parcelas}× R$ ${formatBRL(valorParcela)}`;
+      }
+
+      btnAvista.addEventListener('click', () => {
+        btnAvista.className = 'flex-1 h-10 rounded-full font-label-md text-label-md bg-primary-container text-on-primary shadow-sm transition-all duration-150 active:scale-98';
+        btnParcelado.className = 'flex-1 h-10 rounded-full font-label-md text-label-md text-on-surface-variant transition-all duration-150 active:scale-98';
+        parcelasSection.classList.add('opacity-50', 'pointer-events-none');
+      });
+
+      btnParcelado.addEventListener('click', () => {
+        btnParcelado.className = 'flex-1 h-10 rounded-full font-label-md text-label-md bg-primary-container text-on-primary shadow-sm transition-all duration-150 active:scale-98';
+        btnAvista.className = 'flex-1 h-10 rounded-full font-label-md text-label-md text-on-surface-variant transition-all duration-150 active:scale-98';
+        parcelasSection.classList.remove('opacity-50', 'pointer-events-none');
+      });
+
+      btnMinus.addEventListener('click', () => {
+        if (parcelas > 2) {
+          parcelas--;
+          updateParcelasUI();
+        }
+      });
+
+      btnPlus.addEventListener('click', () => {
+        if (parcelas < 24) {
+          parcelas++;
+          updateParcelasUI();
+        }
+      });
+
+      chipHoje.addEventListener('click', () => {
+        chipHoje.className = 'h-11 px-4 rounded-full font-label-md text-label-md bg-primary-fixed/40 text-primary-container border border-primary-container transition-all duration-150 active:scale-98';
+        chipData.className = 'h-11 px-4 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant transition-all duration-150 active:scale-98 hover:bg-surface-container-low';
+      });
+
+      chipData.addEventListener('click', () => {
+        chipData.className = 'h-11 px-4 rounded-full font-label-md text-label-md bg-primary-fixed/40 text-primary-container border border-primary-container transition-all duration-150 active:scale-98';
+        chipHoje.className = 'h-11 px-4 rounded-full font-label-md text-label-md bg-surface-container-lowest text-on-surface-variant border border-outline-variant transition-all duration-150 active:scale-98 hover:bg-surface-container-low';
+      });
+    })();
+  </script>
+</body></html>

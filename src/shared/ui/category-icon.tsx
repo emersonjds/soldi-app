@@ -29,6 +29,7 @@ import {
   Landmark,
   Languages,
   Laptop,
+  type LucideIcon,
   Music,
   PawPrint,
   Pencil,
@@ -57,9 +58,13 @@ import {
   Wifi,
   Zap,
 } from "lucide-react-native";
-import { type ColorTokens, getTokens, View } from "tamagui";
+import { View } from "react-native";
 
-const ICONS: Partial<Record<string, typeof Wallet>> = {
+import { cn } from "@/shared/lib/utils";
+
+import { Icon } from "./icon";
+
+const ICONS: Partial<Record<string, LucideIcon>> = {
   baby: Baby,
   bike: Bike,
   "book-open": BookOpen,
@@ -119,27 +124,49 @@ const ICONS: Partial<Record<string, typeof Wallet>> = {
   zap: Zap,
 };
 
-const CATEGORY_COLOR = /^cat-([1-9]|1\d|2[0-4])$/;
+/** Literal class per API color (`cat-1`…`cat-24`) so Tailwind generates them; an unknown color falls back to muted. */
+const CATEGORY_BG: Partial<Record<string, string>> = {
+  "cat-1": "bg-cat-1",
+  "cat-2": "bg-cat-2",
+  "cat-3": "bg-cat-3",
+  "cat-4": "bg-cat-4",
+  "cat-5": "bg-cat-5",
+  "cat-6": "bg-cat-6",
+  "cat-7": "bg-cat-7",
+  "cat-8": "bg-cat-8",
+  "cat-9": "bg-cat-9",
+  "cat-10": "bg-cat-10",
+  "cat-11": "bg-cat-11",
+  "cat-12": "bg-cat-12",
+  "cat-13": "bg-cat-13",
+  "cat-14": "bg-cat-14",
+  "cat-15": "bg-cat-15",
+  "cat-16": "bg-cat-16",
+  "cat-17": "bg-cat-17",
+  "cat-18": "bg-cat-18",
+  "cat-19": "bg-cat-19",
+  "cat-20": "bg-cat-20",
+  "cat-21": "bg-cat-21",
+  "cat-22": "bg-cat-22",
+  "cat-23": "bg-cat-23",
+  "cat-24": "bg-cat-24",
+};
 
-/** `cat-3` → the `cat3` token; an unknown color falls back to muted. */
-const colorToken = (color: string): ColorTokens =>
-  CATEGORY_COLOR.test(color) ? (color.replace("-", "") as ColorTokens) : "mutedForeground";
+/** The icon names and colors a category may take (soldi-api accepts any lucide name; this app draws these). */
+export const CATEGORY_ICON_NAMES = Object.keys(ICONS);
+export const CATEGORY_COLORS = Object.keys(CATEGORY_BG);
 
 export const CategoryIcon = ({ icon, color, size = 28 }: { icon: string; color: string; size?: number }) => {
-  const Icon = ICONS[icon];
+  const glyph = ICONS[icon];
   return (
     <View
-      testID={Icon ? undefined : "category-dot"}
+      testID={glyph ? undefined : "category-dot"}
       aria-hidden
-      w={size}
-      h={size}
-      rounded="full"
-      bg={colorToken(color)}
-      items="center"
-      justify="center"
+      style={{ width: size, height: size }}
+      className={cn("items-center justify-center rounded-full", CATEGORY_BG[color] ?? "bg-muted-foreground")}
     >
-      {Icon ? (
-        <Icon testID="category-glyph" size={Math.round(size * 0.57)} color={getTokens().color.brandForeground.val} />
+      {glyph ? (
+        <Icon as={glyph} testID="category-glyph" size={Math.round(size * 0.57)} className="text-brand-foreground" />
       ) : null}
     </View>
   );

@@ -58,7 +58,6 @@ describe("HeroCard", () => {
     const user = await renderCard();
 
     expect(await screen.findByText("Dia 23 fica no vermelho: -R$ 675,00")).toBeOnTheScreen();
-    expect(screen.getByTestId("alert-icon", { includeHiddenElements: true })).toBeOnTheScreen();
     await user.press(screen.getByRole("link", { name: "Ver o dia" }));
 
     expect(router.push).toHaveBeenCalledWith({ pathname: "/transactions", params: { day: "2026-11-23" } });

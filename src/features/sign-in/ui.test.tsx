@@ -50,6 +50,24 @@ describe("SignInForm", () => {
     expect(screen.queryByText(detail)).not.toBeOnTheScreen();
   });
 
+  it("shows the typed password from the eye button", async () => {
+    const { passwordInput } = await renderForm();
+    expect(passwordInput).toHaveProp("secureTextEntry", true);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Mostrar senha" }));
+
+    expect(screen.getByTestId("sign-in-password")).toHaveProp("secureTextEntry", false);
+  });
+
+  it("gives both fields the 16 px body scale and the stronger input border", async () => {
+    const { emailInput, passwordInput } = await renderForm();
+
+    for (const input of [emailInput, passwordInput]) {
+      expect(input).toHaveProp("className", expect.stringContaining("text-body-lg"));
+      expect(input).toHaveProp("className", expect.stringContaining("border-input"));
+    }
+  });
+
   it("shows the pending label while signing in, then the generic message for a server error", async () => {
     let finishSignIn: (status: number) => void = () => undefined;
     jest.spyOn(api, "POST").mockReturnValue(
@@ -64,6 +82,7 @@ describe("SignInForm", () => {
     const pressing = fireEvent.press(screen.getByText("Entrar"));
 
     expect(await screen.findByText("Entrando…")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Entrando…" })).toBeDisabled();
     finishSignIn(500);
     await pressing;
     expect(await screen.findByText("Não foi possível entrar. Tente de novo.")).toBeOnTheScreen();

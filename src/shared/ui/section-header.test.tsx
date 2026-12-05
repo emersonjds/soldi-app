@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react-native";
-import { Text } from "tamagui";
 
 import { createWrapper } from "@/shared/testing/providers";
 
 import { SectionHeader } from "./section-header";
+import { Text } from "./text";
 
 describe("SectionHeader", () => {
   it("shows the title as a header with its caption and trailing node", async () => {
