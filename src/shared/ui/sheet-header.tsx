@@ -3,9 +3,9 @@ import { View } from "react-native";
 import { Button } from "./button";
 import { Text } from "./text";
 
-/** Form-sheet header: title and Fechar. */
+/** Form-sheet header: title and Fechar; it scrolls with the sheet body, see SHEET_SCROLL. */
 export const SheetHeader = ({ title, onClose }: { title: string; onClose: () => void }) => (
-  <View className="flex-row items-center justify-between gap-2 px-4 pt-4 pb-2">
+  <View className="flex-row items-center justify-between gap-2">
     <Text
       accessibilityRole="header"
       className="flex-1 text-xl leading-7 font-semibold text-foreground"

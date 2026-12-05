@@ -40,139 +40,136 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
 
   const [confirmingPause, setConfirmingPause] = useState(false);
 
+  // react-native-screens stretches a form sheet's scroll view over the whole sheet: header and Salvar live inside it.
   return (
-    <View className="flex-1 bg-background">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-5 p-4 pb-8"
+      keyboardShouldPersistTaps="handled"
+    >
       <SheetHeader title={bill ? "Editar conta fixa" : "Nova conta fixa"} onClose={onClose} />
+      <View className="gap-2">
+        <SectionLabel>Nome</SectionLabel>
+        <Controller
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <Input
+              accessibilityLabel="Nome"
+              value={field.value}
+              onChangeText={field.onChange}
+              maxLength={100}
+              className={INPUT}
+            />
+          )}
+        />
+        <FieldError message={errors.name?.message} />
+      </View>
 
-      <ScrollView contentContainerClassName="gap-5 p-4" keyboardShouldPersistTaps="handled">
-        <View className="gap-2">
-          <SectionLabel>Nome</SectionLabel>
-          <Controller
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <Input
-                accessibilityLabel="Nome"
-                value={field.value}
-                onChangeText={field.onChange}
-                maxLength={100}
-                className={INPUT}
-              />
-            )}
-          />
-          <FieldError message={errors.name?.message} />
+      <View className="gap-2">
+        <SectionLabel>{variable ? "Valor estimado" : "Valor mensal"}</SectionLabel>
+        <Controller
+          control={form.control}
+          name="amountCents"
+          render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
+        />
+        <FieldError message={errors.amountCents?.message} />
+      </View>
+
+      <View className="min-h-11 flex-row items-center gap-3">
+        <View className="flex-1">
+          <Text className="text-foreground">Valor varia todo mês</Text>
+          <Text className="text-sm leading-5 text-muted-foreground">
+            {variable ? "O valor fica como estimativa e você ajusta ao pagar." : "Paga sozinha no dia do vencimento."}
+          </Text>
         </View>
+        <Controller
+          control={form.control}
+          name="variable"
+          render={({ field }) => (
+            <Switch accessibilityLabel="Valor varia todo mês" checked={field.value} onCheckedChange={field.onChange} />
+          )}
+        />
+      </View>
 
-        <View className="gap-2">
-          <SectionLabel>{variable ? "Valor estimado" : "Valor mensal"}</SectionLabel>
-          <Controller
-            control={form.control}
-            name="amountCents"
-            render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
-          />
-          <FieldError message={errors.amountCents?.message} />
-        </View>
+      <View className="gap-2">
+        <SectionLabel>Dia do vencimento</SectionLabel>
+        <Controller
+          control={form.control}
+          name="dueDay"
+          render={({ field }) => (
+            <Input
+              accessibilityLabel="Dia do vencimento"
+              value={field.value}
+              onChangeText={field.onChange}
+              keyboardType="number-pad"
+              maxLength={2}
+              className={INPUT}
+            />
+          )}
+        />
+        <FieldError message={errors.dueDay?.message} />
+      </View>
 
-        <View className="min-h-11 flex-row items-center gap-3">
-          <View className="flex-1">
-            <Text className="text-foreground">Valor varia todo mês</Text>
-            <Text className="text-sm leading-5 text-muted-foreground">
-              {variable ? "O valor fica como estimativa e você ajusta ao pagar." : "Paga sozinha no dia do vencimento."}
-            </Text>
-          </View>
-          <Controller
-            control={form.control}
-            name="variable"
-            render={({ field }) => (
-              <Switch
-                accessibilityLabel="Valor varia todo mês"
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            )}
-          />
-        </View>
-
-        <View className="gap-2">
-          <SectionLabel>Dia do vencimento</SectionLabel>
-          <Controller
-            control={form.control}
-            name="dueDay"
-            render={({ field }) => (
-              <Input
-                accessibilityLabel="Dia do vencimento"
-                value={field.value}
-                onChangeText={field.onChange}
-                keyboardType="number-pad"
-                maxLength={2}
-                className={INPUT}
-              />
-            )}
-          />
-          <FieldError message={errors.dueDay?.message} />
-        </View>
-
-        <View className="gap-2">
-          <SectionLabel>Categoria</SectionLabel>
-          {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
-          {categories.isError ? (
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
-              <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
-                <Text>Tentar de novo</Text>
-              </Button>
-            </View>
-          ) : null}
-          <Controller
-            control={form.control}
-            name="categoryId"
-            render={({ field }) => (
-              <CategoryChips categories={billCategories} selectedId={field.value} onSelect={field.onChange} />
-            )}
-          />
-          <FieldError message={errors.categoryId?.message} />
-        </View>
-
-        {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
-        {bill && bill.installments == null && confirmingPause ? (
-          <View className="gap-3">
-            <Text className="text-base leading-6 font-semibold text-foreground">{`Pausar ${bill.name}?`}</Text>
-            <Text className="text-muted-foreground">Ela deixa de entrar nos próximos meses.</Text>
-            <View className="flex-row gap-3">
-              <Button
-                variant="outline"
-                className="h-12 flex-1"
-                disabled={pending}
-                onPress={() => setConfirmingPause(false)}
-              >
-                <Text>Cancelar</Text>
-              </Button>
-              <Button className={`${PRIMARY} flex-1`} disabled={pending} onPress={() => setActive(bill.id, false)}>
-                <Text className={PRIMARY_TEXT}>Pausar</Text>
-              </Button>
-            </View>
+      <View className="gap-2">
+        <SectionLabel>Categoria</SectionLabel>
+        {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
+        {categories.isError ? (
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
+            <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
+              <Text>Tentar de novo</Text>
+            </Button>
           </View>
         ) : null}
-        {bill && bill.installments == null && !confirmingPause ? (
-          <Button
-            variant="outline"
-            className="h-12"
-            disabled={pending}
-            onPress={() => (bill.active ? setConfirmingPause(true) : setActive(bill.id, true))}
-          >
-            <Text>{bill.active ? "Pausar conta" : "Retomar conta"}</Text>
-          </Button>
-        ) : null}
-      </ScrollView>
+        <Controller
+          control={form.control}
+          name="categoryId"
+          render={({ field }) => (
+            <CategoryChips categories={billCategories} selectedId={field.value} onSelect={field.onChange} />
+          )}
+        />
+        <FieldError message={errors.categoryId?.message} />
+      </View>
 
-      <View className="gap-2 p-4">
+      {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
+      {bill && bill.installments == null && confirmingPause ? (
+        <View className="gap-3">
+          <Text className="text-base leading-6 font-semibold text-foreground">{`Pausar ${bill.name}?`}</Text>
+          <Text className="text-muted-foreground">Ela deixa de entrar nos próximos meses.</Text>
+          <View className="flex-row gap-3">
+            <Button
+              variant="outline"
+              className="h-12 flex-1"
+              disabled={pending}
+              onPress={() => setConfirmingPause(false)}
+            >
+              <Text>Cancelar</Text>
+            </Button>
+            <Button className={`${PRIMARY} flex-1`} disabled={pending} onPress={() => setActive(bill.id, false)}>
+              <Text className={PRIMARY_TEXT}>Pausar</Text>
+            </Button>
+          </View>
+        </View>
+      ) : null}
+      {bill && bill.installments == null && !confirmingPause ? (
+        <Button
+          variant="outline"
+          className="h-12"
+          disabled={pending}
+          onPress={() => (bill.active ? setConfirmingPause(true) : setActive(bill.id, true))}
+        >
+          <Text>{bill.active ? "Pausar conta" : "Retomar conta"}</Text>
+        </Button>
+      ) : null}
+      <View className="gap-2">
         <FieldError message={submitError} />
         <Button className={PRIMARY} disabled={pending} onPress={() => onSubmit()}>
           {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
           <Text className={PRIMARY_TEXT}>Salvar</Text>
         </Button>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 

@@ -31,6 +31,7 @@
       "!docs/design/stitch",
       "!openapi.json",
       "!src/shared/api/schema.d.ts",
+      "!src/uniwind-types.d.ts",
       "!**/*.md"
     ]
   },
