@@ -98,7 +98,7 @@ describe("useBills", () => {
 describe("useCreateBill / useUpdateBill", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("posts the new bill and refreshes bills, months, transactions and the forecast", async () => {
+  it("posts the new bill and refreshes bills, months, transactions, the forecast, reports and cofrinhos", async () => {
     const queryClient = createTestQueryClient();
     const invalidate = jest.spyOn(queryClient, "invalidateQueries");
     const post = jest
@@ -110,7 +110,7 @@ describe("useCreateBill / useUpdateBill", () => {
     await act(() => result.current.mutateAsync(body));
 
     expect(post).toHaveBeenCalledWith("/api/bills", { body });
-    for (const key of ["bills", "month", "transactions", "forecast"])
+    for (const key of ["bills", "month", "transactions", "forecast", "report", "cofrinhos"])
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
   });
 
@@ -203,7 +203,7 @@ describe("usePayBill", () => {
     expect(rowsOf(queryClient)).toEqual([internetRow, { ...otherRow, paid: true, overdue: false, lands_on: null }]);
   });
 
-  it("puts the row back and refreshes bills, months, transactions and the forecast when the payment fails", async () => {
+  it("puts the row back and refreshes bills, months, transactions, the forecast, reports and cofrinhos when the payment fails", async () => {
     jest.spyOn(api, "POST").mockResolvedValue(conflict);
     const queryClient = seededClient();
     const invalidate = jest.spyOn(queryClient, "invalidateQueries");
@@ -215,7 +215,7 @@ describe("usePayBill", () => {
 
     await waitFor(() => expect(result.current.error).toMatchObject({ status: 409 }));
     expect(rowsOf(queryClient)).toEqual([internetRow, otherRow]);
-    for (const key of ["bills", "month", "transactions", "forecast"])
+    for (const key of ["bills", "month", "transactions", "forecast", "report", "cofrinhos"])
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
   });
 });
