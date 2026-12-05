@@ -140,4 +140,21 @@ describe("EditCardById", () => {
     await view.rerender(<EditCardById id="card-gone" onClose={onClose} onDeleted={jest.fn()} />);
     expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
   });
+
+  it("leaves on delete before the list refetches, never showing the card gone", async () => {
+    const get = jest.spyOn(api, "GET").mockImplementation(() => ok([nubank]));
+    jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const onDeleted = jest.fn();
+    await render(<EditCardById id="card-1" onClose={jest.fn()} onDeleted={onDeleted} />, { wrapper: createWrapper() });
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByRole("button", { name: "Excluir cartão" }));
+    get.mockImplementation(() => new Promise(() => undefined));
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+    expect(screen.queryByText("Conta não encontrada")).not.toBeOnTheScreen();
+  });
 });
