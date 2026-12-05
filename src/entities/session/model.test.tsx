@@ -7,7 +7,7 @@ import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import { useLockStore } from "./lock";
-import { useChangePassword, useSession, useSignIn, useSignOut, useUpdateName } from "./model";
+import { useChangePassword, useDeleteAccount, useSession, useSignIn, useSignOut, useUpdateName } from "./model";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
@@ -208,5 +208,42 @@ describe("useChangePassword", () => {
     await expect(
       result.current.mutateAsync({ current_password: "x", new_password: "new-secret" }),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("useDeleteAccount", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const deleteAnswers = (status: number, type?: string) =>
+    jest.spyOn(api, "DELETE").mockResolvedValue({
+      data: undefined,
+      error: status === 204 ? undefined : { type, detail: "The server's own words" },
+      response: responseOf(status),
+    });
+
+  // 401: a retry after a lost 204 finds the session already gone with the account.
+  it.each([204, 401, 404])("forgets both cookies, the cache and lands on sign-in after a %s", async (status) => {
+    const remove = deleteAnswers(status);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], user);
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("my-password"));
+
+    expect(remove).toHaveBeenCalledWith("/api/me", { body: { password: "my-password" } });
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+  });
+
+  it("keeps the account and the session when the password is wrong", async () => {
+    deleteAnswers(422, "urn:soldi:error:wrong-password");
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper() });
+
+    await expect(result.current.mutateAsync("not-mine")).rejects.toBeInstanceOf(ApiError);
+
+    expect(mockedStore.deleteItemAsync).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

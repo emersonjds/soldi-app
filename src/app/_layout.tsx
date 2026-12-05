@@ -31,6 +31,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
           <Stack.Screen name="account/change-password" options={FORM_SHEET} />
+          <Stack.Screen name="account/delete" options={FORM_SHEET} />
           <Stack.Screen name="add-transaction" options={FORM_SHEET} />
           <Stack.Screen name="bills" options={{ ...nativeHeader, title: "Contas fixas" }} />
           <Stack.Screen name="bills/new" options={FORM_SHEET} />
@@ -40,6 +41,7 @@ export default function RootLayout() {
           <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
           <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
+          <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
           <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
           <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
         </Stack>
