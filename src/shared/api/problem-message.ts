@@ -1,8 +1,9 @@
 import { ApiError } from "./client";
 
-/** The rules soldi-api's transactions endpoints refuse with (`urn:soldi:error:<slug>`), in fixed pt-BR copy. */
+/** The rules soldi-api's transactions and categories endpoints refuse with (`urn:soldi:error:<slug>`), in fixed pt-BR copy. */
 const RULE_COPY = new Map(
   Object.entries({
+    "duplicate-name": "Já existe um cofrinho com esse nome.",
     "fatura-paid": "Essa fatura já foi paga.",
     "insufficient-cofrinho": "O cofrinho ficaria negativo.",
     "archived-cofrinho": "Esse cofrinho está arquivado.",

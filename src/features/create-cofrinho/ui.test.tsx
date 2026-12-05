@@ -104,6 +104,37 @@ describe("CreateCofrinhoSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says the name is taken when the API refuses a duplicate", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: { status: 409, title: "Conflict", detail: "x", type: "urn:soldi:error:duplicate-name" },
+      response: new Response(null, { status: 409 }),
+    });
+    const { user, onClose } = await renderSheet();
+
+    await fireEvent.changeText(screen.getByLabelText("Nome"), "Viagem");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Criar" })).toBeEnabled());
+    await user.press(screen.getByRole("button", { name: "Criar" }));
+
+    expect(await screen.findByText("Já existe um cofrinho com esse nome.")).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("refuses a goal month that already passed", async () => {
+    const post = jest.spyOn(api, "POST");
+    const { user } = await renderSheet();
+
+    await fireEvent.changeText(screen.getByLabelText("Nome"), "Viagem");
+    await user.press(screen.getByRole("button", { name: "Escolher mês" }));
+    for (let step = 0; step < 13; step += 1) await user.press(screen.getByLabelText("Mês anterior"));
+    expect(screen.getByText("outubro de 2026")).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Criar" })).toBeEnabled());
+    await user.press(screen.getByRole("button", { name: "Criar" }));
+
+    expect(await screen.findByText("Escolha este mês ou um mês futuro.")).toBeOnTheScreen();
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it("keeps Criar off and offers a retry when the categories cannot load", async () => {
     await renderSheet(new TypeError("Network request failed"));
 
