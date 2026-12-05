@@ -86,6 +86,26 @@ await call("POST", "/api/bills", {
 const chip = topLevelOneWord("daily");
 if (!chip) fail("the new user has no one-word top-level daily category");
 
+// One card and two spends before its December closing (SOLM-63): fatura of December, R$ 312,40, due after today
+// so balances stay; another category than the chip so Para onde vai keeps its numbers.
+const card = await call("POST", "/api/bills", { name: "Nubank", due_day: 15, closing_day: 8 });
+const cardCategory = categories.find(
+  (category) => category.kind === "daily" && category.id !== chip.id && !category.is_card_group && !category.is_savings,
+);
+for (const [date, amount, note] of [
+  ["2026-12-01", "250.00", "Fone"],
+  ["2026-12-03", "62.40", "iFood"],
+]) {
+  await call("POST", "/api/transactions", {
+    date,
+    amount,
+    kind: "daily",
+    category_id: cardCategory.id,
+    card_id: card.id,
+    note,
+  });
+}
+
 console.log(
   `-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD} -e E2E_CATEGORY=${chip.name} -e E2E_BILL_CATEGORY=${billCategory.name}`,
 );
