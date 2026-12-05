@@ -117,6 +117,14 @@ const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: str
 describe("AddTransactionSheet", () => {
   afterEach(() => jest.restoreAllMocks());
 
+  it("orders amount, categories, date, keypad and Salvar top to bottom", async () => {
+    mockGet();
+    await renderSheet();
+
+    const landmarks = screen.getAllByText(/^(R\$|Categoria|Hoje|1|Salvar)$/, { includeHiddenElements: true });
+    expect(landmarks.map((node) => node.props.children)).toEqual(["R$", "Categoria", "Hoje", "1", "Salvar"]);
+  });
+
   it("shows only top-level everyday categories of the selected kind", async () => {
     mockGet();
     const { user } = await renderSheet();
@@ -189,7 +197,7 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByText("Salvar"));
 
     expect(await screen.findByText("Data antes da abertura")).toBeOnTheScreen();
-    expect(screen.getByText(/R\$\s0,05/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s0,05/)).toBeOnTheScreen();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -267,7 +275,7 @@ describe("AddTransactionSheet", () => {
     mockGet();
     const { user, onClose } = await renderSheet();
 
-    await user.press(screen.getByText("Fechar"));
+    await user.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

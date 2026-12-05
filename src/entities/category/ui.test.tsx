@@ -32,4 +32,19 @@ describe("CategoryChips", () => {
 
     expect(onSelect).toHaveBeenCalledWith("id-Internet");
   });
+
+  it("lays the categories in one horizontal row and marks the selected one", async () => {
+    await render(
+      <CategoryChips
+        categories={[category("Aluguel"), category("Internet")]}
+        selectedId="id-Aluguel"
+        onSelect={jest.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    expect(screen.getByTestId("category-row")).toHaveProp("horizontal", true);
+    expect(screen.getByRole("button", { name: "Aluguel" })).toBeSelected();
+    expect(screen.getByRole("button", { name: "Internet" })).not.toBeSelected();
+  });
 });

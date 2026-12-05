@@ -7,7 +7,7 @@ import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
-import { AmountKeypad } from "@/shared/ui/amount-keypad";
+import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
 import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Text } from "@/shared/ui/text";
@@ -18,26 +18,27 @@ const alertFailure = () => Alert.alert(PAY_FAILED);
 
 const TONES = {
   pay: { pillClass: "bg-muted", textClass: "text-primary" },
+  paySolid: { pillClass: "bg-brand active:bg-brand-hover", textClass: "text-brand-foreground" },
   overdue: { pillClass: "bg-expense-soft", textClass: "text-expense-text" },
   paid: { pillClass: "bg-income-soft", textClass: "text-tier-green-foreground" },
 } as const;
 
 const paymentOf = (row: BillOfMonth) => ({ billId: row.bill_id, month: row.due_date.slice(0, 7) });
 
-const pillOf = (row: BillOfMonth, name: string) => {
+const pillOf = (row: BillOfMonth, name: string, solid: boolean) => {
   if (row.paid) return { label: `Pago, ${name}${row.variable ? "" : ": não paguei"}`, text: "✓ Pago", ...TONES.paid };
   if (row.overdue) return { label: `Pagar ${name}, vencida`, text: "Vencido", ...TONES.overdue };
-  return { label: `Pagar ${name}`, text: "Pagar", ...TONES.pay };
+  return { label: `Pagar ${name}`, text: "Pagar", ...(solid ? TONES.paySolid : TONES.pay) };
 };
 
-/** Port of web `BillStatus` at phone width: `✓ Pago` undoes, `Vencido` and `Pagar` pay; a variable bill asks its amount first. */
-export const BillPayPill = ({ row, name }: { row: BillOfMonth; name: string }) => {
+/** Port of web `BillStatus` at phone width: `✓ Pago` undoes, `Vencido` and `Pagar` pay; a variable bill asks its amount first. `solid` is the Contas fixas frame's filled Pagar. */
+export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; name: string; solid?: boolean }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
   if (row.skipped) return null;
 
   const busy = pay.isPending || unpay.isPending;
-  const pill = pillOf(row, name);
+  const pill = pillOf(row, name, solid);
   const press = () => {
     if (row.paid) unpay.mutate(paymentOf(row), { onError: alertFailure });
     else if (row.variable)
@@ -81,8 +82,13 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
   };
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-5 p-4 pb-8">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="grow gap-5 p-4 pb-8">
       <SheetHeader title={`Pagar ${row.name}`} onClose={onClose} />
+      <View className="min-h-24 flex-1 justify-center">
+        <View className="self-center border-b border-input px-8 pb-2">
+          <AmountDisplay amountCents={amountCents} />
+        </View>
+      </View>
       <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
       <View className="gap-2">
         {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
