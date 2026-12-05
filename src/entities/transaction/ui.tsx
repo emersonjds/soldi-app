@@ -14,11 +14,12 @@ const OPEN_LABEL: Record<Schemas["RepeatEvery"], string> = {
   year: "Todo ano",
 };
 
-const captionOf = ({ kind, series }: Schemas["Transaction"]) => {
-  if (!series) return KIND_LABEL[kind];
-  const badge = series.open_ended ? OPEN_LABEL[series.every] : `${series.position}/${series.total}`;
-  return `${KIND_LABEL[kind]} · ↻ ${badge}`;
-};
+/** `↻ 3/12`, or the step of an open series (`↻ Todo mês`). */
+export const seriesBadge = (series: Schemas["TransactionSeries"]) =>
+  `↻ ${series.open_ended ? OPEN_LABEL[series.every] : `${series.position}/${series.total}`}`;
+
+const captionOf = ({ kind, series }: Schemas["Transaction"]) =>
+  series ? `${KIND_LABEL[kind]} · ${seriesBadge(series)}` : KIND_LABEL[kind];
 
 const toneOf = ({ kind }: Schemas["Transaction"], future: boolean) => {
   if (future) return "muted";
