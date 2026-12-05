@@ -13,6 +13,9 @@ import SettingsScreen from "@/app/(tabs)/settings";
 import SpendingScreen from "@/app/(tabs)/spending";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
+import EditBillScreen from "@/app/bills/[id]/edit";
+import PayBillScreen from "@/app/bills/[id]/pay";
+import NewBillScreen from "@/app/bills/new";
 import Index from "@/app/index";
 import TransactionsScreen from "@/app/transactions";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
@@ -146,6 +149,9 @@ const appRoutes = {
   "(tabs)/settings": SettingsScreen,
   "add-transaction": AddTransactionScreen,
   bills: BillsScreen,
+  "bills/new": NewBillScreen,
+  "bills/[id]/edit": EditBillScreen,
+  "bills/[id]/pay": PayBillScreen,
   transactions: TransactionsScreen,
 };
 
@@ -626,5 +632,185 @@ describe("month screen without a fixed clock", () => {
     mockApi();
     await fireEvent.press(screen.getByText("Tentar de novo"));
     expect((await screen.findAllByText(/1\.234,56/)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("bill sheet routes", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const rent: Schemas["Bill"] = {
+    id: "bill-rent",
+    category_id: "cat-home",
+    name: "Aluguel",
+    amount: "1500.00",
+    due_day: 5,
+    active: true,
+    variable: false,
+  };
+  const water: Schemas["BillOfMonth"] = {
+    bill_id: "bill-water",
+    name: "Água",
+    icon: "droplets",
+    color: "cat-3",
+    amount: "80.00",
+    due_date: "2026-11-20",
+    paid: false,
+    overdue: false,
+    lands_on: null,
+    is_card: false,
+    variable: true,
+    adjusted: false,
+    skipped: false,
+  };
+  const monthWithWater = { ...monthView("2026-11", [today]), bills_of_month: [water] };
+
+  it("opens Nova conta fixa as its own route and closes back to Contas fixas", async () => {
+    mockApi({ "/api/bills": [rent] });
+    const router = await renderRouter(appRoutes, { initialUrl: "/bills" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Nova conta fixa" }));
+
+    expect(router.getPathname()).toBe("/bills/new");
+    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
+    await fireEvent.press(screen.getByText("Fechar"));
+    expect(router.getPathname()).toBe("/bills");
+  });
+
+  it("opens a bill prefilled by its id and closes back to Contas fixas", async () => {
+    mockApi({ "/api/bills": [rent] });
+    const router = await renderRouter(appRoutes, { initialUrl: "/bills" });
+
+    await fireEvent.press(await screen.findByLabelText("Editar Aluguel"));
+
+    expect(router.getPathname()).toBe("/bills/bill-rent/edit");
+    expect(await screen.findByText("Editar conta fixa")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Nome")).toHaveDisplayValue("Aluguel");
+    await fireEvent.press(screen.getByText("Fechar"));
+    expect(router.getPathname()).toBe("/bills");
+  });
+
+  it("says so when the bill to edit no longer exists", async () => {
+    mockApi({ "/api/bills": [rent] });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/gone/edit" });
+
+    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+  });
+
+  it("asks a variable bill's amount on its own route from Mês and closes back", async () => {
+    mockApi({ "/api/months/{month}": monthWithWater });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Pagar Água" }));
+
+    expect(router.getPathname()).toBe("/bills/bill-water/pay");
+    expect(router.getSearchParams()).toEqual({ id: "bill-water", month: "2026-11" });
+    expect(await screen.findByText("Pagar Água")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 80,00")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Fechar"));
+    expect(router.getPathname()).toBe("/month");
+  });
+
+  it("says so when the bill to pay is not in that month", async () => {
+    mockApi({ "/api/months/{month}": monthView("2026-11", [today]) });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+
+    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+  });
+
+  it.each(["/bills/new", "/bills/bill-rent/edit", "/bills/bill-water/pay?month=2026-11"])(
+    "keeps a deep link to %s behind the lock screen",
+    async (initialUrl) => {
+      useLockStore.getState().lock();
+      promptResolvesTo(false);
+      jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+      await renderRouter(appRoutes, { initialUrl });
+
+      expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+      expect(screen.queryByText("Fechar")).not.toBeOnTheScreen();
+    },
+  );
+});
+
+describe("lançar flow", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const market: Schemas["Category"] = {
+    id: "cat-market",
+    name: "Mercado",
+    kind: "daily",
+    color: "cat-2",
+    icon: "shopping-cart",
+    is_card_group: false,
+    is_savings: false,
+  };
+
+  it("saves a lançamento from the tab bar [+] and lands on Mês again", async () => {
+    mockApi({ "/api/categories": [market] });
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: { id: "new" }, error: undefined, response: responseOf(201) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Lançar" }));
+    expect(router.getPathname()).toBe("/add-transaction");
+    expect(await screen.findByText("Fechar")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("5"));
+    await fireEvent.press(await screen.findByText("Mercado"));
+    await fireEvent.press(screen.getByText("Salvar"));
+
+    expect(post).toHaveBeenCalledWith(
+      "/api/transactions",
+      expect.objectContaining({
+        body: expect.objectContaining({ amount: "0.05", category_id: "cat-market", kind: "daily", date: "2026-11-15" }),
+      }),
+    );
+    expect(router.getPathname()).toBe("/month");
+  });
+});
+
+describe("bill sheet routes without a fixed clock", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const rent: Schemas["Bill"] = {
+    id: "bill-rent",
+    category_id: "cat-home",
+    name: "Aluguel",
+    amount: "1500.00",
+    due_day: 5,
+    active: true,
+    variable: false,
+  };
+
+  it("offers a retry when the bill to edit still fails after the automatic retry", async () => {
+    mockApi({ "/api/bills": failure });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-rent/edit" });
+
+    expect(await screen.findByText("Não deu para carregar", {}, { timeout: 3000 })).toBeOnTheScreen();
+    mockApi({ "/api/bills": [rent] });
+    await fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Editar conta fixa")).toBeOnTheScreen();
+  });
+
+  it("offers a retry when the month of the bill to pay still fails after the automatic retry", async () => {
+    mockApi({ "/api/months/{month}": failure });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+
+    expect(await screen.findByText("Não deu para carregar", {}, { timeout: 3000 })).toBeOnTheScreen();
+    mockApi();
+    await fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
   });
 });

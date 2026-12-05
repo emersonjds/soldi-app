@@ -58,7 +58,7 @@
         "noReactNativeRawText": {
           "level": "error",
           "options": {
-            "skip": ["Button", "SectionLabel"]
+            "skip": ["Button", "SectionLabel", "TextLink", "AlertDescription"]
           }
         }
       },
@@ -89,6 +89,11 @@
     },
     "domains": {
       "react": "recommended"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   },
   "javascript": {

@@ -82,9 +82,10 @@ describe("BillsCard", () => {
 
     expect(await screen.findByText("≈")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Pagar Luz (Enel)" }));
-    expect(await screen.findByText("Pagar Luz (Enel)")).toBeOnTheScreen();
-    await user.press(screen.getByRole("button", { name: "Fechar" }));
-    expect(screen.queryByText("Pagar Luz (Enel)")).not.toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: expect.any(String), month: "2026-11" },
+    });
   });
 
   it("says so when no bill is left to pay on A pagar", async () => {

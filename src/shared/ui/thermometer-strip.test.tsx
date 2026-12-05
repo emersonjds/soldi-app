@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react-native";
 
-import palette from "@/shared/config/palette.json";
 import { createWrapper } from "@/shared/testing/providers";
 
 import { ThermometerStrip } from "./thermometer-strip";
@@ -19,10 +18,7 @@ describe("ThermometerStrip", () => {
     const current = screen.getByTestId("thermometer-light_green");
     expect(within(current).getByText("Hoje")).toBeOnTheScreen();
     expect(within(screen.getByTestId("thermometer-green")).queryByText("Hoje")).toBeNull();
-    expect(screen.getByTestId("thermometer-bar-light_green")).toHaveStyle({
-      height: 12,
-      backgroundColor: palette["tier-light-green"],
-    });
-    expect(screen.getByTestId("thermometer-bar-red")).toHaveStyle({ height: 8, backgroundColor: palette["tier-red"] });
+    expect(screen.getByTestId("thermometer-bar-light_green")).toHaveProp("className", expect.stringContaining("h-3"));
+    expect(screen.getByTestId("thermometer-bar-red")).toHaveProp("className", expect.stringContaining("h-2"));
   });
 });

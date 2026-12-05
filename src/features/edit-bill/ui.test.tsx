@@ -1,5 +1,4 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import type { SheetProps } from "tamagui";
 
 import type { Bill } from "@/entities/bill/model";
 import { api, type Schemas } from "@/shared/api/client";
@@ -12,17 +11,6 @@ jest.mock("expo-secure-store", () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
-
-const mockSheetProps: { current?: SheetProps } = {};
-jest.mock("tamagui", () => {
-  const tamagui = jest.requireActual<typeof import("tamagui")>("tamagui");
-  const SheetSpy = (props: SheetProps) => {
-    mockSheetProps.current = props;
-    return <tamagui.Sheet {...props} />;
-  };
-  const { Overlay, Handle, Container, ScrollView } = tamagui.Sheet;
-  return { ...tamagui, Sheet: Object.assign(SheetSpy, { Overlay, Handle, Container, ScrollView }) };
-});
 
 const category = (
   name: string,
@@ -246,20 +234,17 @@ describe("EditBillSheet", () => {
     mockCategories();
     await renderSheet();
 
-    expect(screen.getByLabelText("Nome")).toHaveStyle({ fontSize: 16 });
-    expect(screen.getByLabelText("Dia do vencimento")).toHaveStyle({ fontSize: 16 });
+    expect(screen.getByLabelText("Nome")).toHaveProp("className", expect.stringContaining("text-base"));
+    expect(screen.getByLabelText("Dia do vencimento")).toHaveProp("className", expect.stringContaining("text-base"));
   });
 
-  it("closes on Fechar and on the overlay, not while open", async () => {
+  it("closes on Fechar", async () => {
     mockCategories();
     const { user, onClose } = await renderSheet();
 
-    await act(async () => mockSheetProps.current?.onOpenChange?.(true));
-    expect(onClose).not.toHaveBeenCalled();
     await user.press(screen.getByText("Fechar"));
-    await user.press(screen.getByTestId("sheet-overlay"));
 
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("offers a retry when the categories fail to load", async () => {

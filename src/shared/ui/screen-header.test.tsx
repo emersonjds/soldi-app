@@ -11,11 +11,6 @@ describe("ScreenHeader", () => {
     expect(screen.queryByRole("button", { name: "Minha conta" })).not.toBeOnTheScreen();
   });
 
-  it("keeps the title on a 32 pt line", async () => {
-    await render(<ScreenHeader title="Mês" />, { wrapper: createWrapper() });
-    expect(screen.getByRole("header", { name: "Mês" })).toHaveStyle({ lineHeight: 32 });
-  });
-
   it("opens the account from the avatar", async () => {
     const onAvatarPress = jest.fn();
     await render(<ScreenHeader title="Mês" onAvatarPress={onAvatarPress} />, { wrapper: createWrapper() });

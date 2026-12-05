@@ -1,22 +1,30 @@
 import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
-import { Button, Input, Sheet, Spinner, Switch, Text, XStack, YStack } from "tamagui";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
-import type { Bill } from "@/entities/bill/model";
+import { type Bill, useBills } from "@/entities/bill/model";
+import { BillLookup } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips } from "@/entities/category/ui";
 import { AmountKeypad } from "@/shared/ui/amount-keypad";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { SheetHeader } from "@/shared/ui/sheet-header";
+import { Switch } from "@/shared/ui/switch";
+import { Text } from "@/shared/ui/text";
 
 import { useEditBillForm } from "./model";
 
 const FieldError = ({ message }: { message?: string | null }) =>
-  message ? <Text color="destructive">{message}</Text> : null;
+  message ? <Text className="text-destructive">{message}</Text> : null;
 
 const SectionLabel = ({ children }: { children: string }) => (
-  <Text fontSize={14} fontWeight="600" color="mutedForeground">
-    {children}
-  </Text>
+  <Text className="text-sm leading-5 font-semibold text-muted-foreground">{children}</Text>
 );
+
+const PRIMARY = "h-13 rounded-[14px] bg-brand active:bg-brand-hover";
+const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
+const INPUT = "h-12 rounded-xl";
 
 /** Add (no `bill`) or edit a recurring bill; an existing one can be paused or resumed. */
 export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => void }) => {
@@ -33,167 +41,144 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
   const [confirmingPause, setConfirmingPause] = useState(false);
 
   return (
-    <Sheet
-      open
-      snapPoints={[92]}
-      dismissOnSnapToBottom
-      onOpenChange={(open: boolean) => {
-        if (!open) onClose();
-      }}
-    >
-      <Sheet.Overlay testID="sheet-overlay" />
-      <Sheet.Handle />
-      <Sheet.Container>
-        <XStack justify="space-between" items="center" px="4" pt="4">
-          <Text fontSize={20} fontWeight="600" color="foreground">
-            {bill ? "Editar conta fixa" : "Nova conta fixa"}
-          </Text>
-          <Button variant="quiet" onPress={onClose}>
-            Fechar
-          </Button>
-        </XStack>
+    <View className="flex-1 bg-background">
+      <SheetHeader title={bill ? "Editar conta fixa" : "Nova conta fixa"} onClose={onClose} />
 
-        <Sheet.ScrollView>
-          <YStack gap="5" p="4">
-            <YStack gap="2">
-              <SectionLabel>Nome</SectionLabel>
-              <Controller
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <Input
-                    accessibilityLabel="Nome"
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    maxLength={100}
-                    fontSize={16}
-                  />
-                )}
+      <ScrollView contentContainerClassName="gap-5 p-4" keyboardShouldPersistTaps="handled">
+        <View className="gap-2">
+          <SectionLabel>Nome</SectionLabel>
+          <Controller
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <Input
+                accessibilityLabel="Nome"
+                value={field.value}
+                onChangeText={field.onChange}
+                maxLength={100}
+                className={INPUT}
               />
-              <FieldError message={errors.name?.message} />
-            </YStack>
+            )}
+          />
+          <FieldError message={errors.name?.message} />
+        </View>
 
-            <YStack gap="2">
-              <SectionLabel>{variable ? "Valor estimado" : "Valor mensal"}</SectionLabel>
-              <Controller
-                control={form.control}
-                name="amountCents"
-                render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
+        <View className="gap-2">
+          <SectionLabel>{variable ? "Valor estimado" : "Valor mensal"}</SectionLabel>
+          <Controller
+            control={form.control}
+            name="amountCents"
+            render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
+          />
+          <FieldError message={errors.amountCents?.message} />
+        </View>
+
+        <View className="min-h-11 flex-row items-center gap-3">
+          <View className="flex-1">
+            <Text className="text-foreground">Valor varia todo mês</Text>
+            <Text className="text-sm leading-5 text-muted-foreground">
+              {variable ? "O valor fica como estimativa e você ajusta ao pagar." : "Paga sozinha no dia do vencimento."}
+            </Text>
+          </View>
+          <Controller
+            control={form.control}
+            name="variable"
+            render={({ field }) => (
+              <Switch
+                accessibilityLabel="Valor varia todo mês"
+                checked={field.value}
+                onCheckedChange={field.onChange}
               />
-              <FieldError message={errors.amountCents?.message} />
-            </YStack>
+            )}
+          />
+        </View>
 
-            <XStack gap="3" items="center" minH={44}>
-              <YStack flex={1}>
-                <Text color="foreground">Valor varia todo mês</Text>
-                <Text fontSize={14} color="mutedForeground">
-                  {variable
-                    ? "O valor fica como estimativa e você ajusta ao pagar."
-                    : "Paga sozinha no dia do vencimento."}
-                </Text>
-              </YStack>
-              <Controller
-                control={form.control}
-                name="variable"
-                render={({ field }) => (
-                  <Switch
-                    accessibilityLabel="Valor varia todo mês"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  >
-                    <Switch.Thumb />
-                  </Switch>
-                )}
+        <View className="gap-2">
+          <SectionLabel>Dia do vencimento</SectionLabel>
+          <Controller
+            control={form.control}
+            name="dueDay"
+            render={({ field }) => (
+              <Input
+                accessibilityLabel="Dia do vencimento"
+                value={field.value}
+                onChangeText={field.onChange}
+                keyboardType="number-pad"
+                maxLength={2}
+                className={INPUT}
               />
-            </XStack>
+            )}
+          />
+          <FieldError message={errors.dueDay?.message} />
+        </View>
 
-            <YStack gap="2">
-              <SectionLabel>Dia do vencimento</SectionLabel>
-              <Controller
-                control={form.control}
-                name="dueDay"
-                render={({ field }) => (
-                  <Input
-                    accessibilityLabel="Dia do vencimento"
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    fontSize={16}
-                  />
-                )}
-              />
-              <FieldError message={errors.dueDay?.message} />
-            </YStack>
-
-            <YStack gap="2">
-              <SectionLabel>Categoria</SectionLabel>
-              {categories.isPending ? <Spinner /> : null}
-              {categories.isError ? (
-                <XStack gap="2" items="center" flexWrap="wrap">
-                  <Text color="destructive">Não foi possível carregar as categorias.</Text>
-                  <Button variant="outlined" onPress={() => categories.refetch()}>
-                    Tentar de novo
-                  </Button>
-                </XStack>
-              ) : null}
-              <Controller
-                control={form.control}
-                name="categoryId"
-                render={({ field }) => (
-                  <CategoryChips categories={billCategories} selectedId={field.value} onSelect={field.onChange} />
-                )}
-              />
-              <FieldError message={errors.categoryId?.message} />
-            </YStack>
-
-            {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
-            {bill && bill.installments == null && confirmingPause ? (
-              <YStack gap="3">
-                <Text fontSize={16} fontWeight="600" color="foreground">{`Pausar ${bill.name}?`}</Text>
-                <Text color="mutedForeground">Ela deixa de entrar nos próximos meses.</Text>
-                <XStack gap="3">
-                  <Button
-                    flex={1}
-                    h={48}
-                    variant="outlined"
-                    disabled={pending}
-                    onPress={() => setConfirmingPause(false)}
-                  >
-                    Cancelar
-                  </Button>
-                  <Button flex={1} h={48} theme="brand" disabled={pending} onPress={() => setActive(bill.id, false)}>
-                    Pausar
-                  </Button>
-                </XStack>
-              </YStack>
-            ) : null}
-            {bill && bill.installments == null && !confirmingPause ? (
-              <Button
-                variant="outlined"
-                h={48}
-                disabled={pending}
-                onPress={() => (bill.active ? setConfirmingPause(true) : setActive(bill.id, true))}
-              >
-                {bill.active ? "Pausar conta" : "Retomar conta"}
+        <View className="gap-2">
+          <SectionLabel>Categoria</SectionLabel>
+          {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
+          {categories.isError ? (
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
+              <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
+                <Text>Tentar de novo</Text>
               </Button>
-            ) : null}
-          </YStack>
-        </Sheet.ScrollView>
+            </View>
+          ) : null}
+          <Controller
+            control={form.control}
+            name="categoryId"
+            render={({ field }) => (
+              <CategoryChips categories={billCategories} selectedId={field.value} onSelect={field.onChange} />
+            )}
+          />
+          <FieldError message={errors.categoryId?.message} />
+        </View>
 
-        <YStack gap="2" p="4">
-          <FieldError message={submitError} />
+        {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
+        {bill && bill.installments == null && confirmingPause ? (
+          <View className="gap-3">
+            <Text className="text-base leading-6 font-semibold text-foreground">{`Pausar ${bill.name}?`}</Text>
+            <Text className="text-muted-foreground">Ela deixa de entrar nos próximos meses.</Text>
+            <View className="flex-row gap-3">
+              <Button
+                variant="outline"
+                className="h-12 flex-1"
+                disabled={pending}
+                onPress={() => setConfirmingPause(false)}
+              >
+                <Text>Cancelar</Text>
+              </Button>
+              <Button className={`${PRIMARY} flex-1`} disabled={pending} onPress={() => setActive(bill.id, false)}>
+                <Text className={PRIMARY_TEXT}>Pausar</Text>
+              </Button>
+            </View>
+          </View>
+        ) : null}
+        {bill && bill.installments == null && !confirmingPause ? (
           <Button
-            theme="brand"
-            h={48}
+            variant="outline"
+            className="h-12"
             disabled={pending}
-            icon={pending ? <Spinner color="brandForeground" /> : undefined}
-            onPress={() => onSubmit()}
+            onPress={() => (bill.active ? setConfirmingPause(true) : setActive(bill.id, true))}
           >
-            Salvar
+            <Text>{bill.active ? "Pausar conta" : "Retomar conta"}</Text>
           </Button>
-        </YStack>
-      </Sheet.Container>
-    </Sheet>
+        ) : null}
+      </ScrollView>
+
+      <View className="gap-2 p-4">
+        <FieldError message={submitError} />
+        <Button className={PRIMARY} disabled={pending} onPress={() => onSubmit()}>
+          {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
+          <Text className={PRIMARY_TEXT}>Salvar</Text>
+        </Button>
+      </View>
+    </View>
   );
+};
+
+/** The edit form-sheet route's body: the bill of `id` from the bills query. */
+export const EditBillById = ({ id, onClose }: { id: string; onClose: () => void }) => {
+  const bills = useBills();
+  const bill = bills.data?.find((candidate) => candidate.id === id);
+  return bill ? <EditBillSheet bill={bill} onClose={onClose} /> : <BillLookup query={bills} onClose={onClose} />;
 };

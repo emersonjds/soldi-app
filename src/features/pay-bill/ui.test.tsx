@@ -1,5 +1,6 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
@@ -8,6 +9,7 @@ import { createTestQueryClient, createWrapper } from "@/shared/testing/providers
 
 import { BillPayPill, PayAmountSheet } from "./ui";
 
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -71,21 +73,20 @@ const paidReply = {
 };
 
 /** Reads the row back from the month cache, like the list widget will; never refetches, so invalidation settles at once. */
-const PillFromCache = ({ onPayVariable }: { onPayVariable: (row: Schemas["BillOfMonth"]) => void }) => {
+const PillFromCache = () => {
   const view = useQuery<Schemas["MonthView"]>({
     queryKey: ["month", "2026-11"],
     queryFn: skipToken,
   });
   const row = view.data?.bills_of_month[0];
-  return row ? <BillPayPill row={row} name="Internet" onPayVariable={onPayVariable} /> : null;
+  return row ? <BillPayPill row={row} name="Internet" /> : null;
 };
 
 const renderPill = async (row: Partial<Schemas["BillOfMonth"]> = {}) => {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [{ ...internetRow, ...row }] });
-  const onPayVariable = jest.fn();
-  await render(<PillFromCache onPayVariable={onPayVariable} />, { wrapper: createWrapper(queryClient) });
-  return { onPayVariable, user: userEvent.setup() };
+  await render(<PillFromCache />, { wrapper: createWrapper(queryClient) });
+  return { user: userEvent.setup() };
 };
 
 describe("BillPayPill", () => {
@@ -140,13 +141,16 @@ describe("BillPayPill", () => {
     });
   });
 
-  it("opens the amount sheet for a variable bill instead of paying", async () => {
+  it("opens the amount sheet route for a variable bill instead of paying", async () => {
     const post = jest.spyOn(api, "POST");
-    const { user, onPayVariable } = await renderPill({ variable: true, overdue: true });
+    const { user } = await renderPill({ variable: true, overdue: true });
 
     await user.press(screen.getByRole("button", { name: "Pagar Internet, vencida" }));
 
-    expect(onPayVariable).toHaveBeenCalledWith(expect.objectContaining({ bill_id: "bill-1", variable: true }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: "bill-1", month: "2026-11" },
+    });
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -187,7 +191,10 @@ describe("BillPayPill", () => {
   it("keeps a 44 px touch target", async () => {
     await renderPill();
 
-    expect(screen.getByRole("button", { name: "Pagar Internet" })).toHaveStyle({ minHeight: 44 });
+    expect(screen.getByRole("button", { name: "Pagar Internet" })).toHaveProp(
+      "className",
+      expect.stringContaining("min-h-11"),
+    );
   });
 });
 

@@ -1,44 +1,40 @@
 import * as Haptics from "expo-haptics";
 import { TriangleAlert } from "lucide-react-native";
-import { getTokens, ScrollView, Text, XStack, YStack } from "tamagui";
+import { Pressable, ScrollView, View } from "react-native";
 
 import { useForecast } from "@/entities/forecast/model";
 import { type MonthAhead, monthsAhead } from "@/entities/forecast/months-ahead";
 import { monthShort } from "@/shared/lib/date";
+import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
 import { ErrorState } from "@/shared/ui/error-state";
+import { Icon } from "@/shared/ui/icon";
 import { Money } from "@/shared/ui/money";
 import { SectionHeader } from "@/shared/ui/section-header";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Text } from "@/shared/ui/text";
 import { TierPill } from "@/shared/ui/tier-pill";
 
 const Tile = ({ tile, critical, onPress }: { tile: MonthAhead; critical: boolean; onPress: () => void }) => (
-  <YStack
-    accessible
+  <Pressable
     accessibilityRole="button"
     onPress={onPress}
-    w={128}
-    minH={44}
-    p={12}
-    gap={6}
-    rounded={12}
-    bg="card"
-    borderWidth={critical ? 2 : 1}
-    borderColor={critical ? "tierRed" : "border"}
+    className={cn(
+      "min-h-11 w-32 gap-1.5 rounded-xl bg-card p-3",
+      critical ? "border-2 border-tier-red" : "border border-border",
+    )}
   >
-    <XStack items="center" justify="space-between">
-      <Text fontSize={13} lineHeight="18px" fontWeight="600" color="foreground">
-        {monthShort(tile.month)}
-      </Text>
-      {critical ? <TriangleAlert testID="critical-icon" size={14} color={getTokens().color.tierRed.val} /> : null}
-    </XStack>
+    <View className="flex-row items-center justify-between">
+      <Text className="text-[13px] leading-4.5 font-semibold text-foreground">{monthShort(tile.month)}</Text>
+      {critical ? <Icon as={TriangleAlert} testID="critical-icon" size={14} className="text-tier-red" /> : null}
+    </View>
     {tile.lowest ? (
       <>
         <Money amount={tile.low} />
         <TierPill tier={tile.lowest} size="compact" />
       </>
     ) : null}
-  </YStack>
+  </Pressable>
 );
 
 /** 12 months from today's, each with its lowest projected day; the first red month is marked Crítico. */
@@ -52,7 +48,7 @@ export const MonthsAheadCard = ({ onPickMonth }: { onPickMonth: (month: string) 
         <ErrorState variant="card-inline" error={forecastQuery.error} onRetry={() => void forecastQuery.refetch()} />
       </Card>
     );
-  if (!forecastQuery.data) return <Skeleton height={168} />;
+  if (!forecastQuery.data) return <Skeleton className="h-42" />;
 
   const tiles = monthsAhead(forecastQuery.data, 12);
   const firstRed = tiles.find((tile) => tile.lowest === "red")?.month;
@@ -65,12 +61,10 @@ export const MonthsAheadCard = ({ onPickMonth }: { onPickMonth: (month: string) 
     <Card>
       <SectionHeader title="Próximos meses" />
       {/* ponytail: 12 fixed tiles, a plain ScrollView; FlashList only pays off on unbounded lists. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <XStack gap={8}>
-          {tiles.map((tile) => (
-            <Tile key={tile.month} tile={tile} critical={tile.month === firstRed} onPress={() => pick(tile.month)} />
-          ))}
-        </XStack>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+        {tiles.map((tile) => (
+          <Tile key={tile.month} tile={tile} critical={tile.month === firstRed} onPress={() => pick(tile.month)} />
+        ))}
       </ScrollView>
     </Card>
   );
