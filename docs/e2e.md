@@ -18,12 +18,12 @@ docker compose up -d postgres
 # Creates (or resets) the soldi_e2e database with every migration.
 node --input-type=module -e "import { createMigratedDatabase } from './db/migrate.ts'; await createMigratedDatabase('postgres://soldi:soldi@127.0.0.1:5442/soldi', 'soldi_e2e')"
 
-SOLDI_TEST_CLOCK=1 SOLDI_TODAY=2026-11-10 \
+SOLDI_TEST_CLOCK=1 SOLDI_TODAY=$(TZ=America/Sao_Paulo date +%F) \
 DATABASE_URL=postgres://soldi:soldi@127.0.0.1:5442/soldi_e2e \
 node src/server.ts
 ```
 
-The server listens on `http://localhost:8080`, the URL a debug build uses (`src/shared/api/client.ts`). `SOLDI_TODAY` pins the API's today, so seeded dates are deterministic. Rate limits skip loopback addresses, so repeated runs are not throttled.
+The server listens on `http://localhost:8080`, the URL a debug build uses (`src/shared/api/client.ts`). `SOLDI_TODAY` pins the API's today to the simulator's date, so the API and the app agree on the month; the seed dates the card's spends from it (`GET /api/forecast`), and the flows assert date-dependent labels with regex. Rate limits skip loopback addresses, so repeated runs are not throttled.
 
 ## 2. Build the app once
 
