@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Nubank — Soldi</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#f7f9ff",
+            "background": "#f7f9ff",
+            "surface-tint": "#21695d",
+            "on-error-container": "#93000a",
+            "on-surface": "#181c21",
+            "tertiary-fixed-dim": "#e1c37c",
+            "tertiary-fixed": "#ffdf95",
+            "tertiary-container": "#846c2e",
+            "primary-container": "#357a6d",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#00201b",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-tertiary-container": "#fff2da",
+            "on-secondary": "#ffffff",
+            "on-surface-variant": "#3f4946",
+            "surface-container": "#ebeef5",
+            "primary": "#166155",
+            "surface-bright": "#f7f9ff",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#311300",
+            "on-background": "#181c21",
+            "secondary": "#835332",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-secondary-fixed-variant": "#673c1d",
+            "surface-container-high": "#e5e8ef",
+            "inverse-on-surface": "#eef1f8",
+            "outline-variant": "#bec9c5",
+            "surface-dim": "#d7dae1",
+            "surface-container-low": "#f1f4fa",
+            "surface-container-highest": "#e0e2e9",
+            "tertiary": "#6a5418",
+            "on-error": "#ffffff",
+            "surface-variant": "#e0e2e9",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#abf0e0",
+            "secondary-container": "#febf96",
+            "on-primary-fixed-variant": "#005045",
+            "on-secondary-container": "#794b2b",
+            "on-tertiary-fixed": "#251a00",
+            "outline": "#6f7976",
+            "secondary-fixed": "#ffdcc7",
+            "on-primary-container": "#c3fff0",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#f8b991",
+            "inverse-surface": "#2d3136",
+            "inverse-primary": "#8fd4c4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin-mobile": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "caption": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "headline-md": ["Inter"],
+            "display-cents": ["Inter"],
+            "body-md": ["Inter"],
+            "display-currency": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ambient-card {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+    .pt-safe {
+      padding-top: max(env(safe-area-inset-top), 12px);
+    }
+    .pb-safe {
+      padding-bottom: max(env(safe-area-inset-bottom), 16px);
+    }
+    .active-press:active {
+      transform: scale(0.98);
+      transition: transform 150ms ease;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col relative">
+<!-- Top App Bar (iOS Pushed Screen) -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-safe px-margin-mobile pb-3 flex items-center justify-between">
+<button aria-label="Voltar" class="w-11 h-11 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low active-press" type="button">
+<span class="material-symbols-outlined text-[24px]">chevron_left</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Nubank</h1>
+<div class="w-11 h-11 -mr-2"></div>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-margin-mobile pb-28 space-y-5">
+<!-- Hero Invoice Card -->
+<section class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-5 ambient-card">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Fatura de novembro</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+            Fechada
+          </span>
+</div>
+<div class="mt-3 flex items-baseline tabular-nums">
+<span class="font-display-currency-mobile text-display-currency-mobile text-on-surface">R$ 1.562</span>
+<span class="font-display-cents text-display-cents text-on-surface-variant -translate-y-1.5">,94</span>
+</div>
+<p class="mt-2 font-caption text-caption text-on-surface-variant">
+          Vence dia 15/11 · fecha dia 08/11
+        </p>
+</section>
+<!-- Purchases List Grouped by Day -->
+<section class="space-y-4">
+<!-- Day Group: 7 nov -->
+<div>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">7 nov</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl ambient-card divide-y divide-outline-variant/30 overflow-hidden">
+<!-- Row: iFood -->
+<div class="flex items-center justify-between px-4 py-3.5 min-h-[64px] hover:bg-surface-container-low/60 active-press cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-full bg-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary text-[20px]">restaurant</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">iFood</p>
+<p class="font-caption text-caption text-on-surface-variant truncate">Restaurantes</p>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0 ml-3">R$ 58,90</span>
+</div>
+<!-- Row: Notebook -->
+<div class="flex items-center justify-between px-4 py-3.5 min-h-[64px] hover:bg-surface-container-low/60 active-press cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-tint flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[20px]">laptop_mac</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Notebook</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-caption text-caption text-on-surface-variant truncate">Eletrônicos</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm tabular-nums">2/10</span>
+</div>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0 ml-3">R$ 100,00</span>
+</div>
+</div>
+</div>
+<!-- Day Group: 5 nov -->
+<div>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">5 nov</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl ambient-card divide-y divide-outline-variant/30 overflow-hidden">
+<!-- Row: Uber -->
+<div class="flex items-center justify-between px-4 py-3.5 min-h-[64px] hover:bg-surface-container-low/60 active-press cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[20px]">directions_car</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Uber</p>
+<p class="font-caption text-caption text-on-surface-variant truncate">Transporte</p>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0 ml-3">R$ 23,40</span>
+</div>
+<!-- Row: Fone -->
+<div class="flex items-center justify-between px-4 py-3.5 min-h-[64px] hover:bg-surface-container-low/60 active-press cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-tint flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[20px]">headphones</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Fone</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-caption text-caption text-on-surface-variant truncate">Eletrônicos</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm tabular-nums">5/6</span>
+</div>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0 ml-3">R$ 49,90</span>
+</div>
+</div>
+</div>
+<!-- Day Group: 2 nov -->
+<div>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">2 nov</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl ambient-card overflow-hidden">
+<!-- Row: Farmácia -->
+<div class="flex items-center justify-between px-4 py-3.5 min-h-[64px] hover:bg-surface-container-low/60 active-press cursor-pointer">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[20px]">local_pharmacy</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface truncate">Farmácia</p>
+<p class="font-caption text-caption text-on-surface-variant truncate">Saúde</p>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0 ml-3">R$ 37,20</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Pinned Bottom Action -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-surface/95 backdrop-blur-md px-margin-mobile pt-3 pb-safe">
+<button class="w-full h-12 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center active-press transition-colors" type="button">
+        Pagar fatura
+      </button>
+</footer>
+</div>
+</body></html>
