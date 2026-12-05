@@ -2,6 +2,7 @@ import { fireEvent, render, screen, userEvent, within } from "@testing-library/r
 import { router } from "expo-router";
 
 import type { Bill, BillOfMonth } from "@/entities/bill/model";
+import { useSelectedMonth } from "@/entities/month/selected-month";
 import { api, type Schemas } from "@/shared/api/client";
 import { addMonths, todayISO } from "@/shared/lib/date";
 import { createWrapper } from "@/shared/testing/providers";
@@ -100,7 +101,20 @@ const renderList = async () => {
 const offline = new TypeError("Network request failed");
 
 describe("BillList", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    useSelectedMonth.getState().reset();
+  });
+
+  it("shows the bills of the month selected on Mês", async () => {
+    const nextMonth = addMonths(currentMonth, 1);
+    useSelectedMonth.getState().setMonth(nextMonth);
+    const nextMonthRow = rowOf(rent, { due_date: `${nextMonth}-05` });
+    mockApi({ bills: [rent], month: { ...monthOf([nextMonthRow]), month: nextMonth } });
+    await renderList();
+
+    expect(await screen.findByRole("button", { name: "Pagar Aluguel" })).toBeOnTheScreen();
+  });
 
   it("lists active bills by due day, paused last, each with this month's pill", async () => {
     mockApi();
