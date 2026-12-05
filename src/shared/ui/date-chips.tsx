@@ -11,7 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import { Text } from "./text";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 
-const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", selected ? "bg-brand" : "bg-muted");
+const dateChip = (selected: boolean) => cn("h-11 grow rounded-full px-3", selected ? "bg-brand" : "bg-muted");
 const dateChipText = (selected: boolean) =>
   cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-muted-foreground");
 
