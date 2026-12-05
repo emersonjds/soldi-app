@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Text, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { useCategoryReport } from "@/entities/report/model";
 import { formatPct } from "@/shared/lib/percent";
@@ -8,9 +8,11 @@ import { Card } from "@/shared/ui/card";
 import { ErrorState } from "@/shared/ui/error-state";
 import { ListRow } from "@/shared/ui/list-row";
 import { Money } from "@/shared/ui/money";
-import { ProgressBar } from "@/shared/ui/progress-bar";
+import { Progress } from "@/shared/ui/progress";
 import { SectionHeader } from "@/shared/ui/section-header";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Text } from "@/shared/ui/text";
+import { TextLink } from "@/shared/ui/text-link";
 
 const TOP = 4;
 
@@ -25,7 +27,7 @@ export const SpendingCard = ({ month }: { month: string }) => {
         <ErrorState variant="card-inline" error={reportQuery.error} onRetry={() => void reportQuery.refetch()} />
       </Card>
     );
-  if (!reportQuery.data) return <Skeleton height={280} />;
+  if (!reportQuery.data) return <Skeleton className="h-70" />;
   if (reportQuery.data.spending.length === 0) return null;
 
   const top = [...reportQuery.data.spending]
@@ -36,37 +38,27 @@ export const SpendingCard = ({ month }: { month: string }) => {
     <Card>
       <SectionHeader
         title="Para onde vai"
-        trailing={
-          <Text
-            accessibilityRole="link"
-            hitSlop={12}
-            fontSize={14}
-            lineHeight="20px"
-            fontWeight="600"
-            color="brand"
-            onPress={() => router.push("/(tabs)/spending")}
-          >
-            Ver tudo ›
-          </Text>
-        }
+        trailing={<TextLink onPress={() => router.push("/(tabs)/spending")}>Ver tudo ›</TextLink>}
       />
       {top.map((share) => (
-        <YStack key={share.category_id} testID="spending-row" gap={4}>
+        <View key={share.category_id} testID="spending-row" className="gap-1">
           <ListRow
             icon={share.icon}
             color={share.color}
             title={share.name}
             trailing={
-              <XStack items="center" gap={8}>
+              <View className="flex-row items-center gap-2">
                 <Money amount={share.amount} />
-                <Text fontSize={12} lineHeight="16px" color="mutedForeground">
-                  {formatPct(share.pct)}
-                </Text>
-              </XStack>
+                <Text className="text-xs leading-4 text-muted-foreground">{formatPct(share.pct)}</Text>
+              </View>
             }
           />
-          <ProgressBar value={share.pct} />
-        </YStack>
+          <Progress
+            value={Math.min(Number(share.pct), 100)}
+            className="h-1.5 bg-muted"
+            indicatorClassName="rounded-full bg-brand"
+          />
+        </View>
       ))}
     </Card>
   );

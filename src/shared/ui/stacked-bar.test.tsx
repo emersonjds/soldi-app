@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react-native";
 
-import palette from "@/shared/config/palette.json";
 import { createWrapper } from "@/shared/testing/providers";
 
 import { StackedBar } from "./stacked-bar";
@@ -24,13 +23,7 @@ describe("StackedBar", () => {
     expect(within(screen.getByTestId("legend-Livre")).getByText("R$ 3.196,33")).toBeOnTheScreen();
     expect(within(screen.getByTestId("legend-Livre")).getByText("· 50%")).toBeOnTheScreen();
     expect(screen.getByLabelText("2.259 reais e 56 centavos")).toBeOnTheScreen();
-    expect(screen.getByTestId("segment-Gastos", { includeHiddenElements: true })).toHaveStyle({
-      flexGrow: 225956,
-      backgroundColor: palette.primary,
-    });
-    expect(screen.getByTestId("segment-Guardado", { includeHiddenElements: true })).toHaveStyle({
-      backgroundColor: palette["cat-11"],
-    });
+    expect(screen.getByTestId("segment-Gastos", { includeHiddenElements: true })).toHaveStyle({ flexGrow: 225956 });
   });
 
   it("drops zero and negative segments", async () => {

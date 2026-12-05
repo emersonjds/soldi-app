@@ -1,5 +1,11 @@
 import type { LucideIcon } from "lucide-react-native";
-import { Button, getTokens, Text, YStack } from "tamagui";
+import { View } from "react-native";
+
+import { cn } from "@/shared/lib/utils";
+
+import { Button } from "./button";
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 type EmptyStateProps = {
   icon: LucideIcon;
@@ -10,29 +16,20 @@ type EmptyStateProps = {
 };
 
 /** Icon + title + body + optional call to action, centered in a card or the whole screen. */
-export const EmptyState = ({ icon: Icon, title, body, action, variant = "full-screen" }: EmptyStateProps) => {
+export const EmptyState = ({ icon, title, body, action, variant = "full-screen" }: EmptyStateProps) => {
   const full = variant === "full-screen";
   return (
-    <YStack flex={full ? 1 : undefined} items="center" justify="center" gap={8} p={full ? 24 : 16}>
-      <Icon size={full ? 40 : 24} color={getTokens().color.mutedForeground.val} />
-      <Text
-        accessibilityRole="header"
-        fontSize={16}
-        lineHeight="24px"
-        fontWeight="600"
-        color="foreground"
-        text="center"
-      >
+    <View className={cn("items-center justify-center gap-2", full ? "flex-1 p-6" : "p-4")}>
+      <Icon as={icon} size={full ? 40 : 24} className="text-muted-foreground" />
+      <Text accessibilityRole="header" className="text-center text-base leading-6 font-semibold text-foreground">
         {title}
       </Text>
-      <Text fontSize={14} lineHeight="20px" color="mutedForeground" text="center">
-        {body}
-      </Text>
+      <Text className="text-center text-sm leading-5 text-muted-foreground">{body}</Text>
       {action ? (
-        <Button mt={8} accessibilityLabel={action.label} onPress={action.onPress}>
-          {action.label}
+        <Button className="mt-2 h-11" accessibilityLabel={action.label} onPress={action.onPress}>
+          <Text>{action.label}</Text>
         </Button>
       ) : null}
-    </YStack>
+    </View>
   );
 };

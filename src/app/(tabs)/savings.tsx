@@ -1,7 +1,7 @@
 import { PiggyBank } from "lucide-react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/shared/ui/empty-state";
+import { SafeAreaView } from "@/shared/ui/safe-area-view";
 import { ScreenHeader } from "@/shared/ui/screen-header";
 
 // ponytail: placeholder until SOLM-36 builds Cofrinhos and Meu ano.

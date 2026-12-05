@@ -1,28 +1,25 @@
 import { UserRound } from "lucide-react-native";
-import { getTokens, Text, View, XStack } from "tamagui";
+import { Pressable, View } from "react-native";
+
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 /** Tab screen title; the avatar shows only when there is an account action. */
 export const ScreenHeader = ({ title, onAvatarPress }: { title: string; onAvatarPress?: () => void }) => (
-  <XStack items="center" justify="space-between" px={16} py={8} minH={56}>
-    <Text accessibilityRole="header" fontSize={24} lineHeight="32px" fontWeight="700" color="foreground">
+  <View className="min-h-14 flex-row items-center justify-between px-4 py-2">
+    <Text accessibilityRole="header" className="text-2xl leading-8 font-bold text-foreground">
       {title}
     </Text>
     {onAvatarPress ? (
-      <View
-        accessible
+      <Pressable
         accessibilityRole="button"
         accessibilityLabel="Minha conta"
         onPress={onAvatarPress}
         hitSlop={2}
-        w={40}
-        h={40}
-        rounded="full"
-        bg={"brandSoft"}
-        items="center"
-        justify="center"
+        className="size-10 items-center justify-center rounded-full bg-brand-soft"
       >
-        <UserRound size={22} color={getTokens().color.brand.val} />
-      </View>
+        <Icon as={UserRound} size={22} className="text-brand" />
+      </Pressable>
     ) : null}
-  </XStack>
+  </View>
 );

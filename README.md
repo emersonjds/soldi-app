@@ -4,7 +4,7 @@ Your month at a glance, on the phone: income, bills and day-to-day spending with
 
 Soldi App is the native companion to [Soldi](https://getsoldi.app) — it consumes the same axum/OpenAPI backend, so every rule (categories, recurring bills, tiers, projected balance) stays identical between phone and desktop.
 
-**Stack:** Expo (React Native, TypeScript strict, Expo Router, React Compiler), NativeWind for styling, TanStack Query + `openapi-fetch` for the API, `react-hook-form` + `zod` for forms, `expo-secure-store` for the session cookie, `expo-local-authentication` for the Face ID/Touch ID unlock gate.
+**Stack:** Expo (React Native, TypeScript strict, Expo Router, React Compiler), React Native Reusables components styled with Uniwind (Tailwind v4), TanStack Query + `openapi-fetch` for the API, `react-hook-form` + `zod` for forms, `expo-secure-store` for the session cookie, `expo-local-authentication` for the Face ID/Touch ID unlock gate.
 
 ## Run locally
 

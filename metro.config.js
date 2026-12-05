@@ -1,10 +1,6 @@
 const { getDefaultConfig } = require("expo/metro-config");
-const { withNativeWind } = require("nativewind/metro");
-const { withTamagui } = require("@tamagui/metro-plugin");
+const { withUniwindConfig } = require("uniwind/metro");
 
 const config = getDefaultConfig(__dirname);
 
-module.exports = withTamagui(withNativeWind(config, { input: "./src/global.css" }), {
-  components: ["tamagui"],
-  config: "./tamagui.config.ts",
-});
+module.exports = withUniwindConfig(config, { cssEntryFile: "./src/global.css", dtsFile: "./src/uniwind-types.d.ts" });

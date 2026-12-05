@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Receipt } from "lucide-react-native";
-import { Text, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { useMonth } from "@/entities/month/model";
 import { groupByDay, recentDays } from "@/entities/transaction/day-groups";
@@ -13,6 +13,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SectionHeader } from "@/shared/ui/section-header";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { TextLink } from "@/shared/ui/text-link";
 
 /** The month's last 3 days of lançamentos with each day's projected tier; a month error only drops the pills. */
 export const TransactionsCard = ({ month }: { month: string }) => {
@@ -30,7 +31,7 @@ export const TransactionsCard = ({ month }: { month: string }) => {
         />
       </Card>
     );
-  if (!transactionsQuery.data) return <Skeleton height={360} />;
+  if (!transactionsQuery.data) return <Skeleton className="h-90" />;
 
   if (transactionsQuery.data.length === 0)
     return (
@@ -53,24 +54,14 @@ export const TransactionsCard = ({ month }: { month: string }) => {
     <Card>
       <SectionHeader title="Lançamentos" />
       {recentDays(groupByDay(transactionsQuery.data), today).map((group) => (
-        <YStack key={group.date}>
-          <DayHeader label={dayLabel(group.date, today)} tier={tierOf(group.date)} bg="card" />
+        <View key={group.date}>
+          <DayHeader label={dayLabel(group.date, today)} tier={tierOf(group.date)} className="bg-card" />
           {group.transactions.map((transaction) => (
             <TransactionRow key={transaction.id} transaction={transaction} />
           ))}
-        </YStack>
+        </View>
       ))}
-      <Text
-        accessibilityRole="link"
-        hitSlop={12}
-        fontSize={14}
-        lineHeight="20px"
-        fontWeight="600"
-        color="brand"
-        onPress={() => router.push("/transactions")}
-      >
-        Ver o mês inteiro ›
-      </Text>
+      <TextLink onPress={() => router.push("/transactions")}>Ver o mês inteiro ›</TextLink>
     </Card>
   );
 };

@@ -1,7 +1,6 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Platform } from "react-native";
-import type { SheetProps } from "tamagui";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
@@ -34,18 +33,6 @@ jest.mock("@react-native-community/datetimepicker", () => {
       open: jest.fn(({ onChange }: PickerProps) => onChange({ type: "set" }, new Date(2020, 0, 15))),
     },
   };
-});
-
-const mockSheetProps: { current?: SheetProps } = {};
-
-jest.mock("tamagui", () => {
-  const tamagui = jest.requireActual<typeof import("tamagui")>("tamagui");
-  const SheetSpy = (props: SheetProps) => {
-    mockSheetProps.current = props;
-    return <tamagui.Sheet {...props} />;
-  };
-  const { Overlay, Handle, Container, ScrollView } = tamagui.Sheet;
-  return { ...tamagui, Sheet: Object.assign(SheetSpy, { Overlay, Handle, Container, ScrollView }) };
 });
 
 const TODAY = todayISO();
@@ -276,14 +263,13 @@ describe("AddTransactionSheet", () => {
     expect(api.POST).toHaveBeenCalledTimes(1);
   });
 
-  it("closes on Fechar and on the overlay", async () => {
+  it("closes on Fechar", async () => {
     mockGet();
     const { user, onClose } = await renderSheet();
 
     await user.press(screen.getByText("Fechar"));
-    await user.press(screen.getByTestId("sheet-overlay"));
 
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("opens the native Android date dialog instead of rendering a picker", async () => {
@@ -296,15 +282,6 @@ describe("AddTransactionSheet", () => {
     expect(DateTimePickerAndroid.open).toHaveBeenCalledWith(expect.objectContaining({ mode: "date" }));
     expect(await screen.findByText("15/01")).toBeOnTheScreen();
     expect(screen.queryByLabelText("Confirmar data")).not.toBeOnTheScreen();
-  });
-
-  it("stays open when the sheet reports it is open", async () => {
-    mockGet();
-    const { onClose } = await renderSheet();
-
-    await act(async () => mockSheetProps.current?.onOpenChange?.(true));
-
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("offers a retry when the categories fail to load", async () => {

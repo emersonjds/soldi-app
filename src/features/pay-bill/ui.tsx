@@ -1,19 +1,25 @@
+import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert } from "react-native";
-import { Button, Sheet, Spinner, Text, XStack, YStack } from "tamagui";
+import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 
 import { type BillOfMonth, usePayBill, useUnpayBill } from "@/entities/bill/model";
+import { BillLookup } from "@/entities/bill/ui";
+import { useMonth } from "@/entities/month/model";
 import { cents, fromCents } from "@/shared/lib/tier";
+import { cn } from "@/shared/lib/utils";
 import { AmountKeypad } from "@/shared/ui/amount-keypad";
+import { Button } from "@/shared/ui/button";
+import { SheetHeader } from "@/shared/ui/sheet-header";
+import { Text } from "@/shared/ui/text";
 
 const PAY_FAILED = "Não foi possível atualizar o pagamento. Tente de novo.";
 
 const alertFailure = () => Alert.alert(PAY_FAILED);
 
 const TONES = {
-  pay: { background: "muted", foreground: "primary" },
-  overdue: { background: "expenseSoft", foreground: "expenseText" },
-  paid: { background: "incomeSoft", foreground: "tierGreenForeground" },
+  pay: { pillClass: "bg-muted", textClass: "text-primary" },
+  overdue: { pillClass: "bg-expense-soft", textClass: "text-expense-text" },
+  paid: { pillClass: "bg-income-soft", textClass: "text-tier-green-foreground" },
 } as const;
 
 const paymentOf = (row: BillOfMonth) => ({ billId: row.bill_id, month: row.due_date.slice(0, 7) });
@@ -24,15 +30,8 @@ const pillOf = (row: BillOfMonth, name: string) => {
   return { label: `Pagar ${name}`, text: "Pagar", ...TONES.pay };
 };
 
-type BillPayPillProps = {
-  row: BillOfMonth;
-  name: string;
-  /** A variable bill asks for this month's amount before paying. */
-  onPayVariable: (row: BillOfMonth) => void;
-};
-
-/** Port of web `BillStatus` at phone width: `✓ Pago` undoes, `Vencido` and `Pagar` pay. */
-export const BillPayPill = ({ row, name, onPayVariable }: BillPayPillProps) => {
+/** Port of web `BillStatus` at phone width: `✓ Pago` undoes, `Vencido` and `Pagar` pay; a variable bill asks its amount first. */
+export const BillPayPill = ({ row, name }: { row: BillOfMonth; name: string }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
   if (row.skipped) return null;
@@ -41,23 +40,20 @@ export const BillPayPill = ({ row, name, onPayVariable }: BillPayPillProps) => {
   const pill = pillOf(row, name);
   const press = () => {
     if (row.paid) unpay.mutate(paymentOf(row), { onError: alertFailure });
-    else if (row.variable) onPayVariable(row);
+    else if (row.variable)
+      router.push({ pathname: "/bills/[id]/pay", params: { id: row.bill_id, month: paymentOf(row).month } });
     else pay.mutate(paymentOf(row), { onError: alertFailure });
   };
 
   return (
     <Button
-      minH={44}
-      rounded="full"
-      px="3"
-      bg={pill.background}
+      variant="ghost"
       accessibilityLabel={pill.label}
       disabled={busy}
       onPress={press}
+      className={cn("h-auto min-h-11 rounded-full px-3", pill.pillClass)}
     >
-      <Button.Text fontSize={12} fontWeight="600" color={pill.foreground}>
-        {pill.text}
-      </Button.Text>
+      <Text className={cn("text-xs leading-4 font-semibold", pill.textClass)}>{pill.text}</Text>
     </Button>
   );
 };
@@ -85,44 +81,37 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
   };
 
   return (
-    <Sheet
-      open
-      snapPoints={[80]}
-      dismissOnSnapToBottom
-      onOpenChange={(open: boolean) => {
-        if (!open) onClose();
-      }}
-    >
-      <Sheet.Overlay />
-      <Sheet.Handle />
-      <Sheet.Container>
-        <XStack justify="space-between" items="center" px="4" pt="4">
-          <Text fontSize={20} fontWeight="600" color="foreground" flex={1} numberOfLines={2}>
-            {`Pagar ${row.name}`}
-          </Text>
-          <Button variant="quiet" onPress={onClose}>
-            Fechar
-          </Button>
-        </XStack>
-
-        <YStack p="4">
-          <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
-        </YStack>
-
-        <YStack gap="2" p="4">
-          {submitted && amountCents <= 0 ? <Text color="destructive">Informe um valor</Text> : null}
-          {pay.error ? <Text color="destructive">{PAY_FAILED}</Text> : null}
-          <Button
-            theme="brand"
-            h={48}
-            disabled={pay.isPending}
-            icon={pay.isPending ? <Spinner color="brandForeground" /> : undefined}
-            onPress={submit}
-          >
-            Pagar
-          </Button>
-        </YStack>
-      </Sheet.Container>
-    </Sheet>
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-5 p-4 pb-8">
+      <SheetHeader title={`Pagar ${row.name}`} onClose={onClose} />
+      <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
+      <View className="gap-2">
+        {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
+        {pay.error ? <Text className="text-destructive">{PAY_FAILED}</Text> : null}
+        <Button
+          className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
+          disabled={pay.isPending}
+          onPress={submit}
+        >
+          {pay.isPending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
+          <Text className="text-base leading-6 font-semibold text-brand-foreground">Pagar</Text>
+        </Button>
+      </View>
+    </ScrollView>
   );
+};
+
+type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
+
+/** The form-sheet route's body: the bill's row of `month` from the month query, only while it asks an amount. */
+export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
+  const monthQuery = useMonth(month);
+  const row = monthQuery.data?.bills_of_month.find(
+    (candidate) =>
+      candidate.bill_id === billId &&
+      candidate.due_date.startsWith(month) &&
+      candidate.variable &&
+      !candidate.paid &&
+      !candidate.skipped,
+  );
+  return row ? <PayAmountSheet row={row} onClose={onClose} /> : <BillLookup query={monthQuery} onClose={onClose} />;
 };

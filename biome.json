@@ -31,6 +31,7 @@
       "!docs/design/stitch",
       "!openapi.json",
       "!src/shared/api/schema.d.ts",
+      "!src/uniwind-types.d.ts",
       "!**/*.md"
     ]
   },
@@ -58,7 +59,7 @@
         "noReactNativeRawText": {
           "level": "error",
           "options": {
-            "skip": ["Button", "SectionLabel"]
+            "skip": ["Button", "SectionLabel", "TextLink", "AlertDescription"]
           }
         }
       },
@@ -89,6 +90,11 @@
     },
     "domains": {
       "react": "recommended"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   },
   "javascript": {
