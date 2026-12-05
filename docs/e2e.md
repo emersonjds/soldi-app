@@ -28,15 +28,15 @@ The server listens on `http://localhost:8080`, the URL a debug build uses (`src/
 ## 2. Build the app once
 
 ```sh
-npx expo run:ios --device "iPhone 18 Pro"
+bunx expo run:ios --device "iPhone 18 Pro"
 ```
 
-This generates `ios/` (git-ignored, regenerated from `app.json`), installs the debug build on the simulator and starts Metro. Rebuild only after a native change (a new native module or an `app.json` change). Later sessions only need Metro: `npx expo start`.
+This generates `ios/` (git-ignored, regenerated from `app.json`), installs the debug build on the simulator and starts Metro. Rebuild only after a native change (a new native module or an `app.json` change). Later sessions only need Metro: `bunx expo start`.
 
 ## 3. Run the flows
 
 ```sh
-npm run e2e
+bun run e2e
 ```
 
 It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed.mjs`: sign-up, onboarding with R$ 1.500,00 on 2026-11-01, one Diário expense of R$ 42,50 on 2026-11-10), then runs every flow in `.maestro/` with `E2E_EMAIL` and `E2E_PASSWORD`. Each run creates a new user, so it can repeat.
