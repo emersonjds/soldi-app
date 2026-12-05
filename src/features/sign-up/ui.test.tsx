@@ -102,6 +102,68 @@ describe("SignUpForm", () => {
     expect(screen.queryByText("Server detail.")).not.toBeOnTheScreen();
   });
 
+  it("drops the 409 as soon as the e-mail changes", async () => {
+    answerWith(409, "urn:soldi:error:email-taken");
+    const { emailInput } = await fillValidForm();
+    await fireEvent.press(submitButton());
+    expect(await screen.findByText("Este e-mail já tem conta.")).toBeOnTheScreen();
+
+    await fireEvent.changeText(emailInput, "bia@example.com");
+
+    expect(screen.queryByText("Este e-mail já tem conta.")).not.toBeOnTheScreen();
+  });
+
+  it("shows the field errors instead of a stale server error on the next submit", async () => {
+    answerWith(429, "urn:soldi:error:rate-limited");
+    const { nameInput, passwordInput } = await fillValidForm();
+    await fireEvent.press(submitButton());
+    expect(await screen.findByText("Muitas tentativas. Espere um pouco e tente de novo.")).toBeOnTheScreen();
+
+    await fireEvent.changeText(nameInput, "");
+    await fireEvent.changeText(passwordInput, "short");
+    await fireEvent.press(submitButton());
+
+    expect(await screen.findByText("Informe seu nome")).toBeOnTheScreen();
+    expect(screen.getByText("A senha precisa de pelo menos 8 caracteres")).toBeOnTheScreen();
+    expect(screen.queryByText("Muitas tentativas. Espere um pouco e tente de novo.")).not.toBeOnTheScreen();
+  });
+
+  it("hides the e-mail-taken notice while the e-mail field has its own error", async () => {
+    answerWith(409, "urn:soldi:error:email-taken");
+    const { nameInput } = await fillValidForm();
+    await fireEvent.press(submitButton());
+    expect(await screen.findByText("Este e-mail já tem conta.")).toBeOnTheScreen();
+
+    await fireEvent.changeText(nameInput, "");
+
+    expect(await screen.findByText("Informe seu nome")).toBeOnTheScreen();
+    expect(screen.queryByText("Este e-mail já tem conta.")).not.toBeOnTheScreen();
+  });
+
+  it("caps the name at 100 and the password at 128 characters, counting an emoji as one", async () => {
+    const postSpy = jest.spyOn(api, "POST");
+    const { nameInput, emailInput, passwordInput } = await renderForm();
+    expect(passwordInput).not.toHaveProp("maxLength");
+
+    await fireEvent.changeText(nameInput, "a".repeat(101));
+    await fireEvent.changeText(emailInput, "ana@example.com");
+    await fireEvent.changeText(passwordInput, "a".repeat(129));
+    await fireEvent.press(submitButton());
+
+    expect(await screen.findByText("Use até 100 caracteres.")).toBeOnTheScreen();
+    expect(screen.getByText("Use até 128 caracteres.")).toBeOnTheScreen();
+    expect(postSpy).not.toHaveBeenCalled();
+
+    postSpy.mockReturnValue(new Promise(() => undefined));
+    await fireEvent.changeText(nameInput, "🙂".repeat(100));
+    await fireEvent.changeText(passwordInput, "🙂".repeat(128));
+    await fireEvent.press(submitButton());
+
+    expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", {
+      body: { name: "🙂".repeat(100), email: "ana@example.com", password: "🙂".repeat(128) },
+    });
+  });
+
   it("ignores a second tap while the account is being created", async () => {
     const postSpy = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
     await fillValidForm();
