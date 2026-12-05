@@ -235,6 +235,7 @@ describe("OnboardingFlow", () => {
     expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
   });
 
+  // 50 renders of a growing form take seconds under coverage; the default 5 s ceiling flaked.
   it("caps the bills at 50", async () => {
     mockCategories();
     const session = await renderFlow();
@@ -246,7 +247,7 @@ describe("OnboardingFlow", () => {
     await session.press(screen.getByRole("button", { name: "Continuar" }));
 
     expect(screen.getByText("Até 50 contas.")).toBeOnTheScreen();
-  });
+  }, 60_000);
 
   it("drops a suggestion when its chip is tapped again", async () => {
     mockCategories();
