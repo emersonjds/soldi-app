@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Soldi — Desbloquear</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2d3136",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#8fd4c4",
+            "error": "#ba1a1a",
+            "on-secondary-container": "#794b2b",
+            "surface-tint": "#21695d",
+            "on-tertiary-fixed-variant": "#584407",
+            "secondary-fixed-dim": "#f8b991",
+            "on-surface-variant": "#3f4946",
+            "surface-container-highest": "#e0e2e9",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7f9ff",
+            "tertiary": "#6a5418",
+            "inverse-on-surface": "#eef1f8",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d7dae1",
+            "outline-variant": "#bec9c5",
+            "surface-variant": "#e0e2e9",
+            "primary": "#166155",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#fff2da",
+            "surface-container-low": "#f1f4fa",
+            "secondary": "#835332",
+            "secondary-fixed": "#ffdcc7",
+            "on-tertiary-fixed": "#251a00",
+            "tertiary-fixed": "#ffdf95",
+            "on-primary-fixed": "#00201b",
+            "primary-container": "#357a6d",
+            "on-secondary-fixed": "#311300",
+            "secondary-container": "#febf96",
+            "on-secondary-fixed-variant": "#673c1d",
+            "primary-fixed": "#abf0e0",
+            "on-secondary": "#ffffff",
+            "outline": "#6f7976",
+            "background": "#f7f9ff",
+            "tertiary-container": "#846c2e",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e5e8ef",
+            "tertiary-fixed-dim": "#e1c37c",
+            "on-background": "#181c21",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-primary-fixed-variant": "#005045",
+            "on-surface": "#181c21",
+            "surface": "#f7f9ff",
+            "surface-container": "#ebeef5",
+            "on-primary-container": "#c3fff0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "1rem",
+            "margin-mobile": "1.25rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Inter"
+            ],
+            "display-cents": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "display-currency": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Inter"
+            ],
+            "caption": [
+              "Inter"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "display-currency-mobile": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "display-cents": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "display-currency": [
+              "38px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.03em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "caption": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "display-currency-mobile": [
+              "32px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.03em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes gentle-pulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.06);
+        opacity: 0.85;
+      }
+    }
+    .animate-gentle-pulse {
+      animation: gentle-pulse 1.6s ease-in-out infinite;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col justify-center items-center px-margin-mobile">
+<main class="w-full max-w-[350px] flex flex-col items-center text-center py-space-xl">
+<!-- Brand Mark: 5-Dot Sequence + Wordmark -->
+<div class="flex flex-col items-center gap-3 mb-12">
+<div aria-hidden="true" class="flex items-center gap-[6px]">
+<span class="w-2 h-2 rounded-full" style="background-color: #F2D38A;"></span>
+<span class="w-2 h-2 rounded-full" style="background-color: #F2B48C;"></span>
+<span class="w-2 h-2 rounded-full" style="background-color: #8CC5B0;"></span>
+<span class="w-2 h-2 rounded-full" style="background-color: #5FA894;"></span>
+<span class="w-2 h-2 rounded-full" style="background-color: #357A6D;"></span>
+</div>
+<span class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Soldi</span>
+</div>
+<!-- Biometric Face ID Icon -->
+<div class="w-20 h-20 rounded-full bg-primary-fixed flex items-center justify-center mb-6 transition-all duration-300" id="biometric-badge">
+<span class="material-symbols-outlined text-primary text-[36px] select-none" id="biometric-icon">face</span>
+</div>
+<!-- Lock Title -->
+<h1 class="font-headline-md text-headline-md text-on-surface mb-10" id="lock-title">
+      O Soldi está bloqueado
+    </h1>
+<!-- Action Buttons -->
+<div class="w-full flex flex-col gap-3">
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-primary active:scale-[0.98] transition-all duration-150 focus:outline-none" id="unlock-btn" type="button">
+<span id="unlock-btn-text">Desbloquear</span>
+</button>
+<button class="w-full h-12 rounded-xl bg-transparent border border-outline-variant text-primary font-label-md text-label-md flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150 focus:outline-none" id="password-btn" type="button">
+        Entrar com senha
+      </button>
+</div>
+</main>
+<script>
+    const unlockBtn = document.getElementById('unlock-btn');
+    const unlockBtnText = document.getElementById('unlock-btn-text');
+    const biometricBadge = document.getElementById('biometric-badge');
+    const biometricIcon = document.getElementById('biometric-icon');
+    const lockTitle = document.getElementById('lock-title');
+
+    unlockBtn.addEventListener('click', () => {
+      biometricBadge.classList.add('animate-gentle-pulse');
+      unlockBtnText.textContent = 'Verificando Face ID...';
+      unlockBtn.disabled = true;
+
+      setTimeout(() => {
+        biometricBadge.classList.remove('animate-gentle-pulse');
+        biometricIcon.textContent = 'check_circle';
+        lockTitle.textContent = 'Desbloqueado';
+        unlockBtnText.textContent = 'Entrando...';
+      }, 1100);
+    });
+  </script>
+</body></html>

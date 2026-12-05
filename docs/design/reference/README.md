@@ -19,5 +19,18 @@ These are the current Stitch frames from the "Soldi Fintech Mobile App" project.
 | `tour-projecao` | Tour, projection step | SOLM-39 |
 | `criar-conta` | Criar conta | SOLM-69 |
 | `nubank-inspiration` | Visual inspiration only, not a Soldi screen | — |
+| `entrar` | Entrar | SOLM-83 |
+| `redefinir-senha` | Redefinir senha | SOLM-69, SOLM-83 |
+| `onboarding-2` | Onboarding, step 2 | SOLM-39, SOLM-83 |
+| `onboarding-3` | Onboarding, step 3 | SOLM-39, SOLM-83 |
+| `tour-saidas` | Tour, "Saídas" card | SOLM-39, SOLM-83 |
+| `tour-projecao-2` | Tour, "Projeção" card (position 3 of 4) | SOLM-39, SOLM-83 |
+| `tour-economia` | Tour, "Economia" card | SOLM-39, SOLM-83 |
+| `contas-fixas` | Contas fixas | SOLM-37, SOLM-83 |
+| `pagar-conta` | Pagar conta (variable-amount bill sheet) | SOLM-64, SOLM-83 |
+| `nova-conta-fixa` | Nova/Editar conta fixa sheet | SOLM-61, SOLM-83 |
+| `bloqueio` | Lock screen (biometric unlock) | SOLM-83 |
 
 Fatura has no new frame, so it keeps `docs/design/stitch/fatura-mobile.png`.
+
+`economia-meu-ano` (Economia › Meu ano, SOLM-83) is still missing: its Stitch generation timed out with no recoverable screen id, a retry and a variant-based fallback were both blocked by the harness's own "don't retry a generation call" policy. Needs a fresh attempt in a follow-up session.
