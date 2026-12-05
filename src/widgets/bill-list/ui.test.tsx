@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import type { Bill, BillOfMonth } from "@/entities/bill/model";
 import { api, type Schemas } from "@/shared/api/client";
@@ -7,6 +8,7 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { BillList } from "./ui";
 
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -156,7 +158,7 @@ describe("BillList", () => {
     expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Nova conta fixa" }));
 
-    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
+    expect(router.push).toHaveBeenCalledWith("/bills/new");
   });
 
   it("keeps the rows without pills when the month fails, with a retry", async () => {
@@ -173,37 +175,35 @@ describe("BillList", () => {
     expect(await screen.findByRole("button", { name: "Pagar Aluguel" })).toBeOnTheScreen();
   });
 
-  it("opens the edit sheet prefilled on a row press, and closes it", async () => {
+  it("opens the edit sheet route of the pressed row", async () => {
     mockApi();
     const user = await renderList();
 
     await user.press(await screen.findByLabelText("Editar Aluguel"));
 
-    expect(await screen.findByText("Editar conta fixa")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Nome")).toHaveDisplayValue("Aluguel");
-    await user.press(screen.getByText("Fechar"));
-    expect(screen.queryByText("Editar conta fixa")).not.toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/[id]/edit", params: { id: "bill-Aluguel" } });
   });
 
-  it("opens an empty sheet from the header button", async () => {
+  it("opens the new bill sheet route from the header button", async () => {
     mockApi();
     const user = await renderList();
 
     await screen.findByText("Aluguel");
     await user.press(screen.getByRole("button", { name: "Nova conta fixa" }));
 
-    expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
+    expect(router.push).toHaveBeenCalledWith("/bills/new");
   });
 
-  it("asks a variable bill's amount in the pay sheet, and closes it", async () => {
+  it("asks a variable bill's amount on the pay sheet route", async () => {
     mockApi();
     const user = await renderList();
 
     await user.press(await screen.findByRole("button", { name: "Pagar Internet" }));
 
-    expect(await screen.findByText("Pagar Internet")).toBeOnTheScreen();
-    await user.press(screen.getByText("Fechar"));
-    expect(screen.queryByText("Pagar Internet")).not.toBeOnTheScreen();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: "bill-Internet", month: currentMonth },
+    });
   });
 
   it("refetches bills and month on pull to refresh", async () => {

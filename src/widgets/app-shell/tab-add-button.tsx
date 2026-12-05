@@ -1,26 +1,24 @@
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Plus } from "lucide-react-native";
-import { Button, View } from "tamagui";
+import { View } from "react-native";
+
+import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon";
 
 /** Center [+] of the tab bar: never a focused tab, it only opens the Lançar sheet. */
 export const TabAddButton = () => (
-  <View flex={1} items="center">
+  <View className="flex-1 items-center justify-center">
     <Button
-      circular
-      theme="brand"
-      w={48}
-      h={48}
-      maxW={48}
-      maxH={48}
-      icon={Plus}
-      scaleIcon={1.4}
-      accessibilityRole="button"
+      size="icon"
+      className="size-12 rounded-full bg-brand active:bg-brand-hover"
       accessibilityLabel="Lançar"
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
         router.push("/add-transaction");
       }}
-    />
+    >
+      <Icon as={Plus} size={24} className="text-brand-foreground" />
+    </Button>
   </View>
 );

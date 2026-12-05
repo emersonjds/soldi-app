@@ -1,28 +1,30 @@
 import { Tabs } from "expo-router";
 import { CalendarDays, ChartPie, type LucideIcon, PiggyBank, Settings } from "lucide-react-native";
+import { useCSSVariable } from "uniwind";
 
 import { useLockStore } from "@/entities/session/lock";
 import { useRelockOnResume } from "@/features/biometric-unlock/model";
 import { BiometricLockScreen } from "@/features/biometric-unlock/ui";
-import palette from "@/shared/config/palette.json";
+import { Icon } from "@/shared/ui/icon";
 import { TabAddButton } from "@/widgets/app-shell/tab-add-button";
 
 const tabIcon =
-  (Icon: LucideIcon) =>
+  (glyph: LucideIcon) =>
   ({ focused, size }: { focused: boolean; size: number }) => (
-    <Icon color={focused ? palette.brand : palette["muted-foreground"]} size={size} />
+    <Icon as={glyph} size={size} className={focused ? "text-brand" : "text-muted-foreground"} />
   );
 
 export default function TabsLayout() {
   const locked = useLockStore((state) => state.locked);
+  const [brand, mutedForeground] = useCSSVariable(["--color-brand", "--color-muted-foreground"]);
   useRelockOnResume();
   if (locked) return <BiometricLockScreen />;
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: palette.brand,
-        tabBarInactiveTintColor: palette["muted-foreground"],
+        tabBarActiveTintColor: String(brand),
+        tabBarInactiveTintColor: String(mutedForeground),
       }}
     >
       <Tabs.Screen name="month" options={{ title: "Mês", tabBarIcon: tabIcon(CalendarDays) }} />

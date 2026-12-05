@@ -2,5 +2,5 @@ language js
 
 JsStringLiteralExpression() as $literal where {
   $literal <: r"[\"']#[0-9a-fA-F]{3,8}[\"']",
-  register_diagnostic(span=$literal, message="Colors come from src/shared/config/palette.json (SOLM-45).")
+  register_diagnostic(span=$literal, message="Colors come from the tokens in src/global.css (SOLM-82).")
 }

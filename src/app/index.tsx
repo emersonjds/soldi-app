@@ -2,7 +2,6 @@ import { Redirect } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 
 import { useSession } from "@/entities/session/model";
-import palette from "@/shared/config/palette.json";
 
 export default function Index() {
   const { data: session, isLoading } = useSession();
@@ -10,7 +9,7 @@ export default function Index() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={palette.brand} />
+        <ActivityIndicator colorClassName="accent-brand" />
       </View>
     );
   }

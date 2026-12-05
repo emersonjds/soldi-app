@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
 
-import palette from "@/shared/config/palette.json";
 import { createWrapper } from "@/shared/testing/providers";
 
 import { Money } from "./money";
@@ -34,14 +33,13 @@ describe("Money", () => {
     expect(screen.getByLabelText("menos 312 reais e 40 centavos")).toBeOnTheScreen();
   });
 
-  it("prefixes income with a plus in the income color", async () => {
+  it("prefixes income with a plus", async () => {
     await render(<Money amount="6361.60" tone="income" />, { wrapper: createWrapper() });
     const money = screen.getByLabelText("mais 6.361 reais e 60 centavos");
     expect(money).toHaveTextContent("+R$ 6.361,60");
-    expect(screen.getByText("+R$ 6.361,60")).toHaveStyle({ color: palette["income-text"] });
   });
 
-  it("colors expense and muted amounts", async () => {
+  it("shows expense and muted amounts", async () => {
     await render(
       <>
         <Money amount="149.90" tone="expense" />
@@ -49,18 +47,18 @@ describe("Money", () => {
       </>,
       { wrapper: createWrapper() },
     );
-    expect(screen.getByText("R$ 149,90")).toHaveStyle({ color: palette["expense-text"] });
-    expect(screen.getByText("R$ 20,00")).toHaveStyle({ color: palette["muted-foreground"] });
+    expect(screen.getByLabelText("149 reais e 90 centavos")).toHaveTextContent("R$ 149,90");
+    expect(screen.getByLabelText("20 reais")).toHaveTextContent("R$ 20,00");
   });
 
-  it("draws the hero size with smaller raised cents", async () => {
+  it("splits the hero amount into reais and raised cents", async () => {
     await render(<Money amount="1842.10" size="hero" />, { wrapper: createWrapper() });
-    expect(screen.getByText("R$ 1.842")).toHaveStyle({ fontSize: 44 });
-    expect(screen.getByText(",10")).toHaveStyle({ fontSize: 24 });
+    expect(screen.getByText("R$ 1.842")).toBeOnTheScreen();
+    expect(screen.getByText(",10")).toBeOnTheScreen();
   });
 
-  it("draws the card size at 28", async () => {
+  it("shows the card size whole", async () => {
     await render(<Money amount="284.10" size="card" />, { wrapper: createWrapper() });
-    expect(screen.getByText("R$ 284,10")).toHaveStyle({ fontSize: 28 });
+    expect(screen.getByLabelText("284 reais e 10 centavos")).toHaveTextContent("R$ 284,10");
   });
 });

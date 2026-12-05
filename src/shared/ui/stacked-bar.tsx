@@ -1,61 +1,55 @@
-import { Text, View, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { wholeShare } from "@/shared/lib/percent";
 import { cents } from "@/shared/lib/tier";
+import { cn } from "@/shared/lib/utils";
 
 import { Money } from "./money";
+import { Text } from "./text";
 
-const TONE = { bills: "primary", saved: "cat11", free: "muted" } as const;
+const TONE = { bills: "bg-primary", saved: "bg-cat-11", free: "bg-muted" } as const;
 
 export type StackedSegment = { label: string; amount: string; tone: keyof typeof TONE };
 
 /** A 12 pt bar of the segments above zero, sized by their cents, with a legend of amount and whole share. */
 export const StackedBar = ({ segments }: { segments: StackedSegment[] }) => {
   const shown = segments
-    .map((segment) => ({ ...segment, value: cents(segment.amount) }))
-    .filter(({ value }) => value > 0);
-  const base = shown.reduce((sum, { value }) => sum + value, 0);
+    .map((segment) => ({ ...segment, amountCents: cents(segment.amount) }))
+    .filter(({ amountCents }) => amountCents > 0);
+  const base = shown.reduce((sum, { amountCents }) => sum + amountCents, 0);
 
   return (
-    <YStack gap={12}>
-      <XStack
+    <View className="gap-3">
+      <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        h={12}
-        rounded="full"
-        overflow="hidden"
-        bg="muted"
+        className="h-3 flex-row overflow-hidden rounded-full bg-muted"
       >
         {shown.map((segment) => (
           <View
             key={segment.label}
             testID={`segment-${segment.label}`}
-            flexBasis={0}
-            grow={segment.value}
-            bg={TONE[segment.tone]}
-            borderWidth={segment.tone === "free" ? 1 : 0}
-            borderColor="border"
+            style={{ flexGrow: segment.amountCents }}
+            className={cn("basis-0", TONE[segment.tone], segment.tone === "free" && "border border-border")}
           />
         ))}
-      </XStack>
-      <XStack flexWrap="wrap" gap={12}>
+      </View>
+      <View className="flex-row flex-wrap gap-3">
         {shown.map((segment) => (
-          <YStack key={segment.label} testID={`legend-${segment.label}`} flex={1} minW={96} gap={2}>
-            <XStack items="center" gap={6}>
-              <View w={10} h={10} rounded="full" bg={TONE[segment.tone]} borderWidth={1} borderColor="border" />
-              <Text fontSize={12} lineHeight="16px" color="mutedForeground">
-                {segment.label}
-              </Text>
-            </XStack>
-            <XStack items="baseline" gap={4} flexWrap="wrap">
+          <View key={segment.label} testID={`legend-${segment.label}`} className="min-w-24 flex-1 gap-0.5">
+            <View className="flex-row items-center gap-1.5">
+              <View className={cn("size-2.5 rounded-full border border-border", TONE[segment.tone])} />
+              <Text className="text-xs leading-4 text-muted-foreground">{segment.label}</Text>
+            </View>
+            <View className="flex-row flex-wrap items-baseline gap-1">
               <Money amount={segment.amount} />
-              <Text fontSize={12} lineHeight="16px" color="mutedForeground" fontVariant={["tabular-nums"]}>
-                {`· ${wholeShare(segment.value, base)}%`}
+              <Text className="text-xs leading-4 tabular-nums text-muted-foreground">
+                {`· ${wholeShare(segment.amountCents, base)}%`}
               </Text>
-            </XStack>
-          </YStack>
+            </View>
+          </View>
         ))}
-      </XStack>
-    </YStack>
+      </View>
+    </View>
   );
 };
