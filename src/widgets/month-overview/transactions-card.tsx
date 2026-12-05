@@ -55,7 +55,11 @@ export const TransactionsCard = ({ month }: { month: string }) => {
       <SectionHeader title="Lançamentos" />
       {recentDays(groupByDay(transactionsQuery.data), today).map((group) => (
         <View key={group.date}>
-          <DayHeader label={dayLabel(group.date, today)} tier={tierOf(group.date)} className="bg-card" />
+          <DayHeader
+            label={dayLabel(group.date, today)}
+            tier={tierOf(group.date)}
+            className="rounded-md bg-muted px-2"
+          />
           {group.transactions.map((transaction) => (
             <TransactionRow key={transaction.id} transaction={transaction} />
           ))}

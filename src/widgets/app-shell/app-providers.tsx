@@ -1,3 +1,10 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from "@expo-google-fonts/inter";
 import { PortalHost } from "@rn-primitives/portal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type PropsWithChildren, useState } from "react";
@@ -15,6 +22,8 @@ const createQueryClient = () =>
 
 export const AppProviders = ({ children }: PropsWithChildren) => {
   const [queryClient] = useState(createQueryClient);
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  if (!fontsLoaded && !fontError) return null;
   return (
     <QueryClientProvider client={queryClient}>
       {children}

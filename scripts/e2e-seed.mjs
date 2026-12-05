@@ -50,15 +50,31 @@ await call("POST", "/api/transactions", {
   category_id: daily.id,
 });
 
+// One fixed and one variable bill (SOLM-65): they recur, so Mês shows "Contas do mês" in the device's month too.
+const topLevelOneWord = (kind) =>
+  categories.find(
+    (category) =>
+      category.kind === kind &&
+      category.parent_id == null &&
+      !category.is_card_group &&
+      !category.is_savings &&
+      !/\s/.test(category.name),
+  );
+const billCategory = topLevelOneWord("bill");
+if (!billCategory) fail("the new user has no one-word top-level bill category");
+await call("POST", "/api/bills", { name: "Aluguel", amount: "1200.00", due_day: 5, category_id: billCategory.id });
+await call("POST", "/api/bills", {
+  name: "Luz",
+  amount: "180.00",
+  due_day: 20,
+  category_id: billCategory.id,
+  variable: true,
+});
+
 // One word, so the unquoted `$(bun scripts/e2e-seed.mjs)` keeps it one argument; Lançar lists top-level ones only.
-const chip = categories.find(
-  (category) =>
-    category.kind === "daily" &&
-    category.parent_id == null &&
-    !category.is_card_group &&
-    !category.is_savings &&
-    !/\s/.test(category.name),
-);
+const chip = topLevelOneWord("daily");
 if (!chip) fail("the new user has no one-word top-level daily category");
 
-console.log(`-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD} -e E2E_CATEGORY=${chip.name}`);
+console.log(
+  `-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD} -e E2E_CATEGORY=${chip.name} -e E2E_BILL_CATEGORY=${billCategory.name}`,
+);

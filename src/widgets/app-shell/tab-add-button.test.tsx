@@ -22,9 +22,11 @@ describe("TabAddButton", () => {
     expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
   });
 
-  it("keeps a 48 px touch target", async () => {
+  it("keeps a 48 px touch target raised 12 px above the bar", async () => {
     await render(<TabAddButton />, { wrapper: createWrapper() });
 
-    expect(screen.getByRole("button", { name: "Lançar" })).toHaveProp("className", expect.stringContaining("size-12"));
+    const button = screen.getByRole("button", { name: "Lançar" });
+    expect(button).toHaveProp("className", expect.stringContaining("size-12"));
+    expect(button).toHaveProp("className", expect.stringContaining("-mt-3"));
   });
 });

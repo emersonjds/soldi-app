@@ -41,7 +41,7 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false, acc
       hitSlop={6}
       className={cn("h-auto min-h-8 gap-1 self-start rounded-full px-3 py-0", tone.pill)}
     >
-      <Text className={cn("text-xs leading-4 font-semibold", tone.text)}>{link ? `${label} ›` : label}</Text>
+      <Text className={cn("text-label-md font-semibold", tone.text)}>{link ? `${label} ›` : label}</Text>
       {variant === "removable" ? <Icon as={X} size={14} className="text-muted-foreground" /> : null}
     </Button>
   );

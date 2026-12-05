@@ -1,6 +1,13 @@
 import * as SecureStore from "expo-secure-store";
 
 const SESSION_COOKIE_KEY = "soldi-session-cookie";
+// The trusted-device marker (__Host-soldi_device): a sign-in from a known device skips the per-email throttle.
+// It outlives the session, so neither a 401 nor sign-out deletes it.
+const DEVICE_COOKIE_KEY = "soldi-device-cookie";
+
+// React Native joins several Set-Cookie headers with ", "; the API's cookies carry no Expires date to split on.
+const pairsOf = (setCookieHeader: string) =>
+  setCookieHeader.split(",").map((cookieLine) => cookieLine.split(";")[0].trim());
 
 /**
  * React Native's fetch does not manage cookies like a browser: no automatic
@@ -15,8 +22,13 @@ export const sessionCookieStore = {
   },
 
   async save(setCookieHeader: string): Promise<void> {
-    const [cookiePair] = setCookieHeader.split(";");
-    await SecureStore.setItemAsync(SESSION_COOKIE_KEY, cookiePair);
+    for (const cookiePair of pairsOf(setCookieHeader)) {
+      const [name, value] = cookiePair.split("=");
+      const key = name.endsWith("soldi_device") ? DEVICE_COOKIE_KEY : SESSION_COOKIE_KEY;
+      // Sign-out, password change and account deletion expire the session with an empty value.
+      if (value) await SecureStore.setItemAsync(key, cookiePair);
+      else await SecureStore.deleteItemAsync(key);
+    }
   },
 
   async clear(): Promise<void> {
@@ -26,16 +38,21 @@ export const sessionCookieStore = {
 
 export const cookieMiddleware = {
   async onRequest({ request }: { request: Request }) {
-    const cookie = await sessionCookieStore.read();
+    const storedPairs = [await sessionCookieStore.read(), await SecureStore.getItemAsync(DEVICE_COOKIE_KEY)];
+    const cookie = storedPairs.filter(Boolean).join("; ");
     if (cookie) request.headers.set("Cookie", cookie);
     return request;
   },
 
   // Returns nothing: openapi-fetch rejects a returned response that fails `instanceof Response`, and React
   // Native's fetch Response is not the global class (SOLM-54).
-  async onResponse({ response }: { response: Response }): Promise<void> {
+  async onResponse({ request, response }: { request: Request; response: Response }): Promise<void> {
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) await sessionCookieStore.save(setCookie);
-    if (response.status === 401) await sessionCookieStore.clear();
+    if (response.status !== 401) return;
+    // A late 401 to a request sent before a re-sign-in must not drop the fresh session.
+    const storedSession = await sessionCookieStore.read();
+    const sentPairs = request.headers.get("Cookie")?.split("; ") ?? [];
+    if (storedSession && sentPairs.includes(storedSession)) await sessionCookieStore.clear();
   },
 };

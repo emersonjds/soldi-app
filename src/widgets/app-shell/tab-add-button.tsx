@@ -11,7 +11,7 @@ export const TabAddButton = () => (
   <View className="flex-1 items-center justify-center">
     <Button
       size="icon"
-      className="size-12 rounded-full bg-brand active:bg-brand-hover"
+      className="-mt-3 size-12 rounded-full bg-brand shadow-md shadow-black/20 active:bg-brand-hover"
       accessibilityLabel="Lançar"
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);

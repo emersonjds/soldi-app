@@ -214,7 +214,7 @@ describe("PayAmountSheet", () => {
     const { user, onClose } = await renderSheet();
 
     expect(screen.getByText("Pagar Luz")).toBeOnTheScreen();
-    expect(screen.getByText("R$ 85,40")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 85,40")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Apagar" }));
     await user.press(screen.getByRole("button", { name: "Apagar" }));
     await user.press(screen.getByText("9"));

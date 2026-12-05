@@ -135,7 +135,7 @@ describe("EditBillSheet", () => {
     const { user, onClose } = await renderSheet(rent);
 
     expect(screen.getByText("Editar conta fixa")).toBeOnTheScreen();
-    expect(screen.getByText(/1\.234,56/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/1\.234,56/)).toBeOnTheScreen();
     expect(screen.getByLabelText("Dia do vencimento")).toHaveDisplayValue("5");
     await user.clear(screen.getByLabelText("Nome"));
     await user.type(screen.getByLabelText("Nome"), "Aluguel novo");
@@ -234,15 +234,15 @@ describe("EditBillSheet", () => {
     mockCategories();
     await renderSheet();
 
-    expect(screen.getByLabelText("Nome")).toHaveProp("className", expect.stringContaining("text-base"));
-    expect(screen.getByLabelText("Dia do vencimento")).toHaveProp("className", expect.stringContaining("text-base"));
+    expect(screen.getByLabelText("Nome")).toHaveProp("className", expect.stringContaining("text-body-lg"));
+    expect(screen.getByLabelText("Dia do vencimento")).toHaveProp("className", expect.stringContaining("text-body-lg"));
   });
 
   it("closes on Fechar", async () => {
     mockCategories();
     const { user, onClose } = await renderSheet();
 
-    await user.press(screen.getByText("Fechar"));
+    await user.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

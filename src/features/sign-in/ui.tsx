@@ -1,7 +1,10 @@
 import { Controller } from "react-hook-form";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 
 import { ApiError } from "@/shared/api/client";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Text } from "@/shared/ui/text";
 
 import { useSignInForm } from "./model";
 
@@ -13,6 +16,7 @@ const failureMessage = (error: Error) => {
 
 export const SignInForm = () => {
   const { form, onSubmit, signIn } = useSignInForm();
+  const submitLabel = signIn.isPending ? "Entrando…" : "Entrar";
 
   return (
     <View className="gap-4">
@@ -20,11 +24,10 @@ export const SignInForm = () => {
         control={form.control}
         name="email"
         render={({ field, fieldState }) => (
-          <View className="gap-1">
-            <Text className="text-sm text-foreground">E-mail</Text>
-            <TextInput
+          <View className="gap-2">
+            <Text className="text-label-md font-semibold">E-mail</Text>
+            <Input
               testID="sign-in-email"
-              className="h-12 rounded-xl border border-border px-4 text-base text-foreground"
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
@@ -32,7 +35,9 @@ export const SignInForm = () => {
               onChangeText={field.onChange}
               onBlur={field.onBlur}
             />
-            {fieldState.error ? <Text className="text-sm text-expense">{fieldState.error.message}</Text> : null}
+            {fieldState.error ? (
+              <Text className="text-body-md text-expense-text">{fieldState.error.message}</Text>
+            ) : null}
           </View>
         )}
       />
@@ -41,31 +46,35 @@ export const SignInForm = () => {
         control={form.control}
         name="password"
         render={({ field, fieldState }) => (
-          <View className="gap-1">
-            <Text className="text-sm text-foreground">Senha</Text>
-            <TextInput
+          <View className="gap-2">
+            <Text className="text-label-md font-semibold">Senha</Text>
+            <Input
               testID="sign-in-password"
-              className="h-12 rounded-xl border border-border px-4 text-base text-foreground"
               secureTextEntry
               autoComplete="password"
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
             />
-            {fieldState.error ? <Text className="text-sm text-expense">{fieldState.error.message}</Text> : null}
+            {fieldState.error ? (
+              <Text className="text-body-md text-expense-text">{fieldState.error.message}</Text>
+            ) : null}
           </View>
         )}
       />
 
-      {signIn.error ? <Text className="text-sm text-expense">{failureMessage(signIn.error)}</Text> : null}
+      {signIn.error ? <Text className="text-body-md text-expense-text">{failureMessage(signIn.error)}</Text> : null}
 
-      <Pressable
-        onPress={() => onSubmit()}
+      <Button
+        size="lg"
+        className="mt-2"
+        accessibilityLabel={submitLabel}
+        accessibilityState={{ disabled: signIn.isPending }}
         disabled={signIn.isPending}
-        className="h-12 items-center justify-center rounded-xl bg-brand active:bg-brand-hover"
+        onPress={() => onSubmit()}
       >
-        <Text className="text-base font-semibold text-white">{signIn.isPending ? "Entrando…" : "Entrar"}</Text>
-      </Pressable>
+        <Text>{submitLabel}</Text>
+      </Button>
     </View>
   );
 };

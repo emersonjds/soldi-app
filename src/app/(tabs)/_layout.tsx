@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { CalendarDays, ChartPie, type LucideIcon, PiggyBank, Settings } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 
 import { useLockStore } from "@/entities/session/lock";
@@ -10,13 +11,19 @@ import { TabAddButton } from "@/widgets/app-shell/tab-add-button";
 
 const tabIcon =
   (glyph: LucideIcon) =>
-  ({ focused, size }: { focused: boolean; size: number }) => (
-    <Icon as={glyph} size={size} className={focused ? "text-brand" : "text-muted-foreground"} />
+  ({ focused }: { focused: boolean }) => (
+    <Icon as={glyph} size={22} className={focused ? "text-brand" : "text-muted-foreground"} />
   );
 
 export default function TabsLayout() {
   const locked = useLockStore((state) => state.locked);
-  const [brand, mutedForeground] = useCSSVariable(["--color-brand", "--color-muted-foreground"]);
+  const [brand, mutedForeground, border, card] = useCSSVariable([
+    "--color-brand",
+    "--color-muted-foreground",
+    "--color-border",
+    "--color-card",
+  ]);
+  const insets = useSafeAreaInsets();
   useRelockOnResume();
   if (locked) return <BiometricLockScreen />;
   return (
@@ -25,6 +32,15 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: String(brand),
         tabBarInactiveTintColor: String(mutedForeground),
+        tabBarStyle: {
+          height: 64 + insets.bottom,
+          paddingTop: 6,
+          backgroundColor: String(card),
+          borderTopColor: String(border),
+          borderTopWidth: 1,
+        },
+        tabBarLabelStyle: { fontFamily: "Inter_600SemiBold", fontSize: 10, lineHeight: 14 },
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       <Tabs.Screen name="month" options={{ title: "Mês", tabBarIcon: tabIcon(CalendarDays) }} />

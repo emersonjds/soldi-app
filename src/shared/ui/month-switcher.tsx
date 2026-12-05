@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
 import { addMonths, monthLong, todayISO } from "@/shared/lib/date";
@@ -14,7 +14,7 @@ const Arrow = ({ label, onPress, glyph }: { label: string; onPress: () => void; 
     onPress={onPress}
     className="size-11 items-center justify-center rounded-full"
   >
-    <Icon as={glyph} size={18} className="text-brand" />
+    <Icon as={glyph} size={18} className="text-muted-foreground" />
   </Pressable>
 );
 
@@ -26,7 +26,7 @@ export const MonthSwitcher = ({ month, onChange }: { month: string; onChange: (m
     onChange(next);
   };
   return (
-    <View className="flex-row items-center justify-between">
+    <View className="flex-row items-center self-start rounded-full bg-muted">
       <Arrow label="Mês anterior" glyph={ChevronLeft} onPress={() => change(addMonths(month, -1))} />
       <Pressable
         accessibilityRole="button"
@@ -35,7 +35,10 @@ export const MonthSwitcher = ({ month, onChange }: { month: string; onChange: (m
         onPress={() => change(todayISO().slice(0, 7))}
         className="min-h-11 flex-row items-center"
       >
-        <Text className="text-xl leading-7 font-semibold text-foreground">{monthLong(month)}</Text>
+        <View className="flex-row items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-sm shadow-black/5">
+          <Icon as={CalendarDays} size={16} className="text-brand-strong" />
+          <Text className="text-label-md font-semibold text-foreground">{monthLong(month)}</Text>
+        </View>
       </Pressable>
       <Arrow label="Próximo mês" glyph={ChevronRight} onPress={() => change(addMonths(month, 1))} />
     </View>

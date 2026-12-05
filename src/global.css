@@ -17,12 +17,15 @@
   --color-accent-foreground: #1f2328;
   --color-destructive: #ba1a1a;
   --color-border: #e6e7ea;
-  --color-input: #e6e7ea;
+  --color-input: #bec9c5;
   --color-ring: #357a6d;
   --color-brand: #357a6d;
   --color-brand-hover: #2c6a5e;
   --color-brand-foreground: #ffffff;
   --color-brand-soft: #e6f1ee;
+  --color-brand-strong: #166155;
+  --color-brand-highlight: #abf0e0;
+  --color-brand-highlight-foreground: #005045;
   --color-wordmark: #555f6e;
   --color-logo-1: #f2d38a;
   --color-logo-2: #f2b48c;
@@ -78,4 +81,43 @@
   --color-popover: #ffffff;
   --color-popover-foreground: #1f2328;
   --radius-card: 16px;
+
+  /* Inter, one family per weight (React Native has no weight lookup on a loaded face); weight classes swap the face. */
+  --font-sans: "Inter_400Regular";
+  --font-normal: "Inter_400Regular";
+  --font-medium: "Inter_500Medium";
+  --font-semibold: "Inter_600SemiBold";
+  --font-bold: "Inter_700Bold";
+  --font-extrabold: "Inter_700Bold";
+
+  /* Type scale, 1:1 from docs/design/reference/DESIGN.md (interface v2 §3). */
+  --text-display-currency: 38px;
+  --text-display-currency--line-height: 44px;
+  --text-display-currency--letter-spacing: -1.14px;
+  --text-display-currency-mobile: 32px;
+  --text-display-currency-mobile--line-height: 38px;
+  --text-display-currency-mobile--letter-spacing: -0.96px;
+  --text-display-cents: 20px;
+  --text-display-cents--line-height: 26px;
+  --text-display-cents--letter-spacing: -0.4px;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 34px;
+  --text-headline-lg--letter-spacing: -0.56px;
+  --text-headline-md: 22px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.22px;
+  --text-headline-sm: 18px;
+  --text-headline-sm--line-height: 24px;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-md--letter-spacing: 0.13px;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.22px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
 }
