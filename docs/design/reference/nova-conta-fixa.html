@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Nova conta fixa — Soldi</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#6f7976",
+            "tertiary-fixed": "#ffdf95",
+            "on-tertiary-fixed": "#251a00",
+            "primary": "#166155",
+            "surface-tint": "#21695d",
+            "secondary-fixed": "#ffdcc7",
+            "on-surface-variant": "#3f4946",
+            "inverse-on-surface": "#eef1f8",
+            "on-secondary-fixed-variant": "#673c1d",
+            "surface": "#f7f9ff",
+            "primary-fixed": "#abf0e0",
+            "on-surface": "#181c21",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#f8b991",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#005045",
+            "on-primary-fixed": "#00201b",
+            "on-secondary-fixed": "#311300",
+            "on-error": "#ffffff",
+            "on-primary-container": "#c3fff0",
+            "secondary-container": "#febf96",
+            "inverse-surface": "#2d3136",
+            "inverse-primary": "#8fd4c4",
+            "surface-dim": "#d7dae1",
+            "outline-variant": "#bec9c5",
+            "surface-variant": "#e0e2e9",
+            "error-container": "#ffdad6",
+            "secondary": "#835332",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "background": "#f7f9ff",
+            "tertiary-fixed-dim": "#e1c37c",
+            "tertiary-container": "#846c2e",
+            "surface-container-lowest": "#ffffff",
+            "on-background": "#181c21",
+            "surface-container": "#ebeef5",
+            "primary-container": "#357a6d",
+            "surface-container-low": "#f1f4fa",
+            "surface-container-high": "#e5e8ef",
+            "on-secondary-container": "#794b2b",
+            "tertiary": "#6a5418",
+            "surface-container-highest": "#e0e2e9",
+            "on-tertiary-container": "#fff2da",
+            "surface-bright": "#f7f9ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "space-md": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "display-currency-mobile": ["Inter"],
+            "display-cents": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "caption": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "display-currency": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .sheet-shadow {
+      box-shadow: 0 -8px 24px rgba(31, 35, 40, 0.10);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface min-h-screen flex justify-center items-end sm:items-center">
+<!-- Mobile Viewport Container (390px) -->
+<div class="relative w-full max-w-[390px] min-h-[844px] bg-on-surface/40 flex flex-col justify-end overflow-hidden shadow-xl">
+<!-- Dimmed Backdrop Top Area -->
+<div aria-hidden="true" class="flex-1 w-full"></div>
+<!-- Bottom Sheet -->
+<div class="w-full bg-surface-container-lowest rounded-t-3xl sheet-shadow flex flex-col pt-2.5 pb-6 px-margin-mobile">
+<!-- Drag Handle (36x4px) -->
+<div class="w-9 h-1 rounded-full bg-surface-variant mx-auto mb-3"></div>
+<!-- Sheet Header -->
+<header class="flex items-center justify-between mb-5">
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Nova conta fixa</h1>
+<button aria-label="Fechar" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center bg-surface-container-low text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</header>
+<!-- Form Content -->
+<form class="flex flex-col gap-5" id="recurring-bill-form" onsubmit="event.preventDefault();">
+<!-- 1. Nome Input -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface-variant" for="bill-name">Nome</label>
+<input class="w-full h-12 px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" id="bill-name" placeholder="Ex: Aluguel" type="text"/>
+</div>
+<!-- 2. Hero Currency Input -->
+<div class="flex flex-col items-center justify-center py-2 border-b border-outline-variant/60">
+<div class="flex items-baseline justify-center gap-1.5 tabular-nums cursor-text" onclick="document.getElementById('currency-raw').focus()">
+<span class="font-headline-md text-headline-md text-on-surface-variant">R$</span>
+<span class="font-display-currency-mobile text-display-currency-mobile text-on-surface" id="currency-reais">0</span>
+<span class="font-display-cents text-display-cents text-on-surface -translate-y-2" id="currency-cents">,00</span>
+</div>
+<input aria-label="Valor da conta fixa" class="sr-only" id="currency-raw" inputmode="numeric" type="tel" value=""/>
+</div>
+<!-- 3. Category Icon Picker Row -->
+<div class="flex flex-col gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Categoria</span>
+<div class="grid grid-cols-4 gap-2" id="category-picker">
+<button class="category-chip group flex flex-col items-center gap-1.5 py-1.5 rounded-xl transition-all active:scale-95" data-category="Moradia" type="button">
+<div class="chip-circle w-10 h-10 rounded-full bg-primary-fixed text-primary flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[20px]">home</span>
+</div>
+<span class="chip-label font-label-sm text-label-sm text-primary">Moradia</span>
+</button>
+<button class="category-chip group flex flex-col items-center gap-1.5 py-1.5 rounded-xl transition-all active:scale-95" data-category="Utilidades" type="button">
+<div class="chip-circle w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[20px]">bolt</span>
+</div>
+<span class="chip-label font-label-sm text-label-sm text-on-surface-variant">Utilidades</span>
+</button>
+<button class="category-chip group flex flex-col items-center gap-1.5 py-1.5 rounded-xl transition-all active:scale-95" data-category="Assinatura" type="button">
+<div class="chip-circle w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[20px]">subscriptions</span>
+</div>
+<span class="chip-label font-label-sm text-label-sm text-on-surface-variant">Assinatura</span>
+</button>
+<button class="category-chip group flex flex-col items-center gap-1.5 py-1.5 rounded-xl transition-all active:scale-95" data-category="Outro" type="button">
+<div class="chip-circle w-10 h-10 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center transition-colors">
+<span class="material-symbols-outlined text-[20px]">category</span>
+</div>
+<span class="chip-label font-label-sm text-label-sm text-on-surface-variant">Outro</span>
+</button>
+</div>
+</div>
+<!-- 4. Dia do vencimento Stepper Row -->
+<div class="flex items-center justify-between py-2 px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest min-h-[56px]">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">calendar_today</span>
+<span class="font-body-md text-body-md text-on-surface">Dia do vencimento</span>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Diminuir dia" class="w-9 h-9 rounded-lg bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container active:scale-95 transition-all" id="due-day-minus" type="button">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface w-12 text-center tabular-nums" id="due-day-value">Dia 5</span>
+<button aria-label="Aumentar dia" class="w-9 h-9 rounded-lg bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container active:scale-95 transition-all" id="due-day-plus" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+</div>
+<!-- 5. Toggle Row: É parcelada (OFF by default) -->
+<div class="flex items-center justify-between pt-1">
+<span class="font-body-md text-body-md text-on-surface font-medium">É parcelada</span>
+<button aria-checked="false" class="relative inline-flex h-[31px] w-[51px] shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-variant transition-colors duration-200 ease-in-out focus:outline-none" id="installment-toggle" role="switch" type="button">
+<span class="pointer-events-none inline-block h-[27px] w-[27px] translate-x-0 rounded-full bg-surface-container-lowest shadow-sm ring-0 transition duration-200 ease-in-out" id="installment-thumb"></span>
+</button>
+</div>
+<!-- 6. Disabled/Muted Installment Steppers -->
+<div class="grid grid-cols-2 gap-3 opacity-45 pointer-events-none transition-opacity duration-200" id="installment-fields">
+<!-- Total de parcelas -->
+<div class="flex flex-col gap-1.5">
+<span class="font-caption text-caption text-on-surface-variant">Total de parcelas</span>
+<div class="flex items-center justify-between h-11 px-2 rounded-xl border border-outline-variant bg-surface-container-low">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant" id="total-minus" type="button">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface tabular-nums" id="total-value">12</span>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant" id="total-plus" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+</div>
+<!-- Parcela atual -->
+<div class="flex flex-col gap-1.5">
+<span class="font-caption text-caption text-on-surface-variant">Parcela atual</span>
+<div class="flex items-center justify-between h-11 px-2 rounded-xl border border-outline-variant bg-surface-container-low">
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant" id="current-minus" type="button">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<span class="font-label-md text-label-md text-on-surface tabular-nums" id="current-value">1</span>
+<button class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant" id="current-plus" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+</div>
+</div>
+<!-- 7. Footer Helper Text -->
+<p class="font-caption text-caption text-on-surface-variant text-center pt-1">
+          Vamos lembrar você todo mês neste dia.
+        </p>
+<!-- 8. Pinned Bottom Primary Button -->
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center hover:bg-primary active:scale-[0.98] transition-all duration-150" type="submit">
+          Salvar conta fixa
+        </button>
+</form>
+</div>
+</div>
+<script>
+    // Currency input formatting
+    const currencyRaw = document.getElementById('currency-raw');
+    const currencyReais = document.getElementById('currency-reais');
+    const currencyCents = document.getElementById('currency-cents');
+
+    currencyRaw.addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/\D/g, '');
+      const numeric = parseInt(digits || '0', 10);
+      const reais = Math.floor(numeric / 100);
+      const cents = String(numeric % 100).padStart(2, '0');
+      currencyReais.textContent = reais.toLocaleString('pt-BR');
+      currencyCents.textContent = `,${cents}`;
+    });
+
+    // Category picker
+    const chips = document.querySelectorAll('.category-chip');
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        chips.forEach((c) => {
+          const circle = c.querySelector('.chip-circle');
+          const label = c.querySelector('.chip-label');
+          circle.classList.remove('bg-primary-fixed', 'text-primary');
+          circle.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+          label.classList.remove('text-primary');
+          label.classList.add('text-on-surface-variant');
+        });
+        const activeCircle = chip.querySelector('.chip-circle');
+        const activeLabel = chip.querySelector('.chip-label');
+        activeCircle.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+        activeCircle.classList.add('bg-primary-fixed', 'text-primary');
+        activeLabel.classList.remove('text-on-surface-variant');
+        activeLabel.classList.add('text-primary');
+      });
+    });
+
+    // Due day stepper
+    let dueDay = 5;
+    const dueDayValue = document.getElementById('due-day-value');
+    document.getElementById('due-day-minus').addEventListener('click', () => {
+      if (dueDay > 1) {
+        dueDay--;
+        dueDayValue.textContent = `Dia ${dueDay}`;
+      }
+    });
+    document.getElementById('due-day-plus').addEventListener('click', () => {
+      if (dueDay < 31) {
+        dueDay++;
+        dueDayValue.textContent = `Dia ${dueDay}`;
+      }
+    });
+
+    // Installment toggle
+    const toggleBtn = document.getElementById('installment-toggle');
+    const toggleThumb = document.getElementById('installment-thumb');
+    const installmentFields = document.getElementById('installment-fields');
+    let isInstallment = false;
+
+    toggleBtn.addEventListener('click', () => {
+      isInstallment = !isInstallment;
+      toggleBtn.setAttribute('aria-checked', String(isInstallment));
+      if (isInstallment) {
+        toggleBtn.classList.remove('bg-surface-variant');
+        toggleBtn.classList.add('bg-primary-container');
+        toggleThumb.classList.remove('translate-x-0');
+        toggleThumb.classList.add('translate-x-5');
+        installmentFields.classList.remove('opacity-45', 'pointer-events-none');
+      } else {
+        toggleBtn.classList.remove('bg-primary-container');
+        toggleBtn.classList.add('bg-surface-variant');
+        toggleThumb.classList.remove('translate-x-5');
+        toggleThumb.classList.add('translate-x-0');
+        installmentFields.classList.add('opacity-45', 'pointer-events-none');
+      }
+    });
+
+    // Installment steppers
+    let totalInstallments = 12;
+    let currentInstallment = 1;
+    const totalEl = document.getElementById('total-value');
+    const currentEl = document.getElementById('current-value');
+
+    document.getElementById('total-minus').addEventListener('click', () => {
+      if (totalInstallments > 2) {
+        totalInstallments--;
+        if (currentInstallment > totalInstallments) {
+          currentInstallment = totalInstallments;
+          currentEl.textContent = currentInstallment;
+        }
+        totalEl.textContent = totalInstallments;
+      }
+    });
+    document.getElementById('total-plus').addEventListener('click', () => {
+      if (totalInstallments < 120) {
+        totalInstallments++;
+        totalEl.textContent = totalInstallments;
+      }
+    });
+    document.getElementById('current-minus').addEventListener('click', () => {
+      if (currentInstallment > 1) {
+        currentInstallment--;
+        currentEl.textContent = currentInstallment;
+      }
+    });
+    document.getElementById('current-plus').addEventListener('click', () => {
+      if (currentInstallment < totalInstallments) {
+        currentInstallment++;
+        currentEl.textContent = currentInstallment;
+      }
+    });
+  </script>
+</body></html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Soldi — Suas contas fixas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f1f4fa",
+            "tertiary-fixed-dim": "#e1c37c",
+            "secondary-container": "#febf96",
+            "error": "#ba1a1a",
+            "surface-tint": "#21695d",
+            "primary-fixed-dim": "#8fd4c4",
+            "secondary-fixed": "#ffdcc7",
+            "tertiary-fixed": "#ffdf95",
+            "on-background": "#181c21",
+            "on-tertiary-container": "#fff2da",
+            "on-tertiary-fixed": "#251a00",
+            "on-secondary-fixed": "#311300",
+            "on-surface-variant": "#3f4946",
+            "on-secondary-container": "#794b2b",
+            "surface-container-high": "#e5e8ef",
+            "error-container": "#ffdad6",
+            "on-surface": "#181c21",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "outline": "#6f7976",
+            "tertiary": "#6a5418",
+            "primary-fixed": "#abf0e0",
+            "secondary-fixed-dim": "#f8b991",
+            "on-primary-fixed": "#00201b",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#005045",
+            "surface-container-highest": "#e0e2e9",
+            "inverse-primary": "#8fd4c4",
+            "surface": "#f7f9ff",
+            "background": "#f7f9ff",
+            "on-primary-container": "#c3fff0",
+            "tertiary-container": "#846c2e",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#673c1d",
+            "surface-bright": "#f7f9ff",
+            "inverse-on-surface": "#eef1f8",
+            "surface-variant": "#e0e2e9",
+            "primary": "#166155",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-error": "#ffffff",
+            "outline-variant": "#bec9c5",
+            "surface-container": "#ebeef5",
+            "inverse-surface": "#2d3136",
+            "secondary": "#835332",
+            "surface-dim": "#d7dae1",
+            "on-secondary": "#ffffff",
+            "primary-container": "#357a6d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "gutter-mobile": "0.75rem",
+            "margin-mobile": "1.25rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "caption": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "display-cents": ["Inter"],
+            "display-currency": ["Inter"],
+            "headline-sm": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .pt-safe {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-low min-h-screen flex justify-center">
+<!-- Mobile Canvas (390px) -->
+<div class="w-full max-w-[390px] min-h-screen bg-surface-container-lowest flex flex-col justify-between relative shadow-sm">
+<!-- Top Section: Navigation & Progress -->
+<div>
+<header class="pt-safe px-margin-mobile h-14 flex items-center justify-between">
+<button aria-label="Voltar" class="w-11 h-11 -ml-2.5 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[24px]">chevron_left</span>
+</button>
+<!-- Centered Step Dots (2 of 3 filled) -->
+<div aria-label="Passo 2 de 3" aria-valuemax="3" aria-valuemin="1" aria-valuenow="2" class="flex items-center gap-2" role="progressbar">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+</div>
+<!-- Spacer for optical centering -->
+<div aria-hidden="true" class="w-11 h-11 -mr-2.5"></div>
+</header>
+<!-- Main Content -->
+<main class="px-margin-mobile pt-4 pb-6">
+<!-- Header Copy -->
+<div class="mb-6">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-2">
+            Suas contas fixas
+          </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+            Aluguel, luz, internet… o Soldi já conta com elas no mês.
+          </p>
+</div>
+<!-- Suggestion Chips -->
+<div class="flex flex-wrap gap-2 mb-6" id="chips-container">
+<button class="chip-btn h-9 px-3.5 rounded-full border border-primary-container bg-primary-fixed/40 text-primary font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all duration-150" data-active="true" data-chip="Aluguel" type="button">
+<span>Aluguel</span>
+</button>
+<button class="chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Luz" type="button">
+<span>Luz</span>
+</button>
+<button class="chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Internet" type="button">
+<span>Internet</span>
+</button>
+<button class="chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Celular" type="button">
+<span>Celular</span>
+</button>
+<button class="chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Academia" type="button">
+<span>Academia</span>
+</button>
+</div>
+<!-- Inline Rows Container -->
+<div class="space-y-3 mb-4" id="bills-list">
+<!-- Active Aluguel Row -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 shadow-[0_4px_16px_rgba(31,35,40,0.06)] flex items-center justify-between gap-2" data-row="Aluguel">
+<div class="min-w-0 flex-1">
+<label class="block font-label-md text-label-md text-on-surface mb-1.5 truncate">
+                Aluguel
+              </label>
+<div class="flex items-center gap-2">
+<!-- Money Value Input -->
+<div class="flex-1 relative">
+<input aria-label="Valor de Aluguel" class="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" inputmode="decimal" type="text" value="R$ 1.800,00"/>
+</div>
+<!-- Day Selector / Input -->
+<div class="w-24 relative">
+<select aria-label="Dia de vencimento de Aluguel" class="w-full h-10 pl-2.5 pr-7 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-0 appearance-none transition-colors">
+<option value="1">Dia 1</option>
+<option selected="" value="5">Dia 5</option>
+<option value="10">Dia 10</option>
+<option value="15">Dia 15</option>
+<option value="20">Dia 20</option>
+<option value="25">Dia 25</option>
+</select>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Remove Button -->
+<button aria-label="Remover Aluguel" class="w-11 h-11 -mr-1.5 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-150 shrink-0" onclick="removeBillRow('Aluguel')" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+</div>
+<!-- Add Another Link -->
+<button class="inline-flex items-center gap-1.5 py-2 font-label-md text-label-md text-primary-container hover:text-primary active:scale-98 transition-all duration-150" id="add-other-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Adicionar outra</span>
+</button>
+</main>
+</div>
+<!-- Bottom-Pinned Footer -->
+<footer class="px-margin-mobile pb-safe pt-3 bg-surface-container-lowest flex flex-col items-center gap-3">
+<button class="py-2 px-4 font-label-md text-label-md text-on-surface-variant hover:text-on-surface active:scale-98 transition-all duration-150" type="button">
+        Pular por agora
+      </button>
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center hover:bg-primary active:scale-98 transition-all duration-150 shadow-sm" type="button">
+        Continuar
+      </button>
+</footer>
+</div>
+<script>
+    const billsList = document.getElementById('bills-list');
+    const chips = document.querySelectorAll('.chip-btn');
+    const addOtherBtn = document.getElementById('add-other-btn');
+    let customCount = 1;
+
+    function setChipState(btn, isActive) {
+      btn.dataset.active = isActive ? 'true' : 'false';
+      if (isActive) {
+        btn.className = 'chip-btn h-9 px-3.5 rounded-full border border-primary-container bg-primary-fixed/40 text-primary font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all duration-150';
+      } else {
+        btn.className = 'chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150';
+      }
+    }
+
+    function createBillRow(name, defaultVal = 'R$ 0,00', isCustom = false) {
+      const row = document.createElement('div');
+      row.dataset.row = name;
+      row.className = 'bg-surface-container-lowest border border-outline-variant rounded-xl p-3 shadow-[0_4px_16px_rgba(31,35,40,0.06)] flex items-center justify-between gap-2';
+
+      const labelHtml = isCustom
+        ? `<input type="text" value="${name}" aria-label="Nome da conta" class="block w-full font-label-md text-label-md text-on-surface mb-1.5 bg-transparent border-0 border-b border-outline-variant focus:border-primary-container focus:ring-0 px-0 py-0.5">`
+        : `<label class="block font-label-md text-label-md text-on-surface mb-1.5 truncate">${name}</label>`;
+
+      row.innerHTML = `
+        <div class="min-w-0 flex-1">
+          ${labelHtml}
+          <div class="flex items-center gap-2">
+            <div class="flex-1 relative">
+              <input
+                type="text"
+                inputmode="decimal"
+                value="${defaultVal}"
+                aria-label="Valor de ${name}"
+                class="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-0 transition-colors"
+              >
+            </div>
+            <div class="w-24 relative">
+              <select
+                aria-label="Dia de vencimento de ${name}"
+                class="w-full h-10 pl-2.5 pr-7 rounded-lg border border-outline-variant bg-surface-container-lowest font-body-md text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-0 appearance-none transition-colors"
+              >
+                <option value="1">Dia 1</option>
+                <option value="5" selected>Dia 5</option>
+                <option value="10">Dia 10</option>
+                <option value="15">Dia 15</option>
+                <option value="20">Dia 20</option>
+                <option value="25">Dia 25</option>
+              </select>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">expand_more</span>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Remover ${name}"
+          onclick="removeBillRow('${name}')"
+          class="w-11 h-11 -mr-1.5 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-150 shrink-0"
+        >
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      `;
+      return row;
+    }
+
+    window.removeBillRow = function(name) {
+      const row = billsList.querySelector(`[data-row="${name}"]`);
+      if (row) row.remove();
+      const chip = document.querySelector(`.chip-btn[data-chip="${name}"]`);
+      if (chip) setChipState(chip, false);
+    };
+
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const name = chip.dataset.chip;
+        const isActive = chip.dataset.active === 'true';
+        if (isActive) {
+          removeBillRow(name);
+        } else {
+          setChipState(chip, true);
+          billsList.appendChild(createBillRow(name));
+        }
+      });
+    });
+
+    addOtherBtn.addEventListener('click', () => {
+      const name = `Conta ${customCount++}`;
+      billsList.appendChild(createBillRow(name, 'R$ 0,00', true));
+    });
+  </script>
+</body></html>
