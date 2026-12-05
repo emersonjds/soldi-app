@@ -25,7 +25,10 @@ name: Lançar
 - takeScreenshot: lancar-sheet
 - tapOn: ${E2E_CATEGORY}
 - tapOn: Salvar
-- assertVisible: Saldo hoje
+# The sheet slides away before Mês is visible again.
+- extendedWaitUntil:
+    visible: Saldo hoje
+    timeout: 15000
 - assertNotVisible: Fechar
 - waitForAnimationToEnd
 # A Conta hands its amount and category to a new conta fixa.

@@ -25,6 +25,8 @@ name: Categorias
 - tapOn:
     id: category-name
 - inputText: Freela
+# A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS); it covers Criar.
+- tapOn: Tipo
 - tapOn: Entrada
 - tapOn: Cor 7
 - takeScreenshot: categories-sheet
@@ -33,6 +35,7 @@ name: Categorias
 - tapOn: Ícone laptop
 - scrollUntilVisible:
     element: Criar
+    centerElement: true
 - tapOn: Criar
 - assertVisible: Freela
 # ⋮ › Editar renames it.
@@ -42,8 +45,10 @@ name: Categorias
     id: category-name
 - eraseText: 20
 - inputText: Bicos
+- tapOn: Cor
 - scrollUntilVisible:
     element: Salvar
+    centerElement: true
 - tapOn: Salvar
 - assertVisible: Bicos
 - takeScreenshot: categories

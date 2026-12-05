@@ -103,6 +103,14 @@ describe("EditTransactionSheet", () => {
     expect(screen.getByRole("button", { name: "Excluir" })).toBeOnTheScreen();
   });
 
+  it("pins the keypad and Salvar under the form, like Lançar", async () => {
+    await renderSheet();
+
+    // The pinned footer comes first in the tree and shows last: its column runs bottom to top.
+    const landmarks = screen.getAllByText(/^(R\$|Categoria|Hoje|1|Salvar|Excluir)$/, { includeHiddenElements: true });
+    expect(landmarks.map((node) => node.props.children)).toEqual(["1", "Salvar", "R$", "Categoria", "Hoje", "Excluir"]);
+  });
+
   it("saves the new amount, category and day as decimal strings, then closes with Lançamento salvo", async () => {
     const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(groceries));
     const { onClose, user } = await renderSheet();
