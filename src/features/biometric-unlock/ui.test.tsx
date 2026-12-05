@@ -9,7 +9,7 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { BiometricLockScreen } from "./ui";
 
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
