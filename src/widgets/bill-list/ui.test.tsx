@@ -235,7 +235,7 @@ describe("BillList", () => {
 
     expect(await screen.findByText(/^pagas de R\$\s1\.500,30$/)).toBeOnTheScreen();
     expect(screen.getByLabelText("1.500 reais")).toBeOnTheScreen();
-    expect(screen.getByText("Pago (100%)")).toBeOnTheScreen();
+    expect(screen.getByText("Pago (99%)")).toBeOnTheScreen();
     expect(screen.getByText(/^Falta R\$\s0,30$/)).toBeOnTheScreen();
     expect(screen.getByText("Próximo vencimento: Internet, dia 10")).toBeOnTheScreen();
   });
@@ -260,6 +260,27 @@ describe("BillList", () => {
 
     expect(await screen.findByText("Pago (12%)")).toBeOnTheScreen();
     expect(screen.getByText(/^Falta R\$\s7,00$/)).toBeOnTheScreen();
+  });
+
+  it("reads 1% once anything is paid", async () => {
+    mockApi({
+      bills: [rent, internet],
+      month: monthOf([rowOf(rent, { paid: true, amount: "0.01" }), rowOf(internet, { amount: "999.99" })]),
+    });
+    await renderList();
+
+    expect(await screen.findByText("Pago (1%)")).toBeOnTheScreen();
+  });
+
+  it("leaves out the next due line on a past month", async () => {
+    const lastMonth = addMonths(currentMonth, -1);
+    useSelectedMonth.getState().setMonth(lastMonth);
+    const lateRow = rowOf(rent, { due_date: `${lastMonth}-05`, overdue: true });
+    mockApi({ bills: [rent], month: { ...monthOf([lateRow]), month: lastMonth } });
+    await renderList();
+
+    expect(await screen.findByText("Pago (0%)")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Próximo vencimento/)).not.toBeOnTheScreen();
   });
 
   it("shows no summary when the month has no rows", async () => {
@@ -292,7 +313,7 @@ describe("BillList", () => {
     const user = await renderList();
 
     await user.press(await screen.findByRole("button", { name: "Pausadas" }));
-    expect(screen.getByText("Nenhuma conta pausada.")).toBeOnTheScreen();
+    expect(within(screen.getByRole("alert")).getByText("Nenhuma conta pausada.")).toBeOnTheScreen();
   });
 
   it("says so when no bill is active", async () => {
