@@ -24,31 +24,24 @@ const day = (
 });
 
 describe("forecastAlert", () => {
-  it("finds the owner's November: red on the 23rd, worst on the 24th", () => {
-    expect(forecastAlert(monthViewFixture.days)).toEqual({
-      firstRed: { date: "2026-11-23", balance: "-675.00", today: false },
-      lowest: { date: "2026-11-24", balance: "-705.00" },
-    });
+  it("finds the owner's November: red on the 23rd", () => {
+    expect(forecastAlert(monthViewFixture.days)).toEqual({ firstRed: { date: "2026-11-23", balance: "-675.00" } });
   });
 
-  it("keeps the earliest of two equal lowest days and ignores a redder past", () => {
+  it("ignores a redder past", () => {
     const days = [
       day("2026-11-09", "-9000.00", "red", "past"),
       day("2026-11-10", "100.00", "yellow", "today"),
       day("2026-11-28", "-2916.00", "red"),
-      day("2026-11-29", "-2916.00", "red"),
     ];
 
-    expect(forecastAlert(days)?.lowest).toEqual({ date: "2026-11-28", balance: "-2916.00" });
+    expect(forecastAlert(days)).toEqual({ firstRed: { date: "2026-11-28", balance: "-2916.00" } });
   });
 
   it("reads today as the first red day", () => {
     const days = [day("2026-11-10", "-675.00", "red", "today"), day("2026-11-11", "0.00", "yellow")];
 
-    expect(forecastAlert(days)).toEqual({
-      firstRed: { date: "2026-11-10", balance: "-675.00", today: true },
-      lowest: { date: "2026-11-10", balance: "-675.00" },
-    });
+    expect(forecastAlert(days)).toEqual({ firstRed: { date: "2026-11-10", balance: "-675.00" } });
   });
 
   it("says nothing when only light red lies ahead, or the month is past", () => {
