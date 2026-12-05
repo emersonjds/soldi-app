@@ -16,10 +16,27 @@ const color = Object.fromEntries(Object.entries(palette).map(([name, value]) => 
   [Name in keyof Palette as CamelCase<Name>]: string;
 };
 
+// A `background` color token would shadow the theme's `$background`, so sub-themes like `brand` never paint it.
+const { background: _themeOwnedBackground, ...colorTokens } = color;
+
 const tokens = createTokens({
   ...defaultConfig.tokens,
-  color: { ...defaultConfig.tokens.color, ...color },
+  color: { ...defaultConfig.tokens.color, ...colorTokens },
 });
+
+const lightBrand = {
+  ...defaultConfig.themes.light,
+  background: color.brand,
+  "background-hover": color.brandHover,
+  "background-press": color.brandHover,
+  "background-focus": color.brandHover,
+  "border-color": color.brand,
+  "border-color-hover": color.brandHover,
+  "border-color-press": color.brandHover,
+  color: color.brandForeground,
+  "color-hover": color.brandForeground,
+  "color-press": color.brandForeground,
+};
 
 const themes = {
   ...defaultConfig.themes,
@@ -30,19 +47,9 @@ const themes = {
     "border-color": color.border,
     "placeholder-color": color.mutedForeground,
   },
-  light_brand: {
-    ...defaultConfig.themes.light,
-    background: color.brand,
-    "background-hover": color.brandHover,
-    "background-press": color.brandHover,
-    "background-focus": color.brandHover,
-    "border-color": color.brand,
-    "border-color-hover": color.brandHover,
-    "border-color-press": color.brandHover,
-    color: color.brandForeground,
-    "color-hover": color.brandForeground,
-    "color-press": color.brandForeground,
-  },
+  light_brand: lightBrand,
+  // Tamagui's Button wraps its frame in a `level2` sub-theme.
+  light_brand_level2: lightBrand,
 };
 
 export const config = createTamagui({ ...defaultConfig, animations: animationsReactNative, tokens, themes });
