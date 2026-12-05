@@ -1,6 +1,14 @@
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { ChevronRight, type LucideIcon, ReceiptText, Thermometer, Trash2, UserRound } from "lucide-react-native";
+import {
+  ChevronRight,
+  CircleHelp,
+  type LucideIcon,
+  ReceiptText,
+  Thermometer,
+  Trash2,
+  UserRound,
+} from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { useSession, useSignOut } from "@/entities/session/model";
@@ -40,7 +48,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </View>
 );
 
-// ponytail: Cartões, Categorias, Cor do app and Tour de boas-vindas join when their screens ship (SOLM-63, 38, 39).
+// ponytail: Cartões, Categorias and Cor do app join when their screens ship (SOLM-63, 38).
 /** Ajustes: grouped rows to each settings screen, Sair and the app version. */
 export const SettingsMenu = () => {
   const session = useSession();
@@ -69,6 +77,9 @@ export const SettingsMenu = () => {
             destructive
             onPress={() => router.push("/settings/erase-transactions")}
           />
+        </Section>
+        <Section title="Ajuda">
+          <MenuRow icon={CircleHelp} title="Tour de boas-vindas" onPress={() => router.push("/tour?replay=1")} />
         </Section>
         <Section title="Conta">
           <MenuRow

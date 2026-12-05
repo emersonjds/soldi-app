@@ -62,7 +62,7 @@ describe("SettingsMenu", () => {
 
     expect(screen.getByRole("header", { name: "Ajustes" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Minha conta, ana@example.com" })).toBeOnTheScreen();
-    for (const section of ["Organização", "Termômetro", "Dados", "Conta"]) {
+    for (const section of ["Organização", "Termômetro", "Dados", "Ajuda", "Conta"]) {
       expect(screen.getByText(section)).toBeOnTheScreen();
     }
     expect(await screen.findByText(/^Crítico abaixo de .*500,00$/)).toBeOnTheScreen();
@@ -82,6 +82,7 @@ describe("SettingsMenu", () => {
     ["Contas fixas", "/bills"],
     ["Faixas e saldo inicial", "/thermometer"],
     ["Apagar lançamentos", "/settings/erase-transactions"],
+    ["Tour de boas-vindas", "/tour?replay=1"],
     ["Minha conta", "/account"],
   ])("opens %s", async (label, route) => {
     mockApi();

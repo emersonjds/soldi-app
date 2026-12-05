@@ -9,8 +9,11 @@ import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
 import {
+  homeFor,
   useChangePassword,
+  useCompleteOnboarding,
   useDeleteAccount,
+  useMarkTourSeen,
   useRequestPasswordReset,
   useSession,
   useSignIn,
@@ -82,6 +85,75 @@ describe("useSession", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(ApiError);
+  });
+});
+
+describe("homeFor", () => {
+  it("sends a new account to onboarding, then the tour once, then Mês", () => {
+    expect(homeFor({ ...user, onboarded: false, tour_seen: false })).toBe("/onboarding");
+    expect(homeFor({ ...user, tour_seen: false })).toBe("/tour");
+    expect(homeFor(user)).toBe("/(tabs)/month");
+  });
+});
+
+describe("useCompleteOnboarding", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const onboarding: Schemas["Onboarding"] = { opening_balance: "1842.10", opening_date: "2026-12-04", bills: [] };
+
+  it("keeps the onboarded user as the session", async () => {
+    const queryClient = createTestQueryClient();
+    const onboarded = { ...user, tour_seen: false };
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: onboarded, error: undefined, response: responseOf(200) });
+
+    const { result } = await renderHook(() => useCompleteOnboarding(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync(onboarding);
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/api/onboarding", { body: onboarding });
+    expect(queryClient.getQueryData(["session"])).toEqual(onboarded);
+  });
+
+  it("rereads the session when onboarding was already done on another device", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], { ...user, onboarded: false });
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: { detail: "Onboarding is already done.", type: "urn:soldi:error:already-onboarded" },
+      response: responseOf(409),
+    });
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+    await renderHook(() => useSession(), { wrapper: createWrapper(queryClient) });
+
+    const { result } = await renderHook(() => useCompleteOnboarding(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync(onboarding).catch(() => undefined);
+    });
+
+    await waitFor(() => expect(queryClient.getQueryData(["session"])).toEqual(user));
+  });
+
+  it("keeps the session as it was on any other failure", async () => {
+    const queryClient = createTestQueryClient();
+    const newAccount = { ...user, onboarded: false };
+    queryClient.setQueryData(["session"], newAccount);
+    const getSpy = jest.spyOn(api, "GET");
+    jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: { detail: "Boom" }, response: responseOf(500) });
+
+    const { result } = await renderHook(() => useCompleteOnboarding(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync(onboarding).catch(() => undefined);
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(["session"])).toEqual(newAccount);
   });
 });
 
@@ -162,6 +234,38 @@ describe("useSignUp", () => {
     expect(queryClient.getQueryData(["session"])).toEqual(user);
     expect(useLockStore.getState().locked).toBe(false);
     expect(router.replace).toHaveBeenCalledWith("/(tabs)/month");
+  });
+
+  it("opens onboarding for a brand-new account", async () => {
+    const newAccount = { ...user, onboarded: false, tour_seen: false };
+    jest.spyOn(api, "POST").mockResolvedValue({ data: newAccount, error: undefined, response: responseOf(201) });
+
+    const { result } = await renderHook(() => useSignUp(), { wrapper: createWrapper() });
+    await act(async () => {
+      await result.current.mutateAsync({ name: "Ana", email: "ana@example.com", password: "secret12" });
+    });
+
+    expect(router.replace).toHaveBeenCalledWith("/onboarding");
+  });
+});
+
+describe("useMarkTourSeen", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("records the tour as seen, so a relaunch goes straight to Mês", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], { ...user, tour_seen: false });
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const { result } = await renderHook(() => useMarkTourSeen(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/api/me/tour-seen");
+    expect(queryClient.getQueryData(["session"])).toEqual(user);
   });
 });
 

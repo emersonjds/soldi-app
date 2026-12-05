@@ -1,7 +1,8 @@
-import { Stack } from "expo-router";
+import { Redirect, Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCSSVariable } from "uniwind";
 
+import { homeFor, useSession } from "@/entities/session/model";
 import { AppProviders } from "@/widgets/app-shell/app-providers";
 import { PrivacyCover } from "@/widgets/app-shell/privacy-cover";
 
@@ -13,6 +14,14 @@ const FORM_SHEET = {
   sheetAllowedDetents: [0.92],
   sheetGrabberVisible: true,
   sheetCornerRadius: 24,
+};
+
+/** An account that never onboarded reaches nothing but onboarding, whatever link opened the app. */
+const OnboardingGate = () => {
+  const { data: session } = useSession();
+  const [segment] = useSegments();
+  if (!session || session.onboarded || segment === "onboarding" || segment === "(auth)") return null;
+  return <Redirect href={homeFor(session)} />;
 };
 
 export default function RootLayout() {
@@ -28,6 +37,7 @@ export default function RootLayout() {
     <>
       <AppProviders>
         <StatusBar style="dark" />
+        <OnboardingGate />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
           <Stack.Screen name="account/change-password" options={FORM_SHEET} />
@@ -40,6 +50,7 @@ export default function RootLayout() {
           <Stack.Screen name="cofrinhos/new" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
           <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
           <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
           <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />

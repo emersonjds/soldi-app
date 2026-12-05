@@ -9,6 +9,7 @@
     "@react-native-community/datetimepicker": "9.2.1",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/progress": "^1.5.2",
+    "@rn-primitives/select": "^1.5.2",
     "@rn-primitives/slot": "^1.5.2",
     "@rn-primitives/switch": "^1.5.2",
     "@rn-primitives/toggle": "^1.5.2",
@@ -99,7 +100,8 @@
     "transform": {
       "^.+\\.[jt]sx?$": "babel-jest",
       "^.+\\.mjs$": "babel-jest"
-    }
+    },
+    "resolver": "react-native-reanimated/jest/resolver"
   },
   "overrides": {
     "typescript": "~6.0.3"
