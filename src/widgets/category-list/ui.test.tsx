@@ -1,12 +1,19 @@
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
-import { api, type Schemas } from "@/shared/api/client";
+import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
+import { showCategoryOptions } from "./category-options";
 import { CategoryList } from "./ui";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("./category-options", () => ({ showCategoryOptions: jest.fn() }));
+jest.mock("expo-haptics", () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
+}));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -55,7 +62,15 @@ const renderList = async () => {
 
 const rowNames = () => screen.getAllByTestId("category-row").map((row) => row.props.accessibilityLabel);
 
-afterEach(() => jest.restoreAllMocks());
+const choose = (option: "edit" | "archive") =>
+  jest
+    .mocked(showCategoryOptions)
+    .mockImplementation((_name, actions) => (option === "edit" ? actions.onEdit() : actions.onArchive()));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  useToastStore.setState({ toast: null, pendingIds: new Set() });
+});
 
 describe("CategoryList", () => {
   it("groups the categories by kind, cofrinhos under Economia and subcategories under their parent", async () => {
@@ -63,8 +78,9 @@ describe("CategoryList", () => {
     await renderList();
 
     expect(await screen.findByRole("header", { name: "Entrada" })).toBeOnTheScreen();
+    // FlashList draws past the first screen in later passes.
     for (const section of ["Conta", "Diário", "Economia"]) {
-      expect(screen.getByRole("header", { name: section })).toBeOnTheScreen();
+      expect(await screen.findByRole("header", { name: section })).toBeOnTheScreen();
     }
     expect(rowNames()).toEqual([
       "Freela",
@@ -125,5 +141,71 @@ describe("CategoryList", () => {
     await fireEvent(screen.getByTestId("category-list"), "refresh");
 
     expect(get).toHaveBeenCalledWith("/api/categories");
+  });
+
+  it("opens Editar from a row's options", async () => {
+    mockApi();
+    choose("edit");
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Opções de Mercado" }));
+
+    expect(showCategoryOptions).toHaveBeenCalledWith("Mercado", expect.anything());
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/categories/[id]/edit", params: { id: "id-Mercado" } });
+  });
+
+  it("leaves the card group without options", async () => {
+    mockApi();
+    await renderList();
+
+    await screen.findByRole("button", { name: "Opções de Moradia" });
+
+    expect(screen.queryByRole("button", { name: "Opções de Cartão" })).not.toBeOnTheScreen();
+  });
+
+  it("hides an excluded category with its subcategories, and Desfazer brings them back", async () => {
+    mockApi();
+    choose("archive");
+    const remove = jest.spyOn(api, "DELETE");
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Opções de Mercado" }));
+
+    expect(useToastStore.getState().toast?.message).toBe("Categoria excluída");
+    await waitFor(() => expect(screen.queryByText("Hortifruti")).not.toBeOnTheScreen());
+    expect(screen.queryByText("Mercado")).not.toBeOnTheScreen();
+    await act(async () => useToastStore.getState().toast?.onUndo?.());
+
+    expect(await screen.findByText("Hortifruti")).toBeOnTheScreen();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("archives once the undo toast expires", async () => {
+    mockApi();
+    choose("archive");
+    const remove = jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Opções de Transporte" }));
+    await act(async () => useToastStore.getState().toast?.onExpire?.());
+
+    expect(remove).toHaveBeenCalledWith("/api/categories/{id}", { params: { path: { id: "id-Transporte" } } });
+  });
+
+  it("says under the row why a cofrinho cannot be excluded", async () => {
+    mockApi();
+    choose("archive");
+    jest
+      .spyOn(api, "DELETE")
+      .mockRejectedValue(new ApiError(422, "Rule", [], "urn:soldi:error:cofrinho-not-empty", "server words"));
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Opções de Reserva" }));
+    await act(async () => useToastStore.getState().toast?.onExpire?.());
+
+    expect(await screen.findByText("Esvazie o cofrinho antes de excluir.")).toBeOnTheScreen();
+    expect(screen.getByText("Reserva")).toBeOnTheScreen();
   });
 });
