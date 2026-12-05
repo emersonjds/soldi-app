@@ -96,6 +96,7 @@ export const SettingsMenu = () => {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Sair"
+          testID="sign-out"
           onPress={() => confirmSignOut(() => signOut.mutate())}
           className="min-h-11 justify-center self-start px-1"
         >
