@@ -7,7 +7,7 @@ import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
 import { formatBRL } from "@/shared/lib/format-brl";
-import { fromCents, tierOf } from "@/shared/lib/tier";
+import { cents, fromCents, tierOf } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
@@ -76,6 +76,9 @@ const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] }) => {
     ]),
   );
 
+  // Today's balance as if the edited Saldo inicial were saved, in integer cents.
+  const previewBalance =
+    month.data && fromCents(cents(month.data.balance_today) + values.opening_balance - cents(settings.opening_balance));
   const toggle = (field: ThermometerField) => setEditing(editing === field ? null : field);
   const keypadFor = (field: ThermometerField) =>
     editing === field ? (
@@ -86,7 +89,7 @@ const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] }) => {
     <View className="flex-1 bg-background">
       <ScrollView contentContainerClassName="gap-5 p-4 pb-8">
         <Text className="text-body-lg text-foreground">O saldo de cada dia ganha uma cor conforme estas faixas.</Text>
-        <ThermometerStrip tier={month.data && tierOf(month.data.balance_today, previewBounds)} />
+        <ThermometerStrip tier={previewBalance && tierOf(previewBalance, previewBounds)} />
         <View className="gap-2">
           <Card className="gap-0 overflow-hidden p-0">
             {BOUND_ROWS.map(({ field, label }, index) => {

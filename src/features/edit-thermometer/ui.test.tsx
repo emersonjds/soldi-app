@@ -123,6 +123,19 @@ describe("EditThermometer", () => {
     expect(saveButton()).toBeEnabled();
   });
 
+  it("moves the preview by what the Saldo inicial edit adds to today's balance", async () => {
+    mockApi();
+    const user = await renderThermometer();
+    expect(await screen.findByLabelText("Termômetro: faixa Confortável")).toBeOnTheScreen();
+
+    await user.press(row("Saldo inicial"));
+    await eraseAll(user);
+    await typeKeys(user, ["1", "8", "0", "0", "0", "0"]);
+
+    expect(row("Saldo inicial")).toHaveAccessibleName(/1\.800,00/);
+    expect(screen.getByLabelText("Termômetro: faixa Folga")).toBeOnTheScreen();
+  });
+
   it("blocks Salvar and names the bound out of order", async () => {
     mockApi();
     const user = await renderThermometer();
