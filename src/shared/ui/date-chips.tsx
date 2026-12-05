@@ -15,10 +15,20 @@ const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", sele
 const dateChipText = (selected: boolean) =>
   cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-muted-foreground");
 
+type DateChipsProps = {
+  date: string;
+  onChange: (date: string) => void;
+  /** Days ahead only: `from` is Hoje, no Ontem, the picker bounded to `from`…`to`. */
+  range?: { from: string; to: string };
+};
+
+const noonOf = (date: string) => new Date(`${date}T12:00:00`);
+
 /** Hoje / Ontem / a picked day (`YYYY-MM-DD`); the native picker inline on iOS, as a dialog on Android. */
-export const DateChips = ({ date, onChange }: { date: string; onChange: (date: string) => void }) => {
+export const DateChips = ({ date, onChange, range }: DateChipsProps) => {
   const [pickerOpen, setPickerOpen] = useState(false);
-  const today = todayISO();
+  const today = range?.from ?? todayISO();
+  const bounds = range && { minimumDate: noonOf(range.from), maximumDate: noonOf(range.to) };
   const yesterday = previousDay(today);
   const dateChoice = date === today ? "today" : date === yesterday ? "yesterday" : "pick";
 
@@ -33,8 +43,8 @@ export const DateChips = ({ date, onChange }: { date: string; onChange: (date: s
   };
 
   const openPicker = () => {
-    const value = new Date(`${date}T12:00:00`);
-    if (Platform.OS === "android") DateTimePickerAndroid.open({ value, mode: "date", onChange: pickDate });
+    const value = noonOf(date);
+    if (Platform.OS === "android") DateTimePickerAndroid.open({ value, mode: "date", onChange: pickDate, ...bounds });
     else setPickerOpen(true);
   };
 
@@ -52,11 +62,13 @@ export const DateChips = ({ date, onChange }: { date: string; onChange: (date: s
             Hoje
           </Text>
         </ToggleGroupItem>
-        <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
-          <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
-            Ontem
-          </Text>
-        </ToggleGroupItem>
+        {range ? null : (
+          <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
+            <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
+              Ontem
+            </Text>
+          </ToggleGroupItem>
+        )}
         <ToggleGroupItem value="pick" className={dateChip(dateChoice === "pick")} onPress={openPicker}>
           <Text numberOfLines={1} className={dateChipText(dateChoice === "pick")}>
             {dateChoice === "pick" ? dayMonth(date) : "Escolher data"}
@@ -64,7 +76,7 @@ export const DateChips = ({ date, onChange }: { date: string; onChange: (date: s
         </ToggleGroupItem>
       </ToggleGroup>
       {pickerOpen ? (
-        <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
+        <DateTimePicker display="inline" mode="date" value={noonOf(date)} onChange={pickDate} {...bounds} />
       ) : null}
     </>
   );

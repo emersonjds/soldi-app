@@ -7,6 +7,7 @@ import { type MonthAhead, monthsAhead } from "@/entities/forecast/months-ahead";
 import { monthShort } from "@/shared/lib/date";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
+import { Chip } from "@/shared/ui/chip";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Icon } from "@/shared/ui/icon";
 import { Money } from "@/shared/ui/money";
@@ -38,7 +39,9 @@ const Tile = ({ tile, critical, onPress }: { tile: MonthAhead; critical: boolean
 );
 
 /** 12 months from today's, each with its lowest projected day; the first red month is marked Crítico. */
-export const MonthsAheadCard = ({ onPickMonth }: { onPickMonth: (month: string) => void }) => {
+type MonthsAheadCardProps = { onPickMonth: (month: string) => void; onCanIAfford: () => void };
+
+export const MonthsAheadCard = ({ onPickMonth, onCanIAfford }: MonthsAheadCardProps) => {
   const forecastQuery = useForecast();
 
   if (forecastQuery.isError)
@@ -66,6 +69,7 @@ export const MonthsAheadCard = ({ onPickMonth }: { onPickMonth: (month: string) 
           <Tile key={tile.month} tile={tile} critical={tile.month === firstRed} onPress={() => pick(tile.month)} />
         ))}
       </ScrollView>
+      <Chip variant="link" label="Posso comprar isso?" onPress={onCanIAfford} />
     </Card>
   );
 };

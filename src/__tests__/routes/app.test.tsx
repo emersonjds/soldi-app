@@ -23,6 +23,7 @@ import BillsScreen from "@/app/bills";
 import EditBillScreen from "@/app/bills/[id]/edit";
 import PayBillScreen from "@/app/bills/[id]/pay";
 import NewBillScreen from "@/app/bills/new";
+import CanIAffordScreen from "@/app/can-i-afford";
 import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
@@ -171,6 +172,7 @@ const appRoutes = {
   "account/change-password": ChangePasswordScreen,
   "account/delete": DeleteAccountScreen,
   "add-transaction": AddTransactionScreen,
+  "can-i-afford": CanIAffordScreen,
   bills: BillsScreen,
   "bills/new": NewBillScreen,
   "bills/[id]/edit": EditBillScreen,
@@ -566,6 +568,27 @@ describe("month screen", () => {
 
     expect(await screen.findByText("março de 2027")).toBeOnTheScreen();
     expect(jest.mocked(Haptics).selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens Posso comprar isso? from Próximos meses", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByRole("link", { name: "Posso comprar isso?" }));
+
+    expect(router.getPathname()).toBe("/can-i-afford");
+    expect(await screen.findByText("Simule uma compra. Nada é lançado.")).toBeOnTheScreen();
+  });
+
+  it("keeps a deep link to Posso comprar isso? behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/can-i-afford" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Simular")).not.toBeOnTheScreen();
   });
 
   it("opens Lançar from the empty month's Lançar agora", async () => {
