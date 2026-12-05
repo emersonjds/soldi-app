@@ -50,6 +50,15 @@ describe("SignInForm", () => {
     expect(screen.queryByText(detail)).not.toBeOnTheScreen();
   });
 
+  it("shows the typed password from the eye button", async () => {
+    const { passwordInput } = await renderForm();
+    expect(passwordInput).toHaveProp("secureTextEntry", true);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Mostrar senha" }));
+
+    expect(screen.getByTestId("sign-in-password")).toHaveProp("secureTextEntry", false);
+  });
+
   it("gives both fields the 16 px body scale and the stronger input border", async () => {
     const { emailInput, passwordInput } = await renderForm();
 

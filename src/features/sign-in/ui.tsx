@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { ApiError } from "@/shared/api/client";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { PasswordInput } from "@/shared/ui/password-input";
 import { Text } from "@/shared/ui/text";
 
 import { useSignInForm } from "./model";
@@ -28,6 +29,7 @@ export const SignInForm = () => {
             <Text className="text-label-md font-semibold">E-mail</Text>
             <Input
               testID="sign-in-email"
+              placeholder="seu@email.com"
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
@@ -48,10 +50,10 @@ export const SignInForm = () => {
         render={({ field, fieldState }) => (
           <View className="gap-2">
             <Text className="text-label-md font-semibold">Senha</Text>
-            <Input
+            <PasswordInput
               testID="sign-in-password"
-              secureTextEntry
-              autoComplete="password"
+              autoComplete="current-password"
+              textContentType="password"
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}

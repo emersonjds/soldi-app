@@ -25,6 +25,13 @@ export const useSession = () =>
     retry: false,
   });
 
+/** A password just typed skips the biometric gate. */
+const enter = (queryClient: QueryClient, session: Session) => {
+  queryClient.setQueryData(SESSION_QUERY_KEY, session);
+  useLockStore.getState().unlock();
+  router.replace("/(tabs)/month");
+};
+
 export const useSignIn = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -32,13 +39,24 @@ export const useSignIn = () => {
       const result = await api.POST("/api/auth/sign-in", { body: credentials });
       return dataOrThrow(result);
     },
-    onSuccess: (session) => {
-      queryClient.setQueryData(SESSION_QUERY_KEY, session);
-      useLockStore.getState().unlock();
-      router.replace("/(tabs)/month");
-    },
+    onSuccess: (session) => enter(queryClient, session),
   });
 };
+
+// ponytail: lands on Mês until the onboarding route (SOLM-39) exists.
+export const useSignUp = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas["SignUp"]) => dataOrThrow(await api.POST("/api/auth/sign-up", { body })),
+    onSuccess: (session) => enter(queryClient, session),
+  });
+};
+
+/** 202 whether or not the e-mail has an account. */
+export const useRequestPasswordReset = () =>
+  useMutation({
+    mutationFn: async (email: string) => okOrThrow(await api.POST("/api/auth/password-reset", { body: { email } })),
+  });
 
 /** Nothing of the previous account survives: cache, picked month, the screens stacked above the tabs, then Entrar. */
 const leave = (queryClient: QueryClient) => {
