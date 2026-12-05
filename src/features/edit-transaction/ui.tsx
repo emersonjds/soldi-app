@@ -51,7 +51,13 @@ const ScopeRadios = ({ series, value, onChange }: ScopeRadiosProps) => {
     if (scope) onChange(scope);
   };
   return (
-    <ToggleGroup type="single" value={value} onValueChange={choose} accessibilityLabel="Quais lançamentos">
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={choose}
+      accessibilityLabel="Quais lançamentos"
+      className="flex-col items-stretch"
+    >
       {scopes.map((scope) => (
         <ToggleGroupItem
           key={scope}
