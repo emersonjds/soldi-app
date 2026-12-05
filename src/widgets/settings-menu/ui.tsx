@@ -86,7 +86,9 @@ export const SettingsMenu = () => {
         >
           <Text className="text-body-lg font-semibold text-destructive">Sair</Text>
         </Pressable>
-        <Text className="text-center text-body-md text-muted-foreground">{`Versão ${Constants.expoConfig?.version}`}</Text>
+        {Constants.expoConfig?.version ? (
+          <Text className="text-center text-body-md text-muted-foreground">{`Versão ${Constants.expoConfig.version}`}</Text>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

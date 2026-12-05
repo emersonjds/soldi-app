@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import Constants from "expo-constants";
 import { router } from "expo-router";
 
 import { api, type Schemas } from "@/shared/api/client";
@@ -11,7 +12,9 @@ jest.mock("expo-secure-store", () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false },
+}));
 jest.mock("./confirm-sign-out", () => ({ confirmSignOut: jest.fn((signOut: () => void) => signOut()) }));
 jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "0.1.0" } } }));
 
@@ -64,6 +67,15 @@ describe("SettingsMenu", () => {
     }
     expect(await screen.findByText(/^Crítico abaixo de .*500,00$/)).toBeOnTheScreen();
     expect(screen.getByText("Versão 0.1.0")).toBeOnTheScreen();
+  });
+
+  it("leaves the version line out when the build has no version", async () => {
+    mockApi();
+    const noConfig = jest.replaceProperty(Constants, "expoConfig", null);
+    await renderMenu();
+
+    expect(screen.queryByText(/^Versão/)).not.toBeOnTheScreen();
+    noConfig.restore();
   });
 
   it.each([
