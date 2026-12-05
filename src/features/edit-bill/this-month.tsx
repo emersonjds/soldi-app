@@ -34,7 +34,7 @@ const monthOfRow = (row: BillOfMonth) => row.due_date.slice(0, 7);
 const useChangeMonth = (row: BillOfMonth) => {
   const showToast = useToastStore((state) => state.show);
   const normal = useBills().data?.find((bill) => bill.id === row.bill_id)?.amount ?? undefined;
-  const setMonth = useSetBillMonth((error) =>
+  const setMonth = useSetBillMonth({ billId: row.bill_id, month: monthOfRow(row) }, (error) =>
     showToast({ message: problemMessage(error, MONTH_FAILED), tone: "error" }),
   );
   return {
