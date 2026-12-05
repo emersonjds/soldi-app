@@ -10,7 +10,7 @@ import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { BillPayPill } from "@/features/pay-bill/ui";
 import type { Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
+import { monthShort, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { wholeShare } from "@/shared/lib/percent";
 import { cents, fromCents } from "@/shared/lib/tier";
@@ -87,6 +87,16 @@ const Retry = ({ message, onRetry }: { message: string; onRetry: () => void }) =
   </View>
 );
 
+/** A parcelada reads its parcela of the month and its end month; any other bill its due day. */
+const captionOf = (bill: Bill, row?: BillOfMonth) => {
+  if (row?.installment && row.installments && bill.last_month) {
+    const parcela =
+      row.installment === row.installments ? "Última parcela" : `Parcela ${row.installment} de ${row.installments}`;
+    return `${parcela} · até ${monthShort(bill.last_month)}`;
+  }
+  return `vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`;
+};
+
 type BillRowProps = { item: BillItem; first: boolean; last: boolean };
 
 /** One segment of the frame's list card: hairline sides, rounded at the ends, dividers between rows. */
@@ -123,9 +133,7 @@ const BillRow = ({ item: { bill, row, category }, first, last }: BillRowProps) =
               <Text className="rounded-full bg-muted px-2 text-label-sm text-muted-foreground">Pausada</Text>
             )}
           </View>
-          <Text className="text-caption text-muted-foreground">
-            {`vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`}
-          </Text>
+          <Text className="text-caption text-muted-foreground">{captionOf(bill, row)}</Text>
         </View>
       </Pressable>
       <View className="items-end gap-1">

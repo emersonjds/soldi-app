@@ -6,14 +6,16 @@ import { type Bill, useBills } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips } from "@/entities/category/ui";
+import { monthShort } from "@/shared/lib/date";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
+import { Stepper } from "@/shared/ui/stepper";
 import { Switch } from "@/shared/ui/switch";
 import { Text } from "@/shared/ui/text";
 
-import { type BillPrefill, useEditBillForm } from "./model";
+import { type BillPrefill, endMonthOf, useEditBillForm } from "./model";
 import { ThisMonth } from "./this-month";
 
 const FieldError = ({ message }: { message?: string | null }) =>
@@ -27,12 +29,17 @@ const PRIMARY = "h-13 rounded-[14px] bg-brand active:bg-brand-hover";
 const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
 const INPUT = "h-12 rounded-xl";
 
-/** Add (no `bill`) or edit a recurring bill; an existing one can be paused or resumed. */
+/** Add (no `bill`) or edit a recurring bill; an existing one can be paused, resumed or excluded. */
 type EditBillSheetProps = { bill?: Bill; prefill?: BillPrefill; onClose: () => void };
 
 export const EditBillSheet = ({ bill, prefill, onClose }: EditBillSheetProps) => {
-  const { form, onSubmit, setActive, pending, submitError } = useEditBillForm(bill, onClose, prefill);
-  const [variable, amountCents] = useWatch({ control: form.control, name: ["variable", "amountCents"] });
+  const { form, onSubmit, setActive, onDelete, pending, submitError } = useEditBillForm(bill, onClose, prefill);
+  const [variable, amountCents, parcelado, installments, current, dueDay] = useWatch({
+    control: form.control,
+    name: ["variable", "amountCents", "parcelado", "installments", "current", "dueDay"],
+  });
+  const endMonth = parcelado ? endMonthOf(dueDay, installments, current) : null;
+  const pausable = bill?.installments == null && !parcelado;
   const { errors } = form.formState;
   const categories = useCategories();
 
@@ -154,8 +161,72 @@ export const EditBillSheet = ({ bill, prefill, onClose }: EditBillSheetProps) =>
           />
         </View>
 
+        <View className="min-h-11 flex-row items-center gap-3">
+          <View className="flex-1">
+            <Text className="text-foreground">É parcelada</Text>
+            {bill?.installments != null && !parcelado ? (
+              <Text className="text-sm leading-5 text-muted-foreground">
+                Vira conta fixa: todo mês, sem fim. Os pagamentos feitos ficam como estão.
+              </Text>
+            ) : null}
+          </View>
+          <Controller
+            control={form.control}
+            name="parcelado"
+            render={({ field }) => (
+              <Switch accessibilityLabel="É parcelada" checked={field.value} onCheckedChange={field.onChange} />
+            )}
+          />
+        </View>
+        {parcelado ? (
+          <View className="gap-3">
+            <Controller
+              control={form.control}
+              name="installments"
+              render={({ field }) => (
+                <Stepper
+                  testID="bill-installments"
+                  value={field.value}
+                  min={2}
+                  max={60}
+                  decreaseLabel="Menos parcelas"
+                  increaseLabel="Mais parcelas"
+                  onChange={(count) => {
+                    field.onChange(count);
+                    if (current > count) form.setValue("current", count);
+                  }}
+                >
+                  <Text className="text-foreground">Parcelas</Text>
+                </Stepper>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="current"
+              render={({ field }) => (
+                <Stepper
+                  testID="bill-current"
+                  value={field.value}
+                  min={1}
+                  max={installments}
+                  decreaseLabel="Parcela anterior"
+                  increaseLabel="Próxima parcela"
+                  onChange={field.onChange}
+                >
+                  <Text className="text-foreground">Parcela atual</Text>
+                </Stepper>
+              )}
+            />
+            {endMonth ? (
+              <Text className="text-sm leading-5 text-muted-foreground">
+                {`Parcela ${current} de ${installments} · até ${monthShort(endMonth)}`}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
         {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
-        {bill && bill.installments == null && confirmingPause ? (
+        {bill && pausable && confirmingPause ? (
           <View className="gap-3">
             <Text className="text-base leading-6 font-semibold text-foreground">{`Pausar ${bill.name}?`}</Text>
             <Text className="text-muted-foreground">Ela deixa de entrar nos próximos meses.</Text>
@@ -174,7 +245,7 @@ export const EditBillSheet = ({ bill, prefill, onClose }: EditBillSheetProps) =>
             </View>
           </View>
         ) : null}
-        {bill && bill.installments == null && !confirmingPause ? (
+        {bill && pausable && !confirmingPause ? (
           <Button
             variant="outline"
             className="h-12"
@@ -182,6 +253,11 @@ export const EditBillSheet = ({ bill, prefill, onClose }: EditBillSheetProps) =>
             onPress={() => (bill.active ? setConfirmingPause(true) : setActive(bill.id, true))}
           >
             <Text>{bill.active ? "Pausar conta" : "Retomar conta"}</Text>
+          </Button>
+        ) : null}
+        {bill ? (
+          <Button variant="ghost" className="h-11" disabled={pending} onPress={() => onDelete(bill.id)}>
+            <Text className="font-semibold text-destructive">Excluir esta conta fixa</Text>
           </Button>
         ) : null}
       </ScrollView>

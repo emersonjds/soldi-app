@@ -2,17 +2,20 @@ import { type Query, type QueryClient, useMutation, useQuery, useQueryClient } f
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
+import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
 export type Bill = Schemas["Bill"];
 export type BillOfMonth = Schemas["BillOfMonth"];
 
-/** Paused bills included; cards (D28, a closing day) belong to the Cartões screen. */
-export const useBills = () =>
-  useQuery({
+/** Paused bills included; cards (D28, a closing day) belong to the Cartões screen. A bill pending a delete stays out. */
+export const useBills = () => {
+  const pendingIds = useToastStore((state) => state.pendingIds);
+  return useQuery({
     queryKey: ["bills"],
     queryFn: async () => dataOrThrow(await api.GET("/api/bills", { params: { query: { include_inactive: true } } })),
-    select: (bills) => bills.filter((bill) => bill.closing_day == null),
+    select: (bills) => bills.filter((bill) => bill.closing_day == null && !pendingIds.has(bill.id)),
   });
+};
 
 export type Card = Bill & { closing_day: number };
 
@@ -60,13 +63,20 @@ export const useUpdateBill = () => {
   });
 };
 
-/** Archives the bill (a card has no pause, D28); an archived card's unpaid faturas stay payable. `onDeleted` runs before the refetch. */
-export const useDeleteBill = (onDeleted?: () => void) => {
+/**
+ * Archives the bill (a card has no pause, D28); an archived card's unpaid faturas stay payable. `onDeleted` runs
+ * before the refetch; a bill hidden while its undo toast showed comes back (or stays gone) once it settles.
+ */
+export const useDeleteBill = (onDeleted?: () => void, onError?: (error: Error) => void) => {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => okOrThrow(await api.DELETE("/api/bills/{id}", { params: { path: { id } } })),
     onSuccess: onDeleted,
-    onSettled: () => refresh(client),
+    onError,
+    onSettled: async (_result, _error, id) => {
+      await refresh(client);
+      setPending([id], false);
+    },
   });
 };
 

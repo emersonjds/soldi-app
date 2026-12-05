@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { setPending } from "@/shared/ui/undo-toast";
 
 import {
   payDateOf,
@@ -120,6 +121,16 @@ describe("useBills", () => {
 
     await waitFor(() => expect(result.current.data).toEqual([internet]));
     expect(get).toHaveBeenCalledWith("/api/bills", { params: { query: { include_inactive: true } } });
+  });
+
+  it("leaves out a bill whose delete waits on its undo toast", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: [internet], error: undefined, response: new Response() });
+    setPending(["bill-1"], true);
+
+    const { result } = await renderHook(() => useBills(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.data).toEqual([]));
+    setPending(["bill-1"], false);
   });
 });
 
