@@ -60,7 +60,7 @@
         "noReactNativeRawText": {
           "level": "error",
           "options": {
-            "skip": ["Button", "SectionLabel", "TextLink", "AlertDescription"]
+            "skip": ["Button", "SectionLabel", "TextLink", "AlertTitle", "AlertDescription"]
           }
         }
       },
