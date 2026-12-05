@@ -750,6 +750,24 @@ describe("minha conta routes", () => {
     expect(navigation.canGoBack()).toBe(false);
   });
 
+  it.each([
+    ["/account/change-password", "/account"],
+    ["/account/delete", "/account"],
+    ["/settings/erase-transactions", "/settings"],
+  ])("closes %s back to the screen that opened it, or onto %s from a cold deep link", async (path, parent) => {
+    mockApi({ "/api/transactions/count": { count: 3 } });
+    const router = await renderRouter(appRoutes, { initialUrl: parent });
+    await screen.findByText(/ana@example\.com|Apagar lançamentos/);
+    await act(() => navigation.push(path));
+    await fireEvent.press(await screen.findByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe(parent);
+
+    await act(() => navigation.replace(path));
+    expect(navigation.canGoBack()).toBe(false);
+    await fireEvent.press(await screen.findByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe(parent);
+  });
+
   it("opens Apagar lançamentos from Ajustes", async () => {
     mockApi({ "/api/transactions/count": { count: 3 } });
     const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
