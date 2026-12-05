@@ -1,0 +1,62 @@
+appId: app.getsoldi.mobile
+name: Editar lançamento
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# Mês opens on the device's month; the seeded R$ 42,50 lives in the API's (SOLDI_TODAY=2026-11-10).
+- repeat:
+    times: 24
+    while:
+      notVisible: novembro de 2026
+    commands:
+      - tapOn: Mês anterior
+- scrollUntilVisible:
+    element:
+      id: transaction-row
+# Newest first: the seeded Netflix series (15/11) sits above the R$ 42,50 entry (10/11).
+- tapOn:
+    id: transaction-row
+    index: 0
+- assertVisible: Parte de uma série de 12
+- assertVisible: Toda a série
+- tapOn: Mais um mês
+- assertVisible: "\\+1× R\\$.39,90 · até nov 2027"
+- takeScreenshot: edit-transaction-series
+- tapOn: Fechar
+- tapOn:
+    id: transaction-row
+    index: 1
+- assertVisible: Editar lançamento
+- assertVisible: R\$.42,50
+- takeScreenshot: edit-transaction-sheet
+- tapOn: Apagar
+- tapOn: "9"
+- assertVisible: R\$.42,59
+- scrollUntilVisible:
+    element: Salvar
+- tapOn: Salvar
+- assertVisible: Lançamento salvo
+- assertVisible: ".*42 reais e 59 centavos.*"
+- tapOn:
+    id: transaction-row
+    index: 1
+- assertVisible: Editar lançamento
+- scrollUntilVisible:
+    element: Excluir
+- tapOn: Excluir
+- assertVisible: Lançamento excluído
+- tapOn: Desfazer
+- assertVisible: ".*42 reais e 59 centavos.*"
+- takeScreenshot: edit-transaction

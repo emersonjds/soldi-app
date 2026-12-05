@@ -323,6 +323,8 @@ Copy, interactions, mocks and acceptance criteria already decided in `2026-12-04
 | sheets (Alterar senha, Novo cofrinho, etc.) | `Dialog` / `AlertDialog` (destructive confirms) inside the existing formSheet route |
 | list dividers | `Separator` |
 
+Errors: a form's save error stays inline in its sheet (the user is still there to retry); an error after the sheet closed (a deferred delete) is a toast.
+
 ### 4.1 Mês — SOLM-68, SOLM-73
 Frame `reference/mes.png`/`.html`. Layout: `ScreenHeader` (logo+title, avatar `Button`) → `MonthSwitcher` + quick-status `Badge` ("Fechamento dia 30") → hero `Card` (`Money` hero ×2 + `TierPill` ×2, `Alert` banner when a future day < 0) → strip `Card` (3× `Money` row + icon) → "Para onde foi a entrada" `StackedBar` → Contas do mês `Card` (`ToggleGroup` chips + `ListRow`×≤5) → Termômetro `ThermometerStrip` `Card` → Lançamentos `Card` (`DayHeader` + `ListRow`) → Próximos meses `Card` (12 tiles, `Badge` per tile) → Para onde vai mini → Economia mini.
 States: empty month = Lançamentos card becomes `Alert`/`EmptyState` ("Nenhum lançamento ainda" / "Lançar agora"); each card independent loading/error (global rule).
@@ -336,6 +338,7 @@ Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1a (order), §2.1k 
 ### 4.3 Editar lançamento / série — SOLM-33
 Frame `reference/editar-lancamento.png`/`.html`. Layout: same as Lançar, plus series `Badge` ("Parte de uma série de 12" + "↻3/12") and scope `ToggleGroup`/radios above the amount → `Stepper` ("Meses na série") → footer "Salvar" `Button` + "Excluir" text `Button` (destructive).
 States: delete on a series member opens an in-sheet step ("Excluir quais?") reusing the same scope radios — not a new `Dialog`, same sheet.
+Pending delete: rows under the undo toast stay out of every transaction list and their sheet opens as not found; Mês totals may lag until the DELETE settles.
 Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1j, verbatim.
 
 ### 4.4 Lançamentos (mês inteiro) — SOLM-68/35

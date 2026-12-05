@@ -18,6 +18,7 @@ import EditBillScreen from "@/app/bills/[id]/edit";
 import PayBillScreen from "@/app/bills/[id]/pay";
 import NewBillScreen from "@/app/bills/new";
 import Index from "@/app/index";
+import EditTransactionScreen from "@/app/transaction/[id]";
 import TransactionsScreen from "@/app/transactions";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
 import { forecastMockFixture } from "@/entities/forecast/fixtures";
@@ -154,6 +155,7 @@ const appRoutes = {
   "bills/[id]/edit": EditBillScreen,
   "bills/[id]/pay": PayBillScreen,
   transactions: TransactionsScreen,
+  "transaction/[id]": EditTransactionScreen,
 };
 
 describe("sign-in route", () => {
@@ -851,5 +853,60 @@ describe("bill sheet routes without a fixed clock", () => {
     mockApi();
     await fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+  });
+});
+
+describe("editar lançamento route", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("opens a row from Mês prefilled in its own sheet and closes back to Mês", async () => {
+    mockApi({ "/api/transactions": transactionsMockFixture });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByText("Pão de Açúcar"));
+
+    expect(router.getPathname()).toBe("/transaction/tx-12");
+    expect(router.getSearchParams()).toEqual({ id: "tx-12", month: "2026-11" });
+    expect(await screen.findByText("Editar lançamento")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Observação")).toHaveDisplayValue("Pão de Açúcar");
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe("/month");
+  });
+
+  it("opens a row from Lançamentos too", async () => {
+    mockApi({ "/api/transactions": transactionsMockFixture });
+    const router = await renderRouter(appRoutes, { initialUrl: "/transactions" });
+
+    await fireEvent.press(await screen.findByText("Cinema"));
+
+    expect(router.getPathname()).toBe("/transaction/tx-10");
+    expect(await screen.findByText("Editar lançamento")).toBeOnTheScreen();
+  });
+
+  it.each(["/transaction/tx-12?month=2026-1", "/transaction/tx-12?month=nov", "/transaction/tx-12"])(
+    "says %s is not found without asking the server",
+    async (url) => {
+      const getSpy = mockApi({ "/api/transactions": transactionsMockFixture });
+
+      await renderRouter(appRoutes, { initialUrl: url });
+
+      expect(await screen.findByText("Lançamento não encontrado")).toBeOnTheScreen();
+      expect(getSpy).not.toHaveBeenCalledWith("/api/transactions", expect.anything());
+    },
+  );
+
+  it("keeps a deep link to Editar lançamento behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/transaction/tx-12?month=2026-11" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Editar lançamento")).not.toBeOnTheScreen();
   });
 });

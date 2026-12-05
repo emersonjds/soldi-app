@@ -35,6 +35,7 @@ export default function RootLayout() {
           <Stack.Screen name="bills/[id]/edit" options={FORM_SHEET} />
           <Stack.Screen name="bills/[id]/pay" options={FORM_SHEET} />
           <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
+          <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
         </Stack>
       </AppProviders>
       <PrivacyCover />

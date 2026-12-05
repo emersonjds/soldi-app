@@ -64,10 +64,15 @@ describe("useAddTransactionForm", () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
-  it("shows the problem detail and stays open when the API refuses", async () => {
+  it("says the broken rule in fixed copy and stays open when the API refuses", async () => {
     jest.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
-      error: { detail: "before-opening-date", status: 422, title: "Unprocessable", type: "urn:soldi:error:x" },
+      error: {
+        detail: "The date is before the opening date.",
+        status: 422,
+        title: "Rule broken",
+        type: "urn:soldi:error:before-opening-date",
+      },
       response: new Response(null, { status: 422 }),
     });
     const { result, onDone } = await renderForm();
@@ -79,7 +84,7 @@ describe("useAddTransactionForm", () => {
       await result.current.onSubmit();
     });
 
-    await waitFor(() => expect(result.current.submitError).toBe("before-opening-date"));
+    await waitFor(() => expect(result.current.submitError).toBe("A data é anterior à abertura da conta."));
     expect(result.current.form.getValues("note")).toBe("feira");
     expect(onDone).not.toHaveBeenCalled();
   });
