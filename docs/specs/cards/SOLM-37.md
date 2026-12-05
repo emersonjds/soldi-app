@@ -67,4 +67,4 @@ Tests mock the client (`jest.spyOn(api, "GET" | "POST" | "PATCH" | "DELETE")`, `
 - [ ] Pausar asks for confirmation, then `PATCH { active: false }`; Retomar sends `{ active: true }`; hidden on a parcelado bill.
 - [ ] Loading, error, empty, month-error and pull-to-refresh behave as listed.
 - [ ] Tamagui components only (plus native `Alert`), no hex outside `palette.json`, 44 px targets, inputs at 16 px, no float in any amount path.
-- [ ] `npm run typecheck`, `npm run lint`, `npm test -- --coverage` (≥ 90% four metrics), `npx expo-doctor` green.
+- [ ] `bun run typecheck`, `bun run lint`, `bun run test -- --coverage` (≥ 90% four metrics), `bunx expo-doctor` green.

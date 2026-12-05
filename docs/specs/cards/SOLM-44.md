@@ -24,6 +24,6 @@ The 90% gate (SOLM-20) was never green. On `developer` at 331e2d9 coverage is 23
 
 ## Acceptance
 
-- [ ] `npm test -- --coverage --forceExit` passes with ≥ 90% statements, branches, functions and lines on this branch.
-- [ ] `npm run typecheck` and `npm run lint` are clean.
+- [ ] `bun run test -- --coverage --forceExit` passes with ≥ 90% statements, branches, functions and lines on this branch.
+- [ ] `bun run typecheck` and `bun run lint` are clean.
 - [ ] Every test name describes a user-visible behaviour, in English.
