@@ -36,3 +36,17 @@ export const tierOf = (balance: string, bounds: TierBounds): Tier => {
   if (value < cents(bounds.tier_green)) return "light_green";
   return "green";
 };
+
+const STEP_DOWN: Record<Tier, { bound: keyof TierBounds; tier: Tier } | null> = {
+  green: { bound: "tier_green", tier: "light_green" },
+  light_green: { bound: "tier_yellow", tier: "yellow" },
+  yellow: { bound: "tier_zero", tier: "light_red" },
+  light_red: { bound: "tier_red", tier: "red" },
+  red: null,
+};
+
+/** The bound a balance in `tier` must stay at or above, and the tier it drops to below it. */
+export const nextTierDown = (tier: Tier, bounds: TierBounds) => {
+  const step = STEP_DOWN[tier];
+  return step && { below: bounds[step.bound], tier: step.tier };
+};

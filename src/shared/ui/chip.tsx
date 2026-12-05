@@ -7,6 +7,7 @@ type ChipProps = {
   onPress: () => void;
   variant?: "filter" | "suggestion" | "removable" | "link";
   selected?: boolean;
+  accessibilityLabel?: string;
 };
 
 const TONE = {
@@ -16,7 +17,7 @@ const TONE = {
 } as const;
 
 /** Pill control: single-select filter, suggestion, removable (✕) or "… ›" link. */
-export const Chip = ({ label, onPress, variant = "filter", selected = false }: ChipProps) => {
+export const Chip = ({ label, onPress, variant = "filter", selected = false, accessibilityLabel }: ChipProps) => {
   const filter = variant === "filter";
   const link = variant === "link";
   const state = selected ? "selected" : "idle";
@@ -29,7 +30,7 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false }: C
     <XStack
       accessible
       accessibilityRole={link ? "link" : "button"}
-      accessibilityLabel={variant === "removable" ? `Remover ${label}` : label}
+      accessibilityLabel={accessibilityLabel ?? (variant === "removable" ? `Remover ${label}` : label)}
       accessibilityState={filter ? { selected } : undefined}
       onPress={press}
       hitSlop={6}
@@ -41,7 +42,7 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false }: C
       rounded="full"
       bg={tone.bg}
     >
-      <Text fontSize={12} lineHeight={16} fontWeight="600" color={tone.fg}>
+      <Text fontSize={12} lineHeight="16px" fontWeight="600" color={tone.fg}>
         {link ? `${label} ›` : label}
       </Text>
       {variant === "removable" ? <X size={14} color={getTokens().color.mutedForeground.val} /> : null}

@@ -11,6 +11,8 @@ export const TabAddButton = () => (
       theme="brand"
       w={48}
       h={48}
+      maxW={48}
+      maxH={48}
       icon={Plus}
       scaleIcon={1.4}
       accessibilityRole="button"

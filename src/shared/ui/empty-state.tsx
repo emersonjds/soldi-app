@@ -15,10 +15,17 @@ export const EmptyState = ({ icon: Icon, title, body, action, variant = "full-sc
   return (
     <YStack flex={full ? 1 : undefined} items="center" justify="center" gap={8} p={full ? 24 : 16}>
       <Icon size={full ? 40 : 24} color={getTokens().color.mutedForeground.val} />
-      <Text accessibilityRole="header" fontSize={16} lineHeight={24} fontWeight="600" color="foreground" text="center">
+      <Text
+        accessibilityRole="header"
+        fontSize={16}
+        lineHeight="24px"
+        fontWeight="600"
+        color="foreground"
+        text="center"
+      >
         {title}
       </Text>
-      <Text fontSize={14} lineHeight={20} color="mutedForeground" text="center">
+      <Text fontSize={14} lineHeight="20px" color="mutedForeground" text="center">
         {body}
       </Text>
       {action ? (

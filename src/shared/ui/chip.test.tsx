@@ -33,6 +33,14 @@ describe("Chip", () => {
     expect(Haptics.selectionAsync).not.toHaveBeenCalled();
   });
 
+  it("reads a removable chip with the label it is given", async () => {
+    await render(<Chip variant="removable" label="Dia 23" accessibilityLabel="Tirar filtro" onPress={jest.fn()} />, {
+      wrapper: createWrapper(),
+    });
+    expect(screen.getByRole("button", { name: "Tirar filtro" })).toBeOnTheScreen();
+    expect(screen.getByText("Dia 23")).toBeOnTheScreen();
+  });
+
   it("shows a link chip with a trailing chevron in brand", async () => {
     await render(<Chip variant="link" label="Ver todas" onPress={jest.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByText("Ver todas ›")).toHaveStyle({ color: palette.brand });
