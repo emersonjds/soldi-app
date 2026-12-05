@@ -1,4 +1,4 @@
-import { addMonths, dayLabel, monthName, monthShort, previousDay, todayISO } from "./date";
+import { addMonths, dayLabel, monthName, monthShort, previousDay, repeatDates, todayISO } from "./date";
 
 describe("monthName", () => {
   it("names the month alone in Portuguese", () => {
@@ -69,5 +69,14 @@ describe("previousDay", () => {
       "2026-02-28",
       "2025-12-31",
     ]);
+  });
+});
+
+describe("repeatDates", () => {
+  it("gives the next count - 1 monthly dates, a day past the month's end landing on its last day", () => {
+    expect(repeatDates("2026-11-10", 3)).toEqual(["2026-12-10", "2027-01-10"]);
+    expect(repeatDates("2026-01-31", 4)).toEqual(["2026-02-28", "2026-03-31", "2026-04-30"]);
+    expect(repeatDates("2027-12-31", 3)).toEqual(["2028-01-31", "2028-02-29"]);
+    expect(repeatDates("2026-11-10", 1)).toEqual([]);
   });
 });
