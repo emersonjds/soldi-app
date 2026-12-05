@@ -127,26 +127,30 @@ const RecentSpending = ({ month, category }: { month: string; category?: Share }
     .sort((left, right) => right.date.localeCompare(left.date));
 
   return (
-    <Card>
-      <SectionHeader
-        title={title}
-        trailing={
-          category ? (
-            <Badge variant="secondary">
-              <Text>{`${spent.length} ${spent.length === 1 ? "lançamento" : "lançamentos"}`}</Text>
-            </Badge>
-          ) : undefined
-        }
-      />
+    <Card className="gap-1 px-0">
+      <View className="px-4 pb-2">
+        <SectionHeader
+          title={title}
+          trailing={
+            category ? (
+              <Badge variant="secondary">
+                <Text>{`${spent.length} ${spent.length === 1 ? "lançamento" : "lançamentos"}`}</Text>
+              </Badge>
+            ) : undefined
+          }
+        />
+      </View>
       {spent.slice(0, LATEST).map((transaction) => (
         <TransactionRow key={transaction.id} transaction={transaction} onPress={openTransaction} />
       ))}
       {category ? (
-        <TextLink
-          onPress={() => router.push({ pathname: "/transactions", params: { categoryId: category.category_id } })}
-        >
-          {`Ver todas as transações de ${category.name} ›`}
-        </TextLink>
+        <View className="px-4 pt-2">
+          <TextLink
+            onPress={() => router.push({ pathname: "/transactions", params: { categoryId: category.category_id } })}
+          >
+            {`Ver todas as transações de ${category.name} ›`}
+          </TextLink>
+        </View>
       ) : null}
     </Card>
   );

@@ -31,6 +31,14 @@ describe("DonutChart", () => {
     expect(JSON.stringify(market.props)).toContain(String((-circumference * 3) / 4));
   });
 
+  it("closes the ring without a gap when only one slice has weight", async () => {
+    await render(<DonutChart slices={[slices[0], slices[2]]}>{null}</DonutChart>);
+    const circumference = 2 * Math.PI * 78;
+    expect(JSON.stringify(screen.getByTestId("slice-rent", { includeHiddenElements: true }).props)).toContain(
+      `"strokeDasharray":["${circumference}","${circumference}"]`,
+    );
+  });
+
   it("calls the slice's onPress and dims the others when one is selected", async () => {
     const onPress = jest.fn();
     await render(

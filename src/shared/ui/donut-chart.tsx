@@ -27,6 +27,7 @@ export const DonutChart = ({
   const drawn = slices.filter((slice) => slice.weight > 0);
   const [track, ...colors] = useCSSVariable(["--color-muted", ...drawn.map((slice) => variableOf(slice.color))]);
   const total = drawn.reduce((sum, slice) => sum + slice.weight, 0);
+  const gap = drawn.length > 1 ? GAP : 0;
   const starts = drawn.map((_slice, index) =>
     drawn.slice(0, index).reduce((sum, previous) => sum + (previous.weight / total) * CIRCUMFERENCE, 0),
   );
@@ -46,7 +47,7 @@ export const DonutChart = ({
               fill="none"
               stroke={String(colors[index])}
               strokeWidth={STROKE}
-              strokeDasharray={`${Math.max((slice.weight / total) * CIRCUMFERENCE - GAP, 1)} ${CIRCUMFERENCE}`}
+              strokeDasharray={`${Math.max((slice.weight / total) * CIRCUMFERENCE - gap, 1)} ${CIRCUMFERENCE}`}
               strokeDashoffset={-starts[index]}
               opacity={selectedKey && selectedKey !== slice.key ? 0.35 : 1}
               onPress={slice.onPress}
