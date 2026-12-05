@@ -1,6 +1,6 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Platform, ScrollView } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
@@ -105,9 +105,12 @@ const mockPostSuccess = () =>
 const renderSheet = async (readyText = "Mercado") => {
   const queryClient = createTestQueryClient();
   const onClose = jest.fn();
-  await render(<AddTransactionSheet onClose={onClose} />, { wrapper: createWrapper(queryClient) });
+  const onConvert = jest.fn();
+  await render(<AddTransactionSheet onClose={onClose} onConvert={onConvert} />, {
+    wrapper: createWrapper(queryClient),
+  });
   await screen.findByText(readyText);
-  return { onClose, queryClient, user: userEvent.setup() };
+  return { onClose, onConvert, queryClient, user: userEvent.setup() };
 };
 
 const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: string[]) => {
@@ -117,12 +120,13 @@ const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: str
 describe("AddTransactionSheet", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("orders amount, categories, date, keypad and Salvar top to bottom", async () => {
+  it("orders amount, categories and date, with the keypad and Salvar pinned under them", async () => {
     mockGet();
     await renderSheet();
 
+    // The pinned footer comes first in the tree and shows last: its column runs bottom to top.
     const landmarks = screen.getAllByText(/^(R\$|Categoria|Hoje|1|Salvar)$/, { includeHiddenElements: true });
-    expect(landmarks.map((node) => node.props.children)).toEqual(["R$", "Categoria", "Hoje", "1", "Salvar"]);
+    expect(landmarks.map((node) => node.props.children)).toEqual(["1", "Salvar", "R$", "Categoria", "Hoje"]);
   });
 
   it("shows only top-level everyday categories of the selected kind", async () => {
@@ -317,5 +321,128 @@ describe("AddTransactionSheet", () => {
     expect(screen.getByText("Nenhuma categoria de Conta ainda.")).toBeOnTheScreen();
     await user.press(screen.getByText("Entrada"));
     expect(screen.queryByText(/Nenhuma categoria/)).not.toBeOnTheScreen();
+  });
+
+  it("repeats with a frequency and a count, and says where the series ends", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    expect(screen.queryByText("Mensal")).not.toBeOnTheScreen();
+    await typeAmount(user, "3", "9", "9", "0");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByLabelText("Repetir"));
+    for (const chip of ["Mensal", "Semanal", "Anual", "Diária", "2x", "3x", "6x", "12x", "Outro"]) {
+      expect(screen.getByText(chip)).toBeOnTheScreen();
+    }
+    await user.press(screen.getByText("Semanal"));
+    await user.press(screen.getByText("12x"));
+    expect(screen.getByText(/^12× R\$\s39,90 · até \d{1,2} \w{3} \d{4}$/)).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: {
+        amount: "39.90",
+        category_id: "id-Mercado",
+        kind: "daily",
+        date: TODAY,
+        note: null,
+        repeat_months: 12,
+        repeat_every: "week",
+      },
+    });
+  });
+
+  it("keeps Repetir and Parcelar exclusive and previews the first parcel of the total", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await typeAmount(user, "1", "0", "00", "0");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByLabelText("Repetir"));
+    await user.press(screen.getByLabelText("Parcelar"));
+    expect(screen.queryByText("Mensal")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("3x"));
+
+    expect(screen.getByText(/^3× R\$\s33,33 \(última R\$\s33,34\)$/)).toBeOnTheScreen();
+    expect(screen.getByText(/fica R\$\s966,67/)).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Repetir"));
+    expect(screen.getByText("Mensal")).toBeOnTheScreen();
+    expect(screen.queryByText(/última/)).not.toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Parcelar"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "100.00", category_id: "id-Mercado", kind: "daily", date: TODAY, note: null, installments: 3 },
+    });
+  });
+
+  it("scrolls Repetir's options into view above the pinned keypad once, when it turns on", async () => {
+    mockGet();
+    // react-native's jest preset mocks every ScrollView instance method as one shared jest.fn.
+    const scrollToEnd = jest.mocked(ScrollView.prototype.scrollToEnd);
+    scrollToEnd.mockClear();
+    const { user } = await renderSheet();
+    const scroll = screen.getByTestId("lancar-scroll");
+
+    await fireEvent(scroll, "contentSizeChange", 390, 900);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await user.press(screen.getByLabelText("Repetir"));
+    await fireEvent(scroll, "contentSizeChange", 390, 1000);
+    await fireEvent(scroll, "contentSizeChange", 390, 1100);
+
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts past the chips on the stepper under Outro, within 2 to 60", async () => {
+    mockGet();
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByLabelText("Repetir"));
+    expect(screen.queryByLabelText("Mais um")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Outro"));
+    await user.press(screen.getByLabelText("Mais um"));
+    await user.press(screen.getByLabelText("Mais um"));
+    expect(screen.getByTestId("series-count")).toHaveTextContent("4");
+    expect(screen.getByText(/^4× /)).toBeOnTheScreen();
+    for (let press = 0; press < 3; press += 1) await user.press(screen.getByLabelText("Menos um"));
+    expect(screen.getByTestId("series-count")).toHaveTextContent("2");
+    await user.press(screen.getByText("6x"));
+    expect(screen.queryByTestId("series-count")).not.toBeOnTheScreen();
+  });
+
+  it("offers Parcelar off Entrada only and drops it on a switch to Entrada", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await user.press(screen.getByLabelText("Parcelar"));
+    await user.press(screen.getByText("Entrada"));
+    expect(screen.queryByLabelText("Parcelar")).not.toBeOnTheScreen();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Salário"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Salário", kind: "income", date: TODAY, note: null },
+    });
+  });
+
+  it("turns a Conta into a conta fixa with its amount and category", async () => {
+    mockGet();
+    const { user, onConvert } = await renderSheet();
+
+    expect(screen.queryByLabelText("Transformar em conta fixa")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Conta"));
+    await typeAmount(user, "3", "9", "9", "0");
+    await user.press(screen.getByText("Aluguel"));
+    expect(screen.getByText("Prefere uma conta fixa?")).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Transformar em conta fixa"));
+
+    expect(onConvert).toHaveBeenCalledWith({ amount: "39.90", categoryId: "id-Aluguel" });
   });
 });
