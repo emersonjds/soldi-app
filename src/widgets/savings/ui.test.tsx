@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
@@ -135,6 +135,18 @@ describe("SavingsScreen › Cofrinhos", () => {
     await fireEvent.press(screen.getByText("Tentar de novo"));
     expect(await screen.findByText("Guardado")).toBeOnTheScreen();
   });
+
+  it("refetches the cofrinhos on pull-to-refresh and keeps the content", async () => {
+    const get = mockApi();
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+    await screen.findByText("Guardado");
+    get.mockClear();
+
+    await act(() => screen.getByTestId("savings-scroll").props.refreshControl.props.onRefresh());
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/cofrinhos", expect.anything()));
+    expect(screen.getByText("Guardado")).toBeOnTheScreen();
+  });
 });
 
 describe("SavingsScreen › Meu ano", () => {
@@ -182,5 +194,18 @@ describe("SavingsScreen › Meu ano", () => {
     await openYear({ year: () => offline });
 
     expect(await screen.findByText("Sem internet")).toBeOnTheScreen();
+  });
+
+  it("refetches the year on pull-to-refresh and keeps the content", async () => {
+    const get = mockApi();
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+    await fireEvent.press(screen.getByText("Meu ano"));
+    await screen.findByText("Guardado em 2026");
+    get.mockClear();
+
+    await act(() => screen.getByTestId("savings-scroll").props.refreshControl.props.onRefresh());
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/reports/savings", expect.anything()));
+    expect(screen.getByText("Guardado em 2026")).toBeOnTheScreen();
   });
 });
