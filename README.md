@@ -30,7 +30,7 @@ Imports only flow downward: `app → widgets → features → entities → share
 
 ## Tooling
 
-TypeScript strict, ESLint (`eslint-config-expo`), Jest + `jest-expo` + `@testing-library/react-native` (coverage gate at 90% on all four metrics). Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
+TypeScript strict, Biome (format and lint, `biome.json`; shared `.editorconfig`), Jest + `jest-expo` + `@testing-library/react-native` (coverage gate at 90% on all four metrics). Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
 
 ```sh
 npm run typecheck

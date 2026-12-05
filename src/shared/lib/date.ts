@@ -1,7 +1,10 @@
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** Today in the device's zone as `YYYY-MM-DD`; ported from web/src/shared/lib/date.ts (D13). */
-export const todayISO = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** Today on the São Paulo calendar as `YYYY-MM-DD` (D13), whatever the device's zone. */
+export const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+/** The device-local calendar day of `date` as `YYYY-MM-DD`, e.g. the day a date picker returned. */
+export const calendarDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 const MONTH_NAMES = [
   "janeiro",
@@ -21,11 +24,34 @@ const MONTH_NAMES = [
 /** `2026-11` → `novembro de 2026`. */
 export const monthLong = (month: string) => `${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} de ${month.slice(0, 4)}`;
 
+/** `2026-11` → `novembro`. */
+export const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+
+/** `2026-11` → `nov 2026`. */
+export const monthShort = (month: string) => `${monthName(month).slice(0, 3)} ${month.slice(0, 4)}`;
+
 /** `2026-11-02` → `02/11`. */
 export const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
+const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+/** `2026-11-07` seen from `2026-11-10` → `sáb, 7 nov`; the last two days read `Hoje`/`Ontem`. */
+export const dayLabel = (date: string, today: string) => {
+  const day = `${Number(date.slice(8, 10))} ${monthName(date).slice(0, 3)}`;
+  if (date === today) return `Hoje, ${day}`;
+  if (date === previousDay(today)) return `Ontem, ${day}`;
+  return `${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]}, ${day}`;
+};
 
 /** `2026-11` plus 2 → `2027-01`; ported from web/src/shared/lib/date.ts. */
 export const addMonths = (month: string, count: number) => {
   const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + count;
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
+};
+
+/** `2026-12-01` → `2026-11-30`; noon keeps a DST shift from changing the day. */
+export const previousDay = (date: string) => {
+  const noon = new Date(`${date}T12:00:00`);
+  noon.setDate(noon.getDate() - 1);
+  return calendarDay(noon);
 };

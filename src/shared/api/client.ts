@@ -5,16 +5,15 @@ import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
 
-/**
- * The API base URL. Points at the same axum backend the web app uses
- * (see Soldi's crates/soldi-server), configurable per environment via
- * EXPO_PUBLIC_API_URL (set in .env or eas.json per build profile).
- */
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
+// getsoldi.app serves soldi-api under /api through soldi-web's Caddy (D64), with the same session cookie.
+export const apiBaseUrl = (configured: string | undefined, isDevelopment: boolean) =>
+  configured ?? (isDevelopment ? "http://localhost:8080" : "https://getsoldi.app");
 
 export const api = createClient<paths>({
-  baseUrl: API_URL,
+  baseUrl: apiBaseUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__),
   credentials: "include",
+  // Looked up per request: openapi-fetch otherwise captures the global fetch once, at import.
+  fetch: (request: Request) => globalThis.fetch(request),
 });
 
 api.use(cookieMiddleware);
@@ -24,12 +23,15 @@ export class ApiError extends Error {
   readonly errors: Schemas["FieldError"][];
   /** The problem `type`, `urn:soldi:error:<slug>` for a business rule. */
   readonly type?: string;
+  /** The problem `detail` exactly as sent; absent when the message is only the status text. */
+  readonly detail?: string;
 
-  constructor(status: number, detail: string, errors: Schemas["FieldError"][] = [], type?: string) {
-    super(detail);
+  constructor(status: number, message: string, errors: Schemas["FieldError"][] = [], type?: string, detail?: string) {
+    super(message);
     this.status = status;
     this.errors = errors;
     this.type = type;
+    this.detail = detail;
   }
 }
 
@@ -40,9 +42,14 @@ type Result<Data> = {
 };
 
 const problemOf = ({ error, response }: Result<unknown>) =>
-  new ApiError(response.status, error?.detail ?? response.statusText, error?.errors, error?.type);
+  new ApiError(response.status, error?.detail ?? response.statusText, error?.errors, error?.type, error?.detail);
 
 export const dataOrThrow = <Data>(result: Result<Data>): Data => {
   if (result.data !== undefined) return result.data;
   throw problemOf(result);
+};
+
+/** For answers without a body (204): only the status tells success. */
+export const okOrThrow = (result: Result<unknown>) => {
+  if (!result.response.ok) throw problemOf(result);
 };

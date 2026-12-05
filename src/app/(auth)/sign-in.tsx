@@ -1,8 +1,8 @@
-import { View, Text } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { LogoMark } from "@/shared/ui/logo-mark";
 import { SignInForm } from "@/features/sign-in/ui";
+import { LogoMark } from "@/shared/ui/logo-mark";
 
 export default function SignInScreen() {
   return (

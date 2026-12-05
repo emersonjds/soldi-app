@@ -1,0 +1,630 @@
+import * as Haptics from "expo-haptics";
+import * as LocalAuthentication from "expo-local-authentication";
+import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import * as SecureStore from "expo-secure-store";
+
+import RootLayout from "@/app/_layout";
+import SignInScreen from "@/app/(auth)/sign-in";
+import TabsLayout from "@/app/(tabs)/_layout";
+import AddTab from "@/app/(tabs)/add";
+import MonthScreen from "@/app/(tabs)/month";
+import SavingsScreen from "@/app/(tabs)/savings";
+import SettingsScreen from "@/app/(tabs)/settings";
+import SpendingScreen from "@/app/(tabs)/spending";
+import AddTransactionScreen from "@/app/add-transaction";
+import BillsScreen from "@/app/bills";
+import Index from "@/app/index";
+import TransactionsScreen from "@/app/transactions";
+import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
+import { forecastMockFixture } from "@/entities/forecast/fixtures";
+import { monthViewFixture } from "@/entities/month/fixtures";
+import { useSelectedMonth } from "@/entities/month/selected-month";
+import { categoryReportMockFixture } from "@/entities/report/fixtures";
+import { useLockStore } from "@/entities/session/lock";
+import { transactionsMockFixture } from "@/entities/transaction/fixtures";
+import { api, type Schemas } from "@/shared/api/client";
+
+jest.mock("@/global.css", () => ({}));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+jest.mock("expo-local-authentication", () => ({
+  hasHardwareAsync: jest.fn(),
+  isEnrolledAsync: jest.fn(),
+  authenticateAsync: jest.fn(),
+}));
+jest.mock("expo-haptics", () => ({
+  selectionAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+  ImpactFeedbackStyle: { Light: "light" },
+}));
+
+const mockedAuthentication = jest.mocked(LocalAuthentication);
+
+const promptResolvesTo = (success: boolean) => {
+  mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
+  mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+  mockedAuthentication.authenticateAsync.mockResolvedValue(
+    success ? { success: true } : { success: false, error: "user_cancel" },
+  );
+};
+
+beforeEach(() => {
+  useLockStore.setState({ locked: false, backgroundedAt: null });
+  useSelectedMonth.setState({ month: "2026-11" });
+});
+
+const user: Schemas["User"] = {
+  id: "7f1c2b8e-0000-4000-8000-000000000001",
+  email: "ana@example.com",
+  name: "Ana",
+  email_verified: true,
+  onboarded: true,
+  tour_seen: true,
+};
+
+const responseOf = (status: number) => new Response(null, { status });
+
+const monthView = (month: string, days: Schemas["Day"][] = []): Schemas["MonthView"] => ({
+  month,
+  balance_today: "1234.56",
+  balance_today_tier: "green",
+  projected_balance: "1234.56",
+  projected_tier: "green",
+  bills_of_month: [],
+  days,
+  savings: { saved: "0.00" },
+  totals: { income: "0.00", performance: "0.00", saved: "0.00", spent: "0.00" },
+});
+
+const today: Schemas["Day"] = {
+  date: "2026-11-15",
+  balance: "1234.56",
+  bills: "0.00",
+  daily: "0.00",
+  income: "0.00",
+  previsto: "0.00",
+  projected_balance: "1234.56",
+  projected_tier: "green",
+  tier: "green",
+  withdrawn: "0.00",
+  is_future: false,
+  is_today: true,
+};
+
+const settings: Schemas["Settings"] = {
+  opening_balance: "0.00",
+  opening_date: "2026-01-01",
+  tier_red: "-400.00",
+  tier_zero: "0.00",
+  tier_yellow: "1000.00",
+  tier_green: "2000.00",
+  currency: "BRL",
+  savings_target_pct: null,
+  daily_estimate: null,
+  daily_estimate_on: false,
+};
+
+const failure = new Error("500");
+
+/** One reply per API path; an Error in `overrides` answers that path with a 500. */
+const mockApi = (overrides: Record<string, unknown> = {}) =>
+  jest.spyOn(api, "GET").mockImplementation((path) => {
+    const replies: Record<string, unknown> = {
+      "/api/auth/me": user,
+      "/api/months/{month}": monthView("2026-11", [today]),
+      "/api/transactions": [],
+      "/api/forecast": forecastMockFixture,
+      "/api/reports/categories": categoryReportMockFixture,
+      "/api/cofrinhos": cofrinhosMockFixture,
+      "/api/settings": settings,
+      "/api/categories": [],
+      "/api/bills": [],
+      ...overrides,
+    };
+    const reply = replies[path];
+    return Promise.resolve(
+      reply instanceof Error
+        ? { data: undefined, error: { detail: reply.message }, response: responseOf(500) }
+        : { data: reply, error: undefined, response: responseOf(200) },
+    );
+  });
+
+const tab = (label: string) => screen.getByRole(/^(button|tab)$/, { name: new RegExp(`^${label}(, tab|$)`) });
+
+const appRoutes = {
+  _layout: RootLayout,
+  index: Index,
+  "(auth)/sign-in": SignInScreen,
+  "(tabs)/_layout": TabsLayout,
+  "(tabs)/month": MonthScreen,
+  "(tabs)/spending": SpendingScreen,
+  "(tabs)/add": AddTab,
+  "(tabs)/savings": SavingsScreen,
+  "(tabs)/settings": SettingsScreen,
+  "add-transaction": AddTransactionScreen,
+  bills: BillsScreen,
+  transactions: TransactionsScreen,
+};
+
+describe("sign-in route", () => {
+  beforeEach(() => useLockStore.getState().lock());
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens the month screen after a successful sign-in", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+    jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: user, error: undefined, response: new Response(null, { status: 200 }) });
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: undefined, error: { detail: "x" }, response: new Response(null, { status: 500 }) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
+
+    expect(screen.getByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
+    await fireEvent.changeText(emailInput, "ana@example.com");
+    await fireEvent.changeText(passwordInput, "secret");
+    await fireEvent.press(screen.getByText("Entrar"));
+
+    expect(router.getPathname()).toBe("/month");
+    expect(screen.queryByText("O Soldi está bloqueado")).not.toBeOnTheScreen();
+    expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();
+  });
+
+  it("stores the session cookie from the real response before opening the month screen", async () => {
+    const store = jest.mocked(SecureStore);
+    store.getItemAsync.mockResolvedValue(null);
+    const pathnamesWhenCookieSaved: string[] = [];
+    let router: Awaited<ReturnType<typeof renderRouter>> | undefined;
+    store.setItemAsync.mockImplementation(async () => {
+      pathnamesWhenCookieSaved.push(router?.getPathname() ?? "");
+    });
+    jest.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const json = { "content-type": "application/json" };
+      if (url.endsWith("/api/auth/sign-in")) {
+        return new Response(JSON.stringify(user), {
+          status: 200,
+          headers: { ...json, "set-cookie": "__Host-soldi_session=abc; Path=/; HttpOnly; Secure" },
+        });
+      }
+      return new Response(JSON.stringify(monthView("2026-11")), { status: 200, headers: json });
+    });
+    router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
+
+    const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
+    await fireEvent.changeText(emailInput, "ana@example.com");
+    await fireEvent.changeText(passwordInput, "secret");
+    await fireEvent.press(screen.getByText("Entrar"));
+
+    expect(store.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc");
+    expect(pathnamesWhenCookieSaved).toEqual(["/sign-in"]);
+    expect(router.getPathname()).toBe("/month");
+  });
+});
+
+describe("app entry", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sends a visitor without a stored session to sign-in", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sign-in");
+  });
+
+  it("asks a signed-in user for biometrics on cold start, then opens the month screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(true);
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    mockApi();
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("Nenhum lançamento ainda")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/month");
+    expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the month behind the lock screen when biometrics fail on cold start", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Entrar com senha" })).toBeOnTheScreen();
+    expect(screen.queryByText("Mês")).not.toBeOnTheScreen();
+  });
+
+  it("shows a spinner while the session is being checked", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockReturnValue(new Promise(() => undefined));
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/" });
+
+    expect(router.getPathname()).toBe("/");
+    expect(screen.queryByText("Entrar")).not.toBeOnTheScreen();
+  });
+});
+
+describe("lançar route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps a deep link to Lançar behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/add-transaction" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Salvar")).not.toBeOnTheScreen();
+  });
+});
+
+describe("add tab route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sends a deep link to the add tab on to Lançar", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: [], error: undefined, response: responseOf(200) });
+
+    const router = await renderRouter(appRoutes, { initialUrl: "/add" });
+
+    expect(router.getPathname()).toBe("/add-transaction");
+  });
+});
+
+describe("contas fixas route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps a deep link to Contas fixas behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Nova conta fixa")).not.toBeOnTheScreen();
+  });
+});
+
+describe("month screen", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("shows the hero and every card of the month", async () => {
+    mockApi({ "/api/months/{month}": monthViewFixture });
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    expect(screen.getByText("novembro de 2026")).toBeOnTheScreen();
+    expect(await screen.findByText("Saldo hoje")).toBeOnTheScreen();
+    for (const title of ["Contas do mês", "Termômetro do mês", "Lançamentos", "Próximos meses"]) {
+      expect(await screen.findByText(title)).toBeOnTheScreen();
+    }
+    expect(screen.queryByText("Sair")).not.toBeOnTheScreen();
+  });
+
+  it("keeps the other cards when the forecast fails", async () => {
+    mockApi({ "/api/forecast": failure });
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    expect(await screen.findByText("Não deu para carregar esta parte.", {}, { timeout: 3000 })).toBeOnTheScreen();
+    expect(screen.getAllByText("Tentar de novo")).toHaveLength(1);
+    expect(screen.getByText("Saldo hoje")).toBeOnTheScreen();
+    expect(screen.getByText("Próximos meses")).toBeOnTheScreen();
+  });
+
+  it("picks a month from Próximos meses", async () => {
+    mockApi();
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: /mar 2027/ }));
+
+    expect(await screen.findByText("março de 2027")).toBeOnTheScreen();
+    expect(jest.mocked(Haptics).selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens Lançar from the empty month's Lançar agora", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    expect(await screen.findByText("Nenhum lançamento ainda")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText("Lançar agora"));
+
+    expect(router.getPathname()).toBe("/add-transaction");
+  });
+
+  it("opens Contas fixas from Ver todas", async () => {
+    mockApi({ "/api/months/{month}": monthViewFixture });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByText("Ver todas"));
+
+    expect(router.getPathname()).toBe("/bills");
+  });
+
+  it("moves to the previous and next months", async () => {
+    const getSpy = mockApi();
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByLabelText("Mês anterior"));
+    expect(screen.getByText("outubro de 2026")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText("Próximo mês"));
+    await fireEvent.press(screen.getByLabelText("Próximo mês"));
+    expect(screen.getByText("dezembro de 2026")).toBeOnTheScreen();
+    expect(getSpy).toHaveBeenCalledWith("/api/months/{month}", { params: { path: { month: "2026-10" } } });
+    expect(getSpy).toHaveBeenCalledWith("/api/months/{month}", { params: { path: { month: "2026-12" } } });
+  });
+
+  it("opens the settings tab", async () => {
+    mockApi();
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(tab("Ajustes"));
+
+    expect(await screen.findByRole("button", { name: "Contas fixas" })).toBeOnTheScreen();
+  });
+});
+
+describe("lançamentos route", () => {
+  const faturaDay = { ...transactionsMockFixture[0], id: "tx-23", date: "2026-11-23", note: "Fatura Nubank" };
+  const categoryUuid = "0b6f6a1e-3c2d-4e5f-8a9b-1c2d3e4f5a6b";
+
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("opens Lançamentos filtered to the red day from the alert", async () => {
+    mockApi({ "/api/months/{month}": monthViewFixture, "/api/transactions": [faturaDay, ...transactionsMockFixture] });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByText("Ver o dia ›"));
+
+    expect(router.getPathname()).toBe("/transactions");
+    expect(await screen.findByText("Fatura Nubank")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 23")).toBeOnTheScreen();
+    expect(screen.queryByText("Pão de Açúcar")).not.toBeOnTheScreen();
+  });
+
+  it("clears the filter with Tirar filtro and shows the whole month", async () => {
+    mockApi({ "/api/transactions": [faturaDay, ...transactionsMockFixture] });
+    await renderRouter(appRoutes, { initialUrl: "/transactions?day=2026-11-23" });
+
+    await fireEvent.press(await screen.findByLabelText("Tirar filtro"));
+
+    expect(await screen.findByText("Pão de Açúcar")).toBeOnTheScreen();
+    expect(screen.queryByText("Dia 23")).not.toBeOnTheScreen();
+  });
+
+  it("opens Lançamentos unfiltered on the same month", async () => {
+    const getSpy = mockApi({ "/api/transactions": transactionsMockFixture });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByLabelText("Mês anterior"));
+    await fireEvent.press(await screen.findByText("Ver o mês inteiro ›"));
+
+    expect(router.getPathname()).toBe("/transactions");
+    expect(await screen.findByText("Pão de Açúcar")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Tirar filtro")).not.toBeOnTheScreen();
+    const spy: jest.SpyInstance = getSpy;
+    const transactionCalls = spy.mock.calls.filter(([path]) => path === "/api/transactions");
+    expect(transactionCalls.at(-1)).toEqual([
+      "/api/transactions",
+      { params: { query: { month: "2026-10", category_id: undefined } } },
+    ]);
+  });
+
+  it("says Nada neste dia. on a deep link to a day with no entries", async () => {
+    mockApi({ "/api/transactions": transactionsMockFixture });
+    await renderRouter(appRoutes, { initialUrl: "/transactions?day=2026-11-04" });
+
+    expect(await screen.findByText("Nada neste dia.")).toBeOnTheScreen();
+  });
+
+  it("says so when the category has no entries this month", async () => {
+    mockApi();
+    await renderRouter(appRoutes, { initialUrl: `/transactions?categoryId=${categoryUuid}` });
+
+    expect(await screen.findByText("Nada nesta categoria em novembro.")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["a non-date day", "day=abc"],
+    ["a month as the day", "day=2026-11"],
+    ["a day that is not on the calendar", "day=2026-02-30"],
+    ["a repeated day", "day=2026-11-23&day=2026-11-24"],
+    ["a category id that is not a UUID", "categoryId=cat-Mercado"],
+    ["a repeated category id", `categoryId=${categoryUuid}&categoryId=${categoryUuid}`],
+  ])("ignores %s and lists the whole shared month", async (_case, query) => {
+    const getSpy = mockApi({ "/api/transactions": [faturaDay, ...transactionsMockFixture] });
+    await renderRouter(appRoutes, { initialUrl: `/transactions?${query}` });
+
+    expect(await screen.findByText("Pão de Açúcar")).toBeOnTheScreen();
+    expect(screen.getByText("Fatura Nubank")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Tirar filtro")).not.toBeOnTheScreen();
+    const spy: jest.SpyInstance = getSpy;
+    const transactionCalls = spy.mock.calls.filter(([path]) => path === "/api/transactions");
+    expect(transactionCalls.at(-1)).toEqual([
+      "/api/transactions",
+      { params: { query: { month: "2026-11", category_id: undefined } } },
+    ]);
+  });
+
+  it("asks the API for the category of a UUID categoryId", async () => {
+    const getSpy = mockApi();
+    await renderRouter(appRoutes, { initialUrl: `/transactions?categoryId=${categoryUuid}` });
+
+    await screen.findByText("Nada nesta categoria em novembro.");
+    const spy: jest.SpyInstance = getSpy;
+    const transactionCalls = spy.mock.calls.filter(([path]) => path === "/api/transactions");
+    expect(transactionCalls.at(-1)).toEqual([
+      "/api/transactions",
+      { params: { query: { month: "2026-11", category_id: categoryUuid } } },
+    ]);
+  });
+
+  it("keeps a deep link to Lançamentos behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    mockApi({ "/api/transactions": transactionsMockFixture });
+
+    await renderRouter(appRoutes, { initialUrl: "/transactions" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Pão de Açúcar")).not.toBeOnTheScreen();
+  });
+});
+
+describe("tab bar", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const monthLoads = () => mockApi();
+
+  it("shows the five tabs with the Lançar button in the middle", async () => {
+    monthLoads();
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    for (const label of ["Mês", "Para onde vai", "Economia", "Ajustes"]) {
+      expect(tab(label)).toBeOnTheScreen();
+    }
+    expect(screen.getByRole("button", { name: "Lançar" })).toBeOnTheScreen();
+  });
+
+  it.each(["/month", "/spending", "/savings", "/settings"])(
+    "opens Lançar from the center button on %s",
+    async (initialUrl) => {
+      monthLoads();
+      const router = await renderRouter(appRoutes, { initialUrl });
+
+      await fireEvent.press(screen.getByRole("button", { name: "Lançar" }));
+
+      expect(router.getPathname()).toBe("/add-transaction");
+    },
+  );
+
+  it("keeps the month picked on Mês when opening Para onde vai", async () => {
+    monthLoads();
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByLabelText("Próximo mês"));
+    await fireEvent.press(tab("Para onde vai"));
+
+    expect(router.getPathname()).toBe("/spending");
+    expect(screen.getByRole("header", { name: "Para onde vai" })).toBeOnTheScreen();
+    expect(screen.getAllByText("dezembro de 2026").length).toBeGreaterThan(0);
+    expect(screen.queryByText("novembro de 2026")).not.toBeOnTheScreen();
+  });
+});
+
+describe("settings screen", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("opens Contas fixas from Ajustes", async () => {
+    jest.spyOn(api, "GET").mockImplementation((path) =>
+      Promise.resolve({
+        data: path === "/api/months/{month}" ? monthView("2026-11") : [],
+        error: undefined,
+        response: responseOf(200),
+      }),
+    );
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Contas fixas" }));
+
+    expect(router.getPathname()).toBe("/bills");
+    expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeOnTheScreen();
+  });
+
+  it("signs out, clearing the stored session and returning to sign-in", async () => {
+    mockApi();
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+
+    expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sign-in");
+  });
+
+  it("signs out locally and returns to sign-in when the server cannot be reached", async () => {
+    mockApi();
+    jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(router.getPathname()).toBe("/sign-in");
+  });
+
+  it("never shows the previous account's month after another account signs in", async () => {
+    const otherUser: Schemas["User"] = {
+      ...user,
+      id: "7f1c2b8e-0000-4000-8000-000000000002",
+      email: "bia@example.com",
+    };
+    mockApi();
+    jest
+      .spyOn(api, "POST")
+      .mockResolvedValueOnce({ data: undefined, error: undefined, response: responseOf(204) })
+      .mockResolvedValueOnce({ data: otherUser, error: undefined, response: responseOf(200) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+    expect((await screen.findAllByText(/1\.234,56/)).length).toBeGreaterThan(0);
+    mockApi({
+      "/api/months/{month}": { ...monthView("2026-11", [today]), balance_today: "50.00", projected_balance: "50.00" },
+    });
+
+    await fireEvent.press(tab("Ajustes"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await screen.findByText("Entre para ver seu termômetro do mês");
+    const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
+    await fireEvent.changeText(emailInput, "bia@example.com");
+    await fireEvent.changeText(passwordInput, "secret");
+    await fireEvent.press(screen.getByText("Entrar"));
+
+    expect(router.getPathname()).toBe("/month");
+    expect(screen.queryByText(/1\.234,56/)).not.toBeOnTheScreen();
+    expect((await screen.findAllByText(/R\$\s50,00/)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("month screen without a fixed clock", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("offers a retry when the month still fails after the automatic retry", async () => {
+    mockApi({ "/api/months/{month}": failure });
+
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    expect(await screen.findByText("Não deu para carregar esta parte.", {}, { timeout: 3000 })).toBeOnTheScreen();
+    mockApi();
+    await fireEvent.press(screen.getByText("Tentar de novo"));
+    expect((await screen.findAllByText(/1\.234,56/)).length).toBeGreaterThan(0);
+  });
+});

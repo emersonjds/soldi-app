@@ -31,10 +31,11 @@ export const cookieMiddleware = {
     return request;
   },
 
-  async onResponse({ response }: { response: Response }) {
+  // Returns nothing: openapi-fetch rejects a returned response that fails `instanceof Response`, and React
+  // Native's fetch Response is not the global class (SOLM-54).
+  async onResponse({ response }: { response: Response }): Promise<void> {
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) await sessionCookieStore.save(setCookie);
     if (response.status === 401) await sessionCookieStore.clear();
-    return response;
   },
 };

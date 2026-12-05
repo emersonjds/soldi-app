@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import { Text, XStack, YStack } from "tamagui";
+
+/** Card section title with an optional caption and trailing link or chip. */
+export const SectionHeader = ({
+  title,
+  caption,
+  trailing,
+}: {
+  title: string;
+  caption?: string;
+  trailing?: ReactNode;
+}) => (
+  <XStack items="center" justify="space-between" gap={8}>
+    <YStack flex={1}>
+      <Text accessibilityRole="header" fontSize={16} lineHeight="24px" fontWeight="600" color="foreground">
+        {title}
+      </Text>
+      {caption ? (
+        <Text fontSize={11} lineHeight="14px" fontWeight="500" color={"mutedForeground"}>
+          {caption}
+        </Text>
+      ) : null}
+    </YStack>
+    {trailing}
+  </XStack>
+);
