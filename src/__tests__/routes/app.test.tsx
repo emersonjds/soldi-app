@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
+import { router as navigation } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { AppState, type AppStateStatus } from "react-native";
@@ -12,6 +13,9 @@ import MonthScreen from "@/app/(tabs)/month";
 import SavingsScreen from "@/app/(tabs)/savings";
 import SettingsScreen from "@/app/(tabs)/settings";
 import SpendingScreen from "@/app/(tabs)/spending";
+import AccountRoute from "@/app/account";
+import ChangePasswordScreen from "@/app/account/change-password";
+import DeleteAccountScreen from "@/app/account/delete";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
 import EditBillScreen from "@/app/bills/[id]/edit";
@@ -21,6 +25,8 @@ import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
+import EraseTransactionsScreen from "@/app/settings/erase-transactions";
+import ThermometerScreen from "@/app/thermometer";
 import EditTransactionScreen from "@/app/transaction/[id]";
 import TransactionsScreen from "@/app/transactions";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
@@ -42,6 +48,9 @@ jest.mock("expo-local-authentication", () => ({
   hasHardwareAsync: jest.fn(),
   isEnrolledAsync: jest.fn(),
   authenticateAsync: jest.fn(),
+}));
+jest.mock("@/widgets/settings-menu/confirm-sign-out", () => ({
+  confirmSignOut: (signOut: () => void) => signOut(),
 }));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(async () => undefined),
@@ -152,6 +161,9 @@ const appRoutes = {
   "(tabs)/add": AddTab,
   "(tabs)/savings": SavingsScreen,
   "(tabs)/settings": SettingsScreen,
+  account: AccountRoute,
+  "account/change-password": ChangePasswordScreen,
+  "account/delete": DeleteAccountScreen,
   "add-transaction": AddTransactionScreen,
   bills: BillsScreen,
   "bills/new": NewBillScreen,
@@ -160,6 +172,8 @@ const appRoutes = {
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
+  "settings/erase-transactions": EraseTransactionsScreen,
+  thermometer: ThermometerScreen,
   transactions: TransactionsScreen,
   "transaction/[id]": EditTransactionScreen,
 };
@@ -586,6 +600,20 @@ describe("settings screen", () => {
     expect(router.getPathname()).toBe("/sign-in");
   });
 
+  it("leaves nothing signed-in behind Entrar after signing out", async () => {
+    mockApi();
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
+    await act(() => navigation.push("/(tabs)/settings"));
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sign-in");
+    expect(navigation.canGoBack()).toBe(false);
+  });
+
   it("signs out locally and returns to sign-in when the server cannot be reached", async () => {
     mockApi();
     jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
@@ -627,6 +655,145 @@ describe("settings screen", () => {
     expect(screen.queryByText(/1\.234,56/)).not.toBeOnTheScreen();
     expect((await screen.findAllByText(/R\$\s50,00/)).length).toBeGreaterThan(0);
   });
+});
+
+describe("termômetro route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens Termômetro from Ajustes with the saved bounds", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: /^Faixas e saldo inicial/ }));
+
+    expect(router.getPathname()).toBe("/thermometer");
+    expect(await screen.findByRole("button", { name: /^Crítico abaixo de .*400,00/ })).toBeOnTheScreen();
+  });
+
+  it("keeps a deep link to Termômetro behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/thermometer" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Crítico abaixo de")).not.toBeOnTheScreen();
+  });
+});
+
+describe("minha conta routes", () => {
+  beforeEach(() => jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["Mês", "/month"],
+    ["Para onde vai", "/spending"],
+    ["Economia", "/savings"],
+  ])("opens Minha conta from the avatar on %s and goes back to it", async (_tab, path) => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: path });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
+
+    expect(router.getPathname()).toBe("/account");
+    expect(await screen.findByRole("button", { name: "Nome, Ana" })).toBeOnTheScreen();
+    await act(() => navigation.back());
+    expect(router.getPathname()).toBe(path);
+  });
+
+  it("opens Alterar senha from the Senha row", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/account" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Senha" }));
+
+    expect(router.getPathname()).toBe("/account/change-password");
+    expect(screen.getByLabelText("Senha atual")).toBeOnTheScreen();
+  });
+
+  const deleteFromMonth = async () => {
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Excluir conta" }));
+    expect(router.getPathname()).toBe("/account/delete");
+    await fireEvent.changeText(screen.getByLabelText("Sua senha"), "my-password");
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir conta" }));
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    return router;
+  };
+
+  it("deletes the account from Minha conta and lands on Entrar with nothing signed-in behind it", async () => {
+    mockApi();
+    jest.spyOn(api, "DELETE").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const router = await deleteFromMonth();
+
+    expect(router.getPathname()).toBe("/sign-in");
+    expect(screen.getByText("Conta excluída")).toBeOnTheScreen();
+    expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
+    expect(navigation.canGoBack()).toBe(false);
+  });
+
+  it("lands on Entrar saying the session expired when it was already gone, without reporting the account deleted", async () => {
+    mockApi();
+    jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: { detail: "Unauthorized" }, response: responseOf(401) });
+
+    const router = await deleteFromMonth();
+
+    expect(router.getPathname()).toBe("/sign-in");
+    expect(screen.getByText("Sua sessão expirou. Entre de novo para excluir a conta.")).toBeOnTheScreen();
+    expect(screen.queryByText("Conta excluída")).not.toBeOnTheScreen();
+    expect(jest.mocked(SecureStore).deleteItemAsync).not.toHaveBeenCalledWith("soldi-device-cookie");
+    expect(navigation.canGoBack()).toBe(false);
+  });
+
+  it.each([
+    ["/account/change-password", "/account"],
+    ["/account/delete", "/account"],
+    ["/settings/erase-transactions", "/settings"],
+  ] as const)("closes %s back to the screen that opened it, or onto %s from a cold deep link", async (path, parent) => {
+    mockApi({ "/api/transactions/count": { count: 3 } });
+    const router = await renderRouter(appRoutes, { initialUrl: parent });
+    await screen.findByText(/ana@example\.com|Apagar lançamentos/);
+    await act(() => navigation.push(path));
+    await fireEvent.press(await screen.findByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe(parent);
+
+    await act(() => navigation.replace(path));
+    expect(navigation.canGoBack()).toBe(false);
+    await fireEvent.press(await screen.findByRole("button", { name: "Fechar" }));
+    expect(router.getPathname()).toBe(parent);
+  });
+
+  it("opens Apagar lançamentos from Ajustes", async () => {
+    mockApi({ "/api/transactions/count": { count: 3 } });
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Apagar lançamentos" }));
+
+    expect(router.getPathname()).toBe("/settings/erase-transactions");
+    expect(await screen.findByText(/^Apaga 3 lançamentos de /)).toBeOnTheScreen();
+  });
+
+  it.each(["/account", "/account/change-password", "/account/delete", "/settings/erase-transactions"])(
+    "keeps a deep link to %s behind the lock screen",
+    async (path) => {
+      useLockStore.getState().lock();
+      promptResolvesTo(false);
+      jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+      await renderRouter(appRoutes, { initialUrl: path });
+
+      expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+      expect(screen.queryByText("ana@example.com")).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("Senha atual")).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("Sua senha")).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("Digite APAGAR para confirmar")).not.toBeOnTheScreen();
+    },
+  );
 });
 
 describe("month screen without a fixed clock", () => {

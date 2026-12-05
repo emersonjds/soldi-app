@@ -69,7 +69,7 @@ describe("useSaveToCofrinho", () => {
     });
     await act(async () => answer(created({ id: "tx-1" })));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    for (const key of ["cofrinhos", "month", "transactions", "forecast", "report"])
+    for (const key of ["cofrinhos", "month", "transactions", "transaction-count", "forecast", "report"])
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
   });
 

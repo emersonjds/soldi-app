@@ -38,7 +38,7 @@ const patchBalance = async (client: QueryClient, { categoryId, amount }: Move, s
 // A guardado or a resgate is an entry: it moves the month, its ledger, the forecast and the reports too.
 const refresh = (client: QueryClient) =>
   Promise.all(
-    ["cofrinhos", "month", "transactions", "forecast", "report"].map((key) =>
+    ["cofrinhos", "month", "transactions", "transaction-count", "forecast", "report"].map((key) =>
       client.invalidateQueries({ queryKey: [key] }),
     ),
   );

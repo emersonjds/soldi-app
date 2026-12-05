@@ -10,6 +10,8 @@ import {
   unhideTransactions,
   useCreateTransaction,
   useDeleteTransaction,
+  useEraseTransactions,
+  useTransactionCount,
   useTransactions,
   useUpdateTransaction,
 } from "./model";
@@ -158,5 +160,39 @@ describe("hideTransactions", () => {
 
     await act(async () => unhideTransactions(hidden));
     expect(result.current.data).toHaveLength(transactionsMockFixture.length);
+  });
+});
+
+describe("useTransactionCount", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("counts the entries of a period", async () => {
+    const get = jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: { count: 42 }, error: undefined, response: new Response() });
+
+    const { result } = await renderHook(() => useTransactionCount("2026-11"), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.data).toBe(42));
+    expect(get).toHaveBeenCalledWith("/api/transactions/count", { params: { query: { period: "2026-11" } } });
+  });
+});
+
+describe("useEraseTransactions", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("deletes a period and refetches the ledger", async () => {
+    const remove = jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: { deleted: 42 }, error: undefined, response: new Response() });
+    const queryClient = createTestQueryClient();
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useEraseTransactions(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("2026"));
+
+    expect(remove).toHaveBeenCalledWith("/api/transactions", { params: { query: { period: "2026" } } });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["transactions"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["month"] });
   });
 });

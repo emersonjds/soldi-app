@@ -230,7 +230,7 @@ export const SpendingReport = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <ScreenHeader title="Para onde vai" />
+      <ScreenHeader title="Para onde vai" onAvatarPress={() => router.push("/account")} />
       <ScrollView
         testID="spending-scroll"
         contentContainerClassName="grow gap-3 px-4 pb-6"
