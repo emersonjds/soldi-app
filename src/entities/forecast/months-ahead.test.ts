@@ -1,5 +1,5 @@
-import { FORECAST, FORECAST_LATE_OPENING, forecastFixture, forecastMockFixture } from "./fixtures";
-import { monthsAhead } from "./months-ahead";
+import { FORECAST, FORECAST_LATE_OPENING, forecastFixture, forecastMockFixture, WEB_BOUNDS } from "./fixtures";
+import { monthsAhead, withDraft } from "./months-ahead";
 
 describe("monthsAhead", () => {
   it("gives the owner's next six months by their lowest tier and red days", () => {
@@ -70,5 +70,40 @@ describe("monthsAhead", () => {
       redDays: 5,
     });
     expect(tiles[0]).toMatchObject({ lowest: "light_red", low: "-312.40" });
+  });
+});
+
+describe("withDraft", () => {
+  it("lowers every day on and after the draft and recolors it", () => {
+    const after = withDraft(FORECAST.days, [{ date: "2026-11-12", cents: -100_000 }], WEB_BOUNDS);
+    const on = (date: string) => after.find((day) => day.date === date);
+
+    expect(on("2026-11-11")).toMatchObject({ projected_balance: "6150.00", projected_tier: "green" });
+    expect(on("2026-11-12")).toMatchObject({ projected_balance: "5150.00", projected_tier: "green" });
+    expect(on("2026-11-30")).toMatchObject({ projected_balance: "-509.00", projected_tier: "red" });
+  });
+
+  it("shifts every day for a draft dated before the forecast starts", () => {
+    const flat = forecastFixture("2026-11-10", "2026-11-10", "2027-10-31", [["2026-11-10", "1842.10"]]);
+    const after = withDraft(flat.days, [{ date: "2026-11-05", cents: -5_000 }], WEB_BOUNDS);
+    expect(after.every((day) => day.projected_balance === "1792.10")).toBe(true);
+  });
+
+  it("sums every parcela dated on or before each day, a zero-cent one changing nothing", () => {
+    const flat = forecastFixture("2026-11-10", "2026-11-10", "2027-01-31", [["2026-11-10", "100.00"]]);
+    const rows = [
+      { date: "2026-11-10", cents: -3_333 },
+      { date: "2026-12-10", cents: 0 },
+      { date: "2027-01-10", cents: -3_334 },
+    ];
+    const after = withDraft(flat.days, rows, WEB_BOUNDS);
+    const on = (date: string) => after.find((day) => day.date === date)?.projected_balance;
+
+    expect([on("2026-11-10"), on("2026-12-31"), on("2027-01-09"), on("2027-01-10")]).toEqual([
+      "66.67",
+      "66.67",
+      "66.67",
+      "33.33",
+    ]);
   });
 });
