@@ -1,3 +1,5 @@
+import { Pressable } from "react-native";
+
 import type { Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 import { ListRow } from "@/shared/ui/list-row";
@@ -23,10 +25,15 @@ const toneOf = ({ kind }: Schemas["Transaction"], future: boolean) => {
   return kind === "income" ? "income" : "neutral";
 };
 
+type TransactionRowProps = {
+  transaction: Schemas["Transaction"];
+  onPress?: (transaction: Schemas["Transaction"]) => void;
+};
+
 /** One lançamento: note or category name, kind caption with the series badge; a future date is muted "Previsto". */
-export const TransactionRow = ({ transaction }: { transaction: Schemas["Transaction"] }) => {
+export const TransactionRow = ({ transaction, onPress }: TransactionRowProps) => {
   const future = transaction.date > todayISO();
-  return (
+  const row = (
     <ListRow
       icon={transaction.category.icon}
       color={transaction.category.color}
@@ -35,5 +42,11 @@ export const TransactionRow = ({ transaction }: { transaction: Schemas["Transact
       muted={future}
       trailing={<Money amount={transaction.amount} tone={toneOf(transaction, future)} />}
     />
+  );
+  if (!onPress) return row;
+  return (
+    <Pressable accessibilityRole="button" className="active:bg-muted" onPress={() => onPress(transaction)}>
+      {row}
+    </Pressable>
   );
 };
