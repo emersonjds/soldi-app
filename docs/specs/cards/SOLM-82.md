@@ -41,6 +41,7 @@ Every screen built so far moves to RNR components instead of the hand-rolled one
      - `src/app/bills/[id]/edit.tsx`
      - `src/app/bills/[id]/pay.tsx`
      - Params: `id` plus `month`. The feature reads the bill from the existing bills query (`entities/bill/model`), with no new endpoint.
+     - Exception: pay reads the row from `useMonth(month)`'s `bills_of_month`, since paid, overdue, skipped and the month's amount live only there; `month` is the row's due-date month, so a bill carried overdue into a later month (D17) opens on its own month, and only an unpaid, unskipped variable row opens the amount sheet (anything else shows `Conta não encontrada`).
    - The overlay dismiss and Fechar behaviors stay: closing calls `router.back()`.
    - The surface must be opaque (`bg-background`).
 5. **Layouts come from the Stitch HTML.** `docs/design/stitch/<screen>-mobile.html` is Tailwind markup.
