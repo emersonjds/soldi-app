@@ -36,10 +36,18 @@ name: Month
     element:
       text: ".*42 reais e 50 centavos.*"
 - takeScreenshot: month-november
-- tapOn: "Ajustes, tab.*"
+# The first tap after a scroll only stops its momentum.
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-settings
+- assertVisible: "Ajustes"
+# Maestro counts Sair as visible while it sits under the tab bar, where its tap lands on Mês; centering lifts it clear.
 - scrollUntilVisible:
-    element: Sair
-- tapOn: Sair
+    element:
+      id: sign-out
+    centerElement: true
+- tapOn:
+    id: sign-out
 # iOS confirms in an action sheet whose destructive option is also "Sair".
 - assertVisible: Sair da conta?
 - tapOn:
