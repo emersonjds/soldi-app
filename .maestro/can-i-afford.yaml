@@ -1,0 +1,37 @@
+appId: app.getsoldi.mobile
+name: Can I afford
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- scrollUntilVisible:
+    element: Posso comprar isso\?.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Posso comprar isso\?.*
+- assertVisible: Simule uma compra. Nada é lançado.
+- tapOn: "1"
+- tapOn: "0"
+- tapOn: "0"
+- tapOn: "00"
+- tapOn: "0"
+- tapOn: Parcelado
+- tapOn: Mais uma parcela
+- tapOn: Simular
+- scrollUntilVisible:
+    element: Com a compra
+    direction: DOWN
+- assertVisible: (Cabe no seu mês|Em .* você fica no vermelho.*)
+- takeScreenshot: can-i-afford
