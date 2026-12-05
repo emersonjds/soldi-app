@@ -57,13 +57,11 @@ const refusal = {
 };
 
 const mockCategories = (fail = false) =>
-  jest
-    .spyOn(api, "GET")
-    .mockImplementation(() =>
-      fail
-        ? Promise.reject(new TypeError("Network request failed"))
-        : Promise.resolve({ data: categories, error: undefined, response: new Response() }),
-    );
+  jest.spyOn(api, "GET").mockImplementation((path) => {
+    if (fail) return Promise.reject(new TypeError("Network request failed"));
+    const data = path === "/api/months/{month}" ? { bills_of_month: [] } : categories;
+    return Promise.resolve({ data, error: undefined, response: new Response() });
+  });
 
 const renderSheet = async (bill?: Bill, readyText = "Aluguel") => {
   const onClose = jest.fn();
