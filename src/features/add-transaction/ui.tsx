@@ -66,7 +66,7 @@ const SwitchRow = ({
 }) => (
   <View className="min-h-11 flex-row items-center justify-between gap-3">
     <Text className="text-label-md font-semibold text-foreground">{label}</Text>
-    <Switch accessibilityLabel={label} checked={checked} onCheckedChange={onChange} />
+    <Switch testID={`switch-${label}`} accessibilityLabel={label} checked={checked} onCheckedChange={onChange} />
   </View>
 );
 
