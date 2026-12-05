@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { api } from "@/shared/api/client";
@@ -110,7 +110,7 @@ describe("SignUpForm", () => {
 
     await fireEvent.changeText(emailInput, "bia@example.com");
 
-    expect(screen.queryByText("Este e-mail já tem conta.")).not.toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText("Este e-mail já tem conta.")).not.toBeOnTheScreen());
   });
 
   it("shows the field errors instead of a stale server error on the next submit", async () => {
