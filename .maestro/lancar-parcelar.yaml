@@ -18,19 +18,22 @@ name: Lançar parcelado e repetido
 # R$ 100,00 in 3 parcels: the last takes the cent.
 - tapOn: Lançar
 - assertVisible: Fechar
+- assertVisible: Salvar
 # The big amount digit also reads "0": "00" keys never collide with it.
 - tapOn: "1"
 - tapOn: "00"
 - tapOn: "00"
 - assertVisible: R\$.100,00
 - tapOn: ${E2E_CATEGORY}
+# The keypad and Salvar are pinned: the options scroll above them, and a switch turned on scrolls to its own.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 20%
 - tapOn:
     id: switch-Parcelar
 - tapOn: 3x
 - assertVisible: "3× R\\$.33,33 \\(última R\\$.33,34\\)"
 - takeScreenshot: lancar-parcelar-sheet
-- scrollUntilVisible:
-    element: Salvar
 - tapOn: Salvar
 - assertVisible: Saldo hoje
 - scrollUntilVisible:
@@ -43,13 +46,14 @@ name: Lançar parcelado e repetido
 - tapOn: "00"
 - assertVisible: R\$.12,00
 - tapOn: ${E2E_CATEGORY}
+- swipe:
+    start: 50%, 60%
+    end: 50%, 20%
 - tapOn:
     id: switch-Repetir
 - tapOn: Mensal
 - tapOn: 3x
 - assertVisible: "3× R\\$.12,00 · até .*"
-- scrollUntilVisible:
-    element: Salvar
 - tapOn: Salvar
 - assertNotVisible: Fechar
 # Both new rows carry the series badge.
