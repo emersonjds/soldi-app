@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Projeção — Onboarding</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2d3136",
+            "on-tertiary-container": "#fff2da",
+            "surface-container-high": "#e5e8ef",
+            "surface": "#f7f9ff",
+            "primary-fixed": "#abf0e0",
+            "inverse-primary": "#8fd4c4",
+            "on-secondary-fixed-variant": "#673c1d",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#febf96",
+            "surface-tint": "#21695d",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-primary-fixed-variant": "#005045",
+            "on-surface-variant": "#3f4946",
+            "primary-container": "#357a6d",
+            "secondary-fixed": "#ffdcc7",
+            "inverse-on-surface": "#eef1f8",
+            "surface-container-highest": "#e0e2e9",
+            "surface-container-lowest": "#ffffff",
+            "secondary": "#835332",
+            "surface-dim": "#d7dae1",
+            "surface-bright": "#f7f9ff",
+            "on-primary-fixed": "#00201b",
+            "surface-variant": "#e0e2e9",
+            "on-primary-container": "#c3fff0",
+            "on-primary": "#ffffff",
+            "primary": "#166155",
+            "outline-variant": "#bec9c5",
+            "outline": "#6f7976",
+            "on-surface": "#181c21",
+            "tertiary": "#6a5418",
+            "on-secondary-container": "#794b2b",
+            "surface-container": "#ebeef5",
+            "tertiary-fixed-dim": "#e1c37c",
+            "on-secondary-fixed": "#311300",
+            "tertiary-container": "#846c2e",
+            "on-background": "#181c21",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-tertiary-fixed": "#251a00",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#ffdf95",
+            "surface-container-low": "#f1f4fa",
+            "secondary-fixed-dim": "#f8b991",
+            "error-container": "#ffdad6",
+            "background": "#f7f9ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "margin-mobile": "1.25rem",
+            "margin": "1.5rem",
+            "gutter-mobile": "0.75rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "display-currency": ["Inter"],
+            "headline-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "caption": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-cents": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<!-- Mobile 390x844 Portrait Canvas -->
+<main class="w-full max-w-[390px] min-h-screen flex flex-col justify-between px-margin-mobile pt-6 pb-8">
+<!-- Top-right Skip Action -->
+<header class="w-full flex justify-end items-center pt-2">
+<a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface min-h-[44px] min-w-[44px] flex items-center justify-end px-2 transition-colors active:scale-95" href="#pular">
+        Pular
+      </a>
+</header>
+<!-- Center Content: Illustration Card + Copy -->
+<section class="flex-1 flex flex-col items-center justify-center my-auto py-4">
+<!-- Clean White Rounded Card (16px radius, 1px border, soft shadow) -->
+<div class="w-full bg-surface-container-lowest border border-surface-container-highest rounded-2xl p-6 card-shadow mb-8">
+<!-- Flat Vector Line Illustration: Horizontal Budget Thermometer & Projection Pin -->
+<svg aria-label="Ilustração de termômetro financeiro com projeção para zona de atenção" class="w-full h-auto" fill="none" viewbox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+<!-- Subtle background timeline grid lines -->
+<line stroke="#E6E7EA" stroke-dasharray="3 3" stroke-width="1" x1="24" x2="276" y1="112" y2="112"></line>
+<!-- "Hoje" (Today) Vertical Marker -->
+<line stroke="#357A6D" stroke-linecap="round" stroke-width="1.5" x1="88" x2="88" y1="68" y2="124"></line>
+<circle cx="88" cy="112" fill="#FFFFFF" r="3.5" stroke="#357A6D" stroke-width="1.75"></circle>
+<text fill="#357A6D" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle" x="88" y="142">Hoje</text>
+<!-- Horizontal 5-Tier Thermometer Strip (Mel e Menta spectrum) -->
+<!-- Tier 1: Folga (#357A6D) -->
+<rect fill="#357A6D" fill-opacity="0.18" height="10" rx="5" stroke="#357A6D" stroke-width="1.25" width="48" x="24" y="88"></rect>
+<!-- Tier 2: Confortável (#6FAE7F) -->
+<rect fill="#6FAE7F" fill-opacity="0.22" height="10" rx="3" stroke="#6FAE7F" stroke-width="1.25" width="48" x="75" y="88"></rect>
+<!-- Tier 3: Apertado (#D9A93A) -->
+<rect fill="#D9A93A" fill-opacity="0.22" height="10" rx="3" stroke="#D9A93A" stroke-width="1.25" width="48" x="126" y="88"></rect>
+<!-- Tier 4: Atenção (#DD7A4A) -->
+<rect fill="#DD7A4A" fill-opacity="0.22" height="10" rx="3" stroke="#DD7A4A" stroke-width="1.25" width="48" x="177" y="88"></rect>
+<!-- Tier 5: Crítico (#C94A4A) -->
+<rect fill="#C94A4A" fill-opacity="0.24" height="10" rx="5" stroke="#C94A4A" stroke-width="1.5" width="48" x="228" y="88"></rect>
+<!-- Dashed Projection Arc from Hoje to Crítico/Warning Zone -->
+<path d="M 88 78 Q 168 38 248 64" fill="none" stroke="#357A6D" stroke-dasharray="4 4" stroke-linecap="round" stroke-width="1.75"></path>
+<!-- Projection Pin / Marker ahead of Hoje pointing to Red Zone -->
+<g transform="translate(248, 64)">
+<!-- Pin stem -->
+<line stroke="#C94A4A" stroke-linecap="round" stroke-width="1.75" x1="0" x2="0" y1="0" y2="20"></line>
+<!-- Pin head -->
+<circle cx="0" cy="-6" fill="#FBE7E7" r="11" stroke="#C94A4A" stroke-width="1.75"></circle>
+<!-- Exclamation / alert dot inside pin -->
+<line stroke="#C94A4A" stroke-linecap="round" stroke-width="1.75" x1="0" x2="0" y1="-10" y2="-5.5"></line>
+<circle cx="0" cy="-2.5" fill="#C94A4A" r="1"></circle>
+</g>
+<!-- Subtle "Em 12 dias" label under projected point -->
+<text fill="#C94A4A" font-family="Inter, sans-serif" font-size="11" font-weight="600" text-anchor="middle" x="248" y="142">Alerta</text>
+</svg>
+</div>
+<!-- Centered Title & Body -->
+<div class="text-center px-2">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-3">
+          Projeção
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-[310px] mx-auto">
+          Se um dia vai ficar no vermelho, você fica sabendo antes.
+        </p>
+</div>
+</section>
+<!-- Bottom Area: Page Indicator Dots (3 of 4) + Pinned Primary CTA -->
+<footer class="w-full flex flex-col items-center gap-6 pt-4">
+<!-- Page Indicator Dots: 4 dots, position 3 active -->
+<div aria-label="Progresso do onboarding" class="flex items-center justify-center gap-2" role="tablist">
+<span aria-label="Etapa 1" class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+<span aria-label="Etapa 2" class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+<span aria-current="step" aria-label="Etapa 3 de 4" class="w-6 h-2 rounded-full bg-primary-container transition-all duration-200"></span>
+<span aria-label="Etapa 4" class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+</div>
+<!-- Full-width Primary Button -->
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center transition-all duration-150 active:scale-[0.98] hover:bg-primary" type="button">
+        Próximo
+      </button>
+</footer>
+</main>
+</body></html>

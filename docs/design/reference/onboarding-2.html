@@ -87,8 +87,7 @@
             "headline-md": ["Inter"],
             "display-cents": ["Inter"],
             "display-currency": ["Inter"],
-       
-     "headline-sm": ["Inter"],
+            "headline-sm": ["Inter"],
             "display-currency-mobile": ["Inter"],
             "body-lg": ["Inter"],
             "body-md": ["Inter"],
@@ -164,8 +163,7 @@
 <button class="chip-btn h-9 px-3.5 rounded-full border border-primary-container bg-primary-fixed/40 text-primary font-label-md text-label-md flex items-center gap-1.5 active:scale-95 transition-all duration-150" data-active="true" data-chip="Aluguel" type="button">
 <span>Aluguel</span>
 </button>
-<button class="chip-btn h-9 px-3.5 rounded-full border
- border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Luz" type="button">
+<button class="chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Luz" type="button">
 <span>Luz</span>
 </button>
 <button class="chip-btn h-9 px-3.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-active="false" data-chip="Internet" type="button">
@@ -223,8 +221,7 @@
 <button class="py-2 px-4 font-label-md text-label-md text-on-surface-variant hover:text-on-surface active:scale-98 transition-all duration-150" type="button">
         Pular por agora
       </button>
-<button class="
-w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center hover:bg-primary active:scale-98 transition-all duration-150 shadow-sm" type="button">
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center hover:bg-primary active:scale-98 transition-all duration-150 shadow-sm" type="button">
         Continuar
       </button>
 </footer>
@@ -295,8 +292,7 @@ w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-l
     }
 
     window.removeBillRow = function(name) {
-      const row = billsList.querySe
-lector(`[data-row="${name}"]`);
+      const row = billsList.querySelector(`[data-row="${name}"]`);
       if (row) row.remove();
       const chip = document.querySelector(`.chip-btn[data-chip="${name}"]`);
       if (chip) setChipState(chip, false);
