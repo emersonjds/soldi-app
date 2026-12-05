@@ -1,0 +1,129 @@
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
+
+import { monthViewFixture } from "@/entities/month/fixtures";
+import { api, type Schemas } from "@/shared/api/client";
+import { createWrapper } from "@/shared/testing/providers";
+
+import { BillsCard } from "./bills-card";
+
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+
+const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response: new Response() });
+
+const mockMonth = (reply: Schemas["MonthView"] | Error) =>
+  jest.spyOn(api, "GET").mockImplementation(() => (reply instanceof Error ? Promise.reject(reply) : ok(reply)));
+
+const renderCard = async () => {
+  await render(<BillsCard month="2026-11" />, { wrapper: createWrapper() });
+  return userEvent.setup();
+};
+
+const internet = monthViewFixture.bills_of_month[3];
+
+describe("BillsCard", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("counts every bill of the month and lists them by due date", async () => {
+    mockMonth(monthViewFixture);
+    await renderCard();
+
+    expect(await screen.findByText("Contas do mês")).toBeOnTheScreen();
+    expect(screen.getByText("5 contas · 3 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Vence dia 05/11")).toBeOnTheScreen();
+    const titles = screen
+      .getAllByText(/^(Seguro Auto|Aluguel|Luz \(Enel\)|Internet Fibra|Nubank)$/)
+      .map((node) => node.props.children);
+    expect(titles).toEqual(["Seguro Auto", "Aluguel", "Luz (Enel)", "Internet Fibra", "Nubank"]);
+  });
+
+  it("filters to the unpaid bills on A pagar and to the paid ones on Pagas", async () => {
+    mockMonth(monthViewFixture);
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("button", { name: "A pagar" }));
+    expect(screen.queryByText("Aluguel")).not.toBeOnTheScreen();
+    expect(screen.getByText("Seguro Auto")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Pagas" }));
+    expect(screen.getByText("Aluguel")).toBeOnTheScreen();
+    expect(screen.queryByText("Seguro Auto")).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Todas" }));
+    expect(screen.getByText("Seguro Auto")).toBeOnTheScreen();
+  });
+
+  it("tints an overdue bill with the clock, the past due day and the Vencido pill", async () => {
+    mockMonth(monthViewFixture);
+    await renderCard();
+
+    expect(await screen.findByText("Venceu dia 02/11")).toBeOnTheScreen();
+    expect(screen.getByTestId("overdue-clock", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar Seguro Auto, vencida" })).toHaveTextContent("Vencido");
+  });
+
+  it("shows the fatura amount only, with no pay pill", async () => {
+    mockMonth(monthViewFixture);
+    await renderCard();
+
+    expect(await screen.findByText("Fatura · vence dia 23/11")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 1.562,94")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Nubank/ })).not.toBeOnTheScreen();
+  });
+
+  it("marks an unpaid variable bill as an estimate and asks its amount before paying", async () => {
+    mockMonth(monthViewFixture);
+    const user = await renderCard();
+
+    expect(await screen.findByText("≈")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Pagar Luz (Enel)" }));
+    expect(await screen.findByText("Pagar Luz (Enel)")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByText("Pagar Luz (Enel)")).not.toBeOnTheScreen();
+  });
+
+  it("shows at most 5 rows", async () => {
+    const extra = (name: string, day: string) => ({ ...internet, bill_id: `bill-${name}`, name, due_date: day });
+    mockMonth({
+      ...monthViewFixture,
+      bills_of_month: [...monthViewFixture.bills_of_month, extra("Academia", "2026-11-28"), extra("Gás", "2026-11-29")],
+    });
+    await renderCard();
+
+    expect(await screen.findByText("7 contas · 5 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Nubank")).toBeOnTheScreen();
+    expect(screen.queryByText("Academia")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Gás")).not.toBeOnTheScreen();
+  });
+
+  it("opens the bills screen on Ver todas", async () => {
+    mockMonth(monthViewFixture);
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("link", { name: "Ver todas" }));
+    expect(router.push).toHaveBeenCalledWith("/bills");
+  });
+
+  it("shows a card-height skeleton while loading", async () => {
+    jest.spyOn(api, "GET").mockReturnValue(new Promise(() => undefined));
+    await renderCard();
+    expect(screen.getAllByTestId("skeleton", { includeHiddenElements: true })).toHaveLength(1);
+  });
+
+  it("renders nothing for a month without bills", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [] });
+    await renderCard();
+    await waitFor(() => expect(screen.toJSON()).toBeNull());
+  });
+
+  it("leaves a month error to the hero card", async () => {
+    mockMonth(new TypeError("Network request failed"));
+    await renderCard();
+    await waitFor(() => expect(screen.toJSON()).toBeNull());
+  });
+});
