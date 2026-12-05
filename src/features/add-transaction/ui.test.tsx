@@ -183,11 +183,16 @@ describe("AddTransactionSheet", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["month"] });
   });
 
-  it("keeps the sheet open with the problem detail when the API refuses", async () => {
+  it("keeps the sheet open with fixed copy for the broken rule, never the server's text", async () => {
     mockGet();
     jest.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
-      error: { detail: "Data antes da abertura", status: 422, title: "Unprocessable", type: "urn:soldi:error:x" },
+      error: {
+        detail: "This fatura is already paid.",
+        status: 422,
+        title: "Rule broken",
+        type: "urn:soldi:error:fatura-paid",
+      },
       response: new Response(null, { status: 422 }),
     });
     const { user, onClose } = await renderSheet();
@@ -196,7 +201,8 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByText("Mercado"));
     await user.press(screen.getByText("Salvar"));
 
-    expect(await screen.findByText("Data antes da abertura")).toBeOnTheScreen();
+    expect(await screen.findByText("Essa fatura já foi paga.")).toBeOnTheScreen();
+    expect(screen.queryByText(/already paid/)).not.toBeOnTheScreen();
     expect(screen.getByLabelText(/R\$\s0,05/)).toBeOnTheScreen();
     expect(onClose).not.toHaveBeenCalled();
   });
