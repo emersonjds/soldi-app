@@ -55,3 +55,14 @@ export const previousDay = (date: string) => {
   noon.setDate(noon.getDate() - 1);
   return calendarDay(noon);
 };
+
+/** `2027-02` → `28`. */
+const lastDay = (month: string) =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+
+/** The `count - 1` monthly dates after `date`, a day past a month's end on its last day; ported from web. */
+export const repeatDates = (date: string, count: number) =>
+  Array.from({ length: count - 1 }, (_, index) => {
+    const month = addMonths(date.slice(0, 7), index + 1);
+    return `${month}-${pad(Math.min(Number(date.slice(8, 10)), lastDay(month)))}`;
+  });
