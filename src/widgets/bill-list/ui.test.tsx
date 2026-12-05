@@ -324,7 +324,7 @@ describe("BillList", () => {
     expect(screen.getByText("Nenhuma conta ativa.")).toBeOnTheScreen();
   });
 
-  it("captions a parcelada with its parcela and end month, the last one by name", async () => {
+  it("captions a parcelada with its parcela and end month, the last one too", async () => {
     const laptop = bill("Notebook", { installments: 10, last_month: "2027-03-01" });
     const phone = bill("Celular", { installments: 4, last_month: "2026-12-01", due_day: 7 });
     mockApi({
@@ -337,7 +337,7 @@ describe("BillList", () => {
     await renderList();
 
     expect(await screen.findByText("Parcela 3 de 10 · até mar 2027")).toBeOnTheScreen();
-    expect(screen.getByText("Última parcela · até dez 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Parcela 4 de 4 · até dez 2026")).toBeOnTheScreen();
   });
 
   it("refetches bills and month on pull to refresh", async () => {

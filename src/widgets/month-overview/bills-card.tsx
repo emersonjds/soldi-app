@@ -13,6 +13,7 @@ import { SectionHeader } from "@/shared/ui/section-header";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
 import { TextLink } from "@/shared/ui/text-link";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 const FILTERS = {
   Todas: () => true,
@@ -37,11 +38,14 @@ const captionOf = (row: BillOfMonth) => {
 export const BillsCard = ({ month }: { month: string }) => {
   const monthQuery = useMonth(month);
   const [filter, setFilter] = useState<Filter>("Todas");
+  const pendingIds = useToastStore((state) => state.pendingIds);
 
   if (monthQuery.isError) return null;
   if (!monthQuery.data) return <Skeleton className="h-80" />;
 
-  const rows = [...monthQuery.data.bills_of_month].sort((left, right) => left.due_date.localeCompare(right.due_date));
+  const rows = monthQuery.data.bills_of_month
+    .filter((row) => !pendingIds.has(row.bill_id))
+    .sort((left, right) => left.due_date.localeCompare(right.due_date));
   if (rows.length === 0) return null;
   const toPay = rows.filter((row) => !row.paid).length;
   const shown = rows.filter(FILTERS[filter]);
