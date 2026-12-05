@@ -1,18 +1,24 @@
-import { Text, XStack } from "tamagui";
+import { View } from "react-native";
 
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents } from "@/shared/lib/tier";
+import { cn } from "@/shared/lib/utils";
+
+import { Text } from "./text";
 
 type Size = "hero" | "card" | "row";
 type Tone = "neutral" | "income" | "expense" | "muted";
 
-const FONT_SIZE: Record<Size, number> = { hero: 44, card: 28, row: 15 };
+const SIZE_CLASS: Record<Exclude<Size, "hero">, string> = {
+  card: "text-[28px] leading-9",
+  row: "text-[15px] leading-5",
+};
 
 const COLOR = {
-  neutral: "foreground",
-  income: "incomeText",
-  expense: "expenseText",
-  muted: "mutedForeground",
+  neutral: "text-foreground",
+  income: "text-income-text",
+  expense: "text-expense-text",
+  muted: "text-muted-foreground",
 } as const satisfies Record<Tone, string>;
 
 const wholeNumber = new Intl.NumberFormat("pt-BR");
@@ -34,24 +40,22 @@ export const Money = ({ amount, size = "row", tone = "neutral" }: { amount: stri
   const sign = tone === "income" && cents(amount) > 0 ? "+" : "";
   const formatted = `${sign}${formatBRL(amount)}`;
   const label = `${sign ? "mais " : ""}${spoken(amount)}`;
-  const text = { color: COLOR[tone], fontWeight: "700", fontVariant: ["tabular-nums"] } as const;
+  const text = cn("font-bold tabular-nums", COLOR[tone]);
 
   if (size !== "hero")
     return (
-      <Text {...text} fontSize={FONT_SIZE[size]} accessibilityLabel={label} numberOfLines={1}>
+      <Text className={cn(text, SIZE_CLASS[size])} accessibilityLabel={label} numberOfLines={1}>
         {formatted}
       </Text>
     );
 
   const decimalComma = formatted.lastIndexOf(",");
   return (
-    <XStack accessible accessibilityLabel={label} items="flex-start">
-      <Text {...text} fontSize={44} lineHeight="52px" letterSpacing={-0.88}>
+    <View accessible accessibilityLabel={label} className="flex-row items-start">
+      <Text className={cn(text, "text-[44px] leading-[52px] tracking-[-0.88px]")}>
         {formatted.slice(0, decimalComma)}
       </Text>
-      <Text {...text} fontSize={24} lineHeight="32px">
-        {formatted.slice(decimalComma)}
-      </Text>
-    </XStack>
+      <Text className={cn(text, "text-2xl leading-8")}>{formatted.slice(decimalComma)}</Text>
+    </View>
   );
 };

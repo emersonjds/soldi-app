@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
 
-import palette from "@/shared/config/palette.json";
 import { createWrapper } from "@/shared/testing/providers";
 
 import { transactionsMockFixture } from "./fixtures";
@@ -52,7 +51,7 @@ describe("TransactionRow", () => {
     await renderRow("tx-14");
 
     expect(screen.getByText("Previsto")).toBeOnTheScreen();
-    expect(screen.getByText("Luz (Enel)")).toHaveStyle({ color: palette["muted-foreground"] });
-    expect(screen.getByText("R$ 284,10")).toHaveStyle({ color: palette["muted-foreground"] });
+    expect(screen.getByText("Luz (Enel)")).toHaveProp("className", expect.stringContaining("text-muted-foreground"));
+    expect(screen.getByText("R$ 284,10")).toHaveProp("className", expect.stringContaining("text-muted-foreground"));
   });
 });

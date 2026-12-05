@@ -1,8 +1,12 @@
 import { Delete } from "lucide-react-native";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { formatBRL } from "@/shared/lib/format-brl";
 import { fromCents } from "@/shared/lib/tier";
+
+import { Button } from "./button";
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 const MAX_DIGITS = 10;
 
@@ -11,6 +15,8 @@ const DIGIT_ROWS = [
   ["4", "5", "6"],
   ["7", "8", "9"],
 ];
+
+const KEY_CLASS = "h-12 flex-1 rounded-xl bg-muted active:bg-accent";
 
 const typeKey = (amountCents: number, key: string) => {
   return Number(`${amountCents || ""}${key}`.slice(0, MAX_DIGITS));
@@ -24,38 +30,41 @@ type AmountKeypadProps = {
 };
 
 const KeyButton = ({ digitKey, amountCents, onChange }: AmountKeypadProps & { digitKey: string }) => (
-  <Button flex={1} h={56} size="xl" variant="quiet" onPress={() => onChange(typeKey(amountCents, digitKey))}>
-    {digitKey}
+  <Button variant="ghost" className={KEY_CLASS} onPress={() => onChange(typeKey(amountCents, digitKey))}>
+    <Text className="text-2xl leading-8 font-semibold text-foreground">{digitKey}</Text>
   </Button>
 );
 
 export const AmountKeypad = ({ amountCents, onChange }: AmountKeypadProps) => {
   const keyProps = { amountCents, onChange };
   return (
-    <YStack gap="2">
-      <Text fontSize={40} fontWeight="700" text="center" color="foreground" numberOfLines={1} adjustsFontSizeToFit>
+    <View className="gap-2">
+      <Text
+        className="py-3 text-center text-[40px] leading-[48px] font-bold text-foreground"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {formatBRL(fromCents(amountCents))}
       </Text>
       {DIGIT_ROWS.map((row) => (
-        <XStack key={row.join()} gap="2">
+        <View key={row.join()} className="flex-row gap-2">
           {row.map((digitKey) => (
             <KeyButton key={digitKey} digitKey={digitKey} {...keyProps} />
           ))}
-        </XStack>
+        </View>
       ))}
-      <XStack gap="2">
+      <View className="flex-row gap-2">
         <KeyButton digitKey="00" {...keyProps} />
         <KeyButton digitKey="0" {...keyProps} />
         <Button
-          flex={1}
-          h={56}
-          size="xl"
-          variant="quiet"
-          icon={Delete}
+          variant="ghost"
+          className={KEY_CLASS}
           accessibilityLabel="Apagar"
           onPress={() => onChange(eraseLastDigit(amountCents))}
-        />
-      </XStack>
-    </YStack>
+        >
+          <Icon as={Delete} size={22} className="text-foreground" />
+        </Button>
+      </View>
+    </View>
   );
 };

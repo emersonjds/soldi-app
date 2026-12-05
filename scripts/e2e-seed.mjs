@@ -50,4 +50,15 @@ await call("POST", "/api/transactions", {
   category_id: daily.id,
 });
 
-console.log(`-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD}`);
+// One word, so the unquoted `$(bun scripts/e2e-seed.mjs)` keeps it one argument; Lançar lists top-level ones only.
+const chip = categories.find(
+  (category) =>
+    category.kind === "daily" &&
+    category.parent_id == null &&
+    !category.is_card_group &&
+    !category.is_savings &&
+    !/\s/.test(category.name),
+);
+if (!chip) fail("the new user has no one-word top-level daily category");
+
+console.log(`-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD} -e E2E_CATEGORY=${chip.name}`);

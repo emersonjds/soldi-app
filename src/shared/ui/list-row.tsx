@@ -1,8 +1,12 @@
 import { Clock } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { getTokens, ListItem, Text, XStack } from "tamagui";
+import { View } from "react-native";
+
+import { cn } from "@/shared/lib/utils";
 
 import { CategoryIcon } from "./category-icon";
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 type ListRowProps = {
   icon: string;
@@ -15,34 +19,29 @@ type ListRowProps = {
   testID?: string;
 };
 
-// ListItem clones `iconAfter` with icon size/color props; this wrapper keeps them off the trailing node.
-const Trailing = ({ children }: { children: ReactNode }) => <>{children}</>;
-
 /** Category icon + title + caption + trailing; `muted` for what has not happened yet, `tint` for overdue. */
 export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, testID }: ListRowProps) => (
-  <ListItem
+  <View
     testID={testID}
-    minH={44}
-    px={16}
-    py={8}
-    gap={12}
-    bg={tint ? "expenseSoft" : "transparent"}
-    icon={<CategoryIcon size={40} icon={icon} color={color} />}
-    title={
-      <Text numberOfLines={2} fontSize={16} lineHeight="24px" color={muted ? "mutedForeground" : "foreground"}>
+    className={cn("min-h-11 flex-row items-center gap-3 px-4 py-2", tint ? "bg-expense-soft" : "bg-transparent")}
+  >
+    <CategoryIcon size={40} icon={icon} color={color} />
+    <View className="flex-1">
+      <Text
+        numberOfLines={2}
+        className={cn("text-base leading-6", muted ? "text-muted-foreground" : "text-foreground")}
+      >
         {title}
       </Text>
-    }
-    subTitle={
-      caption ? (
-        <XStack items="center" gap={4}>
-          {tint ? <Clock testID="overdue-clock" size={12} color={getTokens().color.expenseText.val} /> : null}
-          <Text fontSize={12} lineHeight="16px" color={tint ? "expenseText" : "mutedForeground"}>
+      {caption ? (
+        <View className="flex-row items-center gap-1">
+          {tint ? <Icon as={Clock} testID="overdue-clock" size={12} className="text-expense-text" /> : null}
+          <Text className={cn("text-xs leading-4", tint ? "text-expense-text" : "text-muted-foreground")}>
             {caption}
           </Text>
-        </XStack>
-      ) : undefined
-    }
-    iconAfter={trailing ? <Trailing>{trailing}</Trailing> : undefined}
-  />
+        </View>
+      ) : null}
+    </View>
+    {trailing}
+  </View>
 );
