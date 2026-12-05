@@ -31,6 +31,7 @@ export const DeleteAccountSheet = ({ onClose }: { onClose: () => void }) => {
       <View className="gap-2">
         <Text className="text-label-md font-semibold text-foreground">Sua senha</Text>
         <PasswordInput
+          testID="delete-account-password"
           accessibilityLabel="Sua senha"
           autoComplete="current-password"
           textContentType="password"
@@ -42,6 +43,7 @@ export const DeleteAccountSheet = ({ onClose }: { onClose: () => void }) => {
         ) : null}
       </View>
       <Button
+        testID="delete-account-submit"
         variant="destructive"
         className="h-13 rounded-[14px]"
         disabled={!password || deleteAccount.isPending}
