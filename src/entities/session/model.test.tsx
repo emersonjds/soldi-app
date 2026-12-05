@@ -13,6 +13,7 @@ import {
   useChangePassword,
   useCompleteOnboarding,
   useDeleteAccount,
+  useMarkTourSeen,
   useRequestPasswordReset,
   useSession,
   useSignIn,
@@ -245,6 +246,26 @@ describe("useSignUp", () => {
     });
 
     expect(router.replace).toHaveBeenCalledWith("/onboarding");
+  });
+});
+
+describe("useMarkTourSeen", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("records the tour as seen, so a relaunch goes straight to Mês", async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], { ...user, tour_seen: false });
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const { result } = await renderHook(() => useMarkTourSeen(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/api/me/tour-seen");
+    expect(queryClient.getQueryData(["session"])).toEqual(user);
   });
 });
 

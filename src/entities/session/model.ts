@@ -74,6 +74,18 @@ export const useCompleteOnboarding = () => {
   });
 };
 
+export const useMarkTourSeen = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => okOrThrow(await api.POST("/api/me/tour-seen")),
+    onSuccess: () =>
+      queryClient.setQueryData<Session | null>(
+        SESSION_QUERY_KEY,
+        (session) => session && { ...session, tour_seen: true },
+      ),
+  });
+};
+
 /** 202 whether or not the e-mail has an account. */
 export const useRequestPasswordReset = () =>
   useMutation({
