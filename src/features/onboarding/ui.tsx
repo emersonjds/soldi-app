@@ -223,7 +223,7 @@ const BillsStep = ({
                 value={category && { value: category.id, label: category.name }}
                 onValueChange={(option) => form.setValue(`bills.${index}.categoryId`, option?.value ?? "")}
               >
-                <SelectTrigger accessibilityLabel={`Categoria de ${bill.name || "conta"}`}>
+                <SelectTrigger className="h-12 rounded-xl" accessibilityLabel={`Categoria de ${bill.name || "conta"}`}>
                   <SelectValue placeholder="Categoria" />
                 </SelectTrigger>
                 <SelectContent insets={contentInsets} className="w-72">
