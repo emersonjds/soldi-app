@@ -29,6 +29,8 @@ export default function RootLayout() {
       <AppProviders>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
+          <Stack.Screen name="account/change-password" options={FORM_SHEET} />
           <Stack.Screen name="add-transaction" options={FORM_SHEET} />
           <Stack.Screen name="bills" options={{ ...nativeHeader, title: "Contas fixas" }} />
           <Stack.Screen name="bills/new" options={FORM_SHEET} />

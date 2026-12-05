@@ -15,16 +15,21 @@ const RULE_COPY = new Map(
     "already-repeated": "Esse lançamento já se repete.",
     "repeat-not-allowed-on-bill-payment": "Pagamento de conta fixa não se repete.",
     "repeat-not-allowed-on-cofrinho-withdrawal": "Resgate não se repete.",
+    "rate-limited": "Muitas tentativas. Espere um pouco e tente de novo.",
   }),
 );
 
 /** soldi-api's validation message when a PATCH moves a resgate off its category. */
 const RESGATE_STAYS = "a resgate stays in Resgate";
 
+/** The rule slug of a problem (`wrong-password`), for a screen that words it per field. */
+export const problemType = (error: unknown) =>
+  error instanceof ApiError ? error.type?.replace("urn:soldi:error:", "") : undefined;
+
 /** The screen never shows the server's own text: a known rule gets its copy, anything else `fallback`. */
 export const problemMessage = (error: unknown, fallback: string) => {
   if (!(error instanceof ApiError)) return fallback;
   if (error.errors.some((fieldError) => fieldError.message === RESGATE_STAYS))
     return "Resgate fica sempre na categoria Resgate.";
-  return RULE_COPY.get(error.type?.replace("urn:soldi:error:", "") ?? "") ?? fallback;
+  return RULE_COPY.get(problemType(error) ?? "") ?? fallback;
 };
