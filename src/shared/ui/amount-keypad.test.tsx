@@ -3,11 +3,16 @@ import { useState } from "react";
 
 import { createWrapper } from "@/shared/testing/providers";
 
-import { AmountKeypad } from "./amount-keypad";
+import { AmountDisplay, AmountKeypad } from "./amount-keypad";
 
 const KeypadHarness = () => {
   const [amountCents, setAmountCents] = useState(0);
-  return <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />;
+  return (
+    <>
+      <AmountDisplay amountCents={amountCents} />
+      <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
+    </>
+  );
 };
 
 const type = async (...keys: string[]) => {
@@ -18,39 +23,40 @@ const type = async (...keys: string[]) => {
 describe("AmountKeypad", () => {
   it("starts at zero", async () => {
     await render(<KeypadHarness />, { wrapper: createWrapper() });
-    expect(screen.getByText(/R\$\s0,00/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s0,00/)).toBeOnTheScreen();
   });
 
   it("fills the amount from the right in cents", async () => {
     await render(<KeypadHarness />, { wrapper: createWrapper() });
     await type("1", "8", "4", "3", "1");
-    expect(screen.getByText(/R\$\s184,31/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s184,31/)).toBeOnTheScreen();
   });
 
   it("appends two zeros with the 00 key and removes the last digit with Apagar", async () => {
     await render(<KeypadHarness />, { wrapper: createWrapper() });
     await type("7", "00");
-    expect(screen.getByText(/R\$\s7,00/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s7,00/)).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByLabelText("Apagar"));
-    expect(screen.getByText(/R\$\s0,70/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s0,70/)).toBeOnTheScreen();
   });
 
   it("ignores leading zeros and stops at ten digits", async () => {
     await render(<KeypadHarness />, { wrapper: createWrapper() });
     await type("0", "00", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9", "9");
-    expect(screen.getByText(/R\$\s99\.999\.999,99/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s99\.999\.999,99/)).toBeOnTheScreen();
   });
 
   it("fills the last free digit when 00 is pressed at nine digits", async () => {
     await render(<KeypadHarness />, { wrapper: createWrapper() });
     await type("1", "2", "3", "4", "5", "6", "7", "8", "9", "00");
-    expect(screen.getByText(/R\$\s12\.345\.678,90/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s12\.345\.678,90/)).toBeOnTheScreen();
   });
 
-  it("shrinks the amount to fit one line", async () => {
+  it("shows the amount once to screen readers, the pieces hidden", async () => {
     await render(<KeypadHarness />, { wrapper: createWrapper() });
-    const amount = screen.getByText(/R\$\s0,00/);
-    expect(amount).toHaveProp("numberOfLines", 1);
-    expect(amount).toHaveProp("adjustsFontSizeToFit", true);
+    await type("1", "8", "4", "3", "1");
+    expect(screen.getByLabelText(/R\$\s184,31/)).toBeOnTheScreen();
+    expect(screen.queryByText("184")).not.toBeOnTheScreen();
+    expect(screen.getByText("184", { includeHiddenElements: true })).toBeOnTheScreen();
   });
 });

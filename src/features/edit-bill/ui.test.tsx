@@ -135,7 +135,7 @@ describe("EditBillSheet", () => {
     const { user, onClose } = await renderSheet(rent);
 
     expect(screen.getByText("Editar conta fixa")).toBeOnTheScreen();
-    expect(screen.getByText(/1\.234,56/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/1\.234,56/)).toBeOnTheScreen();
     expect(screen.getByLabelText("Dia do vencimento")).toHaveDisplayValue("5");
     await user.clear(screen.getByLabelText("Nome"));
     await user.type(screen.getByLabelText("Nome"), "Aluguel novo");
@@ -242,7 +242,7 @@ describe("EditBillSheet", () => {
     mockCategories();
     const { user, onClose } = await renderSheet();
 
-    await user.press(screen.getByText("Fechar"));
+    await user.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

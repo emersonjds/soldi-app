@@ -6,7 +6,7 @@ import { type Bill, useBills } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips } from "@/entities/category/ui";
-import { AmountKeypad } from "@/shared/ui/amount-keypad";
+import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
@@ -19,7 +19,7 @@ const FieldError = ({ message }: { message?: string | null }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
 
 const SectionLabel = ({ children }: { children: string }) => (
-  <Text className="text-sm leading-5 font-semibold text-muted-foreground">{children}</Text>
+  <Text className="text-label-md font-semibold text-foreground">{children}</Text>
 );
 
 const PRIMARY = "h-13 rounded-[14px] bg-brand active:bg-brand-hover";
@@ -29,7 +29,7 @@ const INPUT = "h-12 rounded-xl";
 /** Add (no `bill`) or edit a recurring bill; an existing one can be paused or resumed. */
 export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => void }) => {
   const { form, onSubmit, setActive, pending, submitError } = useEditBillForm(bill, onClose);
-  const variable = useWatch({ control: form.control, name: "variable" });
+  const [variable, amountCents] = useWatch({ control: form.control, name: ["variable", "amountCents"] });
   const { errors } = form.formState;
   const categories = useCategories();
 
@@ -71,44 +71,16 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
         <Controller
           control={form.control}
           name="amountCents"
-          render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
+          render={({ field }) => (
+            <>
+              <View className="border-b border-input pb-2">
+                <AmountDisplay amountCents={amountCents} />
+              </View>
+              <AmountKeypad amountCents={field.value} onChange={field.onChange} />
+            </>
+          )}
         />
         <FieldError message={errors.amountCents?.message} />
-      </View>
-
-      <View className="min-h-11 flex-row items-center gap-3">
-        <View className="flex-1">
-          <Text className="text-foreground">Valor varia todo mês</Text>
-          <Text className="text-sm leading-5 text-muted-foreground">
-            {variable ? "O valor fica como estimativa e você ajusta ao pagar." : "Paga sozinha no dia do vencimento."}
-          </Text>
-        </View>
-        <Controller
-          control={form.control}
-          name="variable"
-          render={({ field }) => (
-            <Switch accessibilityLabel="Valor varia todo mês" checked={field.value} onCheckedChange={field.onChange} />
-          )}
-        />
-      </View>
-
-      <View className="gap-2">
-        <SectionLabel>Dia do vencimento</SectionLabel>
-        <Controller
-          control={form.control}
-          name="dueDay"
-          render={({ field }) => (
-            <Input
-              accessibilityLabel="Dia do vencimento"
-              value={field.value}
-              onChangeText={field.onChange}
-              keyboardType="number-pad"
-              maxLength={2}
-              className={INPUT}
-            />
-          )}
-        />
-        <FieldError message={errors.dueDay?.message} />
       </View>
 
       <View className="gap-2">
@@ -130,6 +102,41 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
           )}
         />
         <FieldError message={errors.categoryId?.message} />
+      </View>
+
+      <View className="gap-2">
+        <SectionLabel>Dia do vencimento</SectionLabel>
+        <Controller
+          control={form.control}
+          name="dueDay"
+          render={({ field }) => (
+            <Input
+              accessibilityLabel="Dia do vencimento"
+              value={field.value}
+              onChangeText={field.onChange}
+              keyboardType="number-pad"
+              maxLength={2}
+              className={INPUT}
+            />
+          )}
+        />
+        <FieldError message={errors.dueDay?.message} />
+      </View>
+
+      <View className="min-h-11 flex-row items-center gap-3">
+        <View className="flex-1">
+          <Text className="text-foreground">Valor varia todo mês</Text>
+          <Text className="text-sm leading-5 text-muted-foreground">
+            {variable ? "O valor fica como estimativa e você ajusta ao pagar." : "Paga sozinha no dia do vencimento."}
+          </Text>
+        </View>
+        <Controller
+          control={form.control}
+          name="variable"
+          render={({ field }) => (
+            <Switch accessibilityLabel="Valor varia todo mês" checked={field.value} onCheckedChange={field.onChange} />
+          )}
+        />
       </View>
 
       {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
