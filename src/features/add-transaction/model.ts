@@ -5,18 +5,60 @@ import { z } from "zod";
 
 import { useCreateTransaction } from "@/entities/transaction/model";
 import { problemMessage } from "@/shared/api/problem-message";
-import { todayISO } from "@/shared/lib/date";
+import { addDays, addMonths, monthShort, todayISO } from "@/shared/lib/date";
+import { formatBRL } from "@/shared/lib/format-brl";
 import { fromCents } from "@/shared/lib/tier";
 
 export const kindSchema = z.enum(["income", "bill", "daily"]);
 
-const addTransactionSchema = z.object({
-  kind: kindSchema,
-  amountCents: z.number().int().positive("Informe um valor"),
-  categoryId: z.string().min(1, "Escolha uma categoria"),
-  date: z.string(),
-  note: z.string().max(500),
-});
+export const everySchema = z.enum(["month", "week", "year", "day"]);
+
+export type Every = z.infer<typeof everySchema>;
+
+export type SeriesMode = "none" | "repeat" | "installments";
+
+/** R9 (soldi-api `installmentAmounts`): each parcel truncated to cents, the last takes the rest. */
+export const installmentCents = (totalCents: number, count: number) => {
+  const each = Math.floor(totalCents / count);
+  return { each, last: totalCents - each * (count - 1) };
+};
+
+const dayShort = (date: string) => `${Number(date.slice(8, 10))} ${monthShort(date.slice(0, 7))}`;
+
+/** Where a series of `count` entries from `date` ends; a month-end clamp never changes the month. */
+export const seriesEnd = (every: Every, date: string, count: number) => {
+  if (every === "week") return dayShort(addDays(date, 7 * (count - 1)));
+  if (every === "day") return dayShort(addDays(date, count - 1));
+  if (every === "year") return String(Number(date.slice(0, 4)) + count - 1);
+  return monthShort(addMonths(date.slice(0, 7), count - 1));
+};
+
+type SeriesValues = { mode: SeriesMode; every: Every; count: number; amountCents: number; date: string };
+
+/** `12× R$ 39,90 · até out 2027` | `10× R$ 100,00 (última R$ 100,01)`. */
+export const seriesHelper = ({ mode, every, count, amountCents, date }: SeriesValues) => {
+  if (mode === "none") return null;
+  const money = (value: number) => formatBRL(fromCents(value));
+  if (mode === "repeat") return `${count}× ${money(amountCents)} · até ${seriesEnd(every, date, count)}`;
+  const { each, last } = installmentCents(amountCents, count);
+  return `${count}× ${money(each)}${last === each ? "" : ` (última ${money(last)})`}`;
+};
+
+const addTransactionSchema = z
+  .object({
+    kind: kindSchema,
+    amountCents: z.number().int().positive("Informe um valor"),
+    categoryId: z.string().min(1, "Escolha uma categoria"),
+    date: z.string(),
+    note: z.string().max(500),
+    mode: z.enum(["none", "repeat", "installments"]),
+    every: everySchema,
+    count: z.number().int().min(2).max(60),
+  })
+  .refine((values) => values.mode !== "installments" || installmentCents(values.amountCents, values.count).each > 0, {
+    path: ["amountCents"],
+    message: "Cada parcela precisa de pelo menos R$ 0,01.",
+  });
 
 export type AddTransactionValues = z.infer<typeof addTransactionSchema>;
 
@@ -27,7 +69,16 @@ export const useAddTransactionForm = (onDone: () => void) => {
   const saving = useRef(false);
   const form = useForm<AddTransactionValues>({
     resolver: zodResolver(addTransactionSchema),
-    defaultValues: { kind: "daily", amountCents: 0, categoryId: "", date: todayISO(), note: "" },
+    defaultValues: {
+      kind: "daily",
+      amountCents: 0,
+      categoryId: "",
+      date: todayISO(),
+      note: "",
+      mode: "none",
+      every: "month",
+      count: 2,
+    },
   });
 
   const onSubmit = () =>
@@ -41,6 +92,9 @@ export const useAddTransactionForm = (onDone: () => void) => {
           kind: values.kind,
           date: values.date,
           note: values.note || null,
+          ...(values.mode === "repeat" && { repeat_months: values.count, repeat_every: values.every }),
+          // The API splits `amount` as the total (R9).
+          ...(values.mode === "installments" && { installments: values.count }),
         })
         .then(onDone, () => undefined)
         .finally(() => {

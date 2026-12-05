@@ -13,7 +13,7 @@ import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Switch } from "@/shared/ui/switch";
 import { Text } from "@/shared/ui/text";
 
-import { useEditBillForm } from "./model";
+import { type BillPrefill, useEditBillForm } from "./model";
 
 const FieldError = ({ message }: { message?: string | null }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
@@ -27,8 +27,10 @@ const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
 const INPUT = "h-12 rounded-xl";
 
 /** Add (no `bill`) or edit a recurring bill; an existing one can be paused or resumed. */
-export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => void }) => {
-  const { form, onSubmit, setActive, pending, submitError } = useEditBillForm(bill, onClose);
+type EditBillSheetProps = { bill?: Bill; prefill?: BillPrefill; onClose: () => void };
+
+export const EditBillSheet = ({ bill, prefill, onClose }: EditBillSheetProps) => {
+  const { form, onSubmit, setActive, pending, submitError } = useEditBillForm(bill, onClose, prefill);
   const [variable, amountCents] = useWatch({ control: form.control, name: ["variable", "amountCents"] });
   const { errors } = form.formState;
   const categories = useCategories();

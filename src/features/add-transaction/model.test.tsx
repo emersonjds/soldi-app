@@ -4,7 +4,7 @@ import { api, type Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 import { createWrapper } from "@/shared/testing/providers";
 
-import { useAddTransactionForm } from "./model";
+import { installmentCents, seriesEnd, seriesHelper, useAddTransactionForm } from "./model";
 
 const CATEGORY_ID = "11111111-1111-1111-1111-111111111111";
 
@@ -133,5 +133,87 @@ describe("useAddTransactionForm", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a monthly repeat", { mode: "repeat", every: "month", count: 12 }, { repeat_months: 12, repeat_every: "month" }],
+    ["a weekly repeat", { mode: "repeat", every: "week", count: 3 }, { repeat_months: 3, repeat_every: "week" }],
+    ["installments of the total", { mode: "installments", every: "week", count: 3 }, { installments: 3 }],
+    ["a single entry", { mode: "none", every: "month", count: 6 }, {}],
+  ] as const)("posts %s", async (_name, series, extra) => {
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: transaction, error: undefined, response: new Response(null, { status: 201 }) });
+    const { result, onDone } = await renderForm();
+
+    await act(async () => {
+      result.current.form.setValue("amountCents", 10_000);
+      result.current.form.setValue("categoryId", CATEGORY_ID);
+      result.current.form.setValue("mode", series.mode);
+      result.current.form.setValue("every", series.every);
+      result.current.form.setValue("count", series.count);
+      await result.current.onSubmit();
+    });
+
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "100.00", category_id: CATEGORY_ID, kind: "daily", date: todayISO(), note: null, ...extra },
+    });
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+
+  it("refuses installments that would leave a parcel at zero", async () => {
+    const post = jest.spyOn(api, "POST");
+    const { result } = await renderForm();
+
+    await act(async () => {
+      result.current.form.setValue("amountCents", 2);
+      result.current.form.setValue("categoryId", CATEGORY_ID);
+      result.current.form.setValue("mode", "installments");
+      result.current.form.setValue("count", 3);
+      await result.current.onSubmit();
+    });
+
+    expect(result.current.form.getFieldState("amountCents").error?.message).toBe(
+      "Cada parcela precisa de pelo menos R$ 0,01.",
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe("installmentCents", () => {
+  it.each([
+    [100_001, 10, 10_000, 10_001],
+    [10_000, 3, 3_333, 3_334],
+    [1_200, 12, 100, 100],
+    [2, 2, 1, 1],
+    [99_999, 60, 1_666, 1_705],
+  ])("splits %i cents in %i parcels: each %i, the last %i", (total, count, each, last) => {
+    expect(installmentCents(total, count)).toEqual({ each, last });
+  });
+});
+
+describe("seriesEnd", () => {
+  it.each([
+    ["month", "2026-11-10", 12, "out 2027"],
+    ["month", "2026-01-31", 2, "fev 2026"],
+    ["week", "2026-12-01", 5, "29 dez 2026"],
+    ["day", "2026-12-30", 3, "1 jan 2027"],
+    ["year", "2026-02-28", 11, "2036"],
+  ] as const)("ends a %s series from %s after %i at %s", (every, date, count, end) => {
+    expect(seriesEnd(every, date, count)).toBe(end);
+  });
+});
+
+describe("seriesHelper", () => {
+  const plain = (text: string | null) => text?.replace(/\s/g, " ") ?? null;
+
+  it.each([
+    [{ mode: "repeat", every: "month", count: 12, amountCents: 3_990 }, "12× R$ 39,90 · até out 2027"],
+    [{ mode: "repeat", every: "week", count: 5, amountCents: 1_000 }, "5× R$ 10,00 · até 9 dez 2026"],
+    [{ mode: "installments", every: "month", count: 10, amountCents: 100_001 }, "10× R$ 100,00 (última R$ 100,01)"],
+    [{ mode: "installments", every: "month", count: 12, amountCents: 1_200 }, "12× R$ 1,00"],
+    [{ mode: "none", every: "month", count: 12, amountCents: 1_200 }, null],
+  ] as const)("reads %o as %s", (values, helper) => {
+    expect(plain(seriesHelper({ ...values, date: "2026-11-11" }))).toBe(helper);
   });
 });

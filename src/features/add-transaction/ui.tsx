@@ -1,3 +1,5 @@
+import * as Haptics from "expo-haptics";
+import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
@@ -12,14 +14,25 @@ import { cents, fromCents, TIER_LABEL, tierOf } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
+import { Chip } from "@/shared/ui/chip";
 import { DateChips } from "@/shared/ui/date-chips";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
+import { Stepper } from "@/shared/ui/stepper";
+import { Switch } from "@/shared/ui/switch";
 import { Text } from "@/shared/ui/text";
 import { TIER_CLASS } from "@/shared/ui/tier-pill";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { kindSchema, useAddTransactionForm } from "./model";
+import {
+  type Every,
+  everySchema,
+  installmentCents,
+  kindSchema,
+  type SeriesMode,
+  seriesHelper,
+  useAddTransactionForm,
+} from "./model";
 
 const KIND_LABEL: Record<Schemas["CategoryKind"], string> = { income: "Entrada", bill: "Conta", daily: "Diário" };
 
@@ -38,9 +51,37 @@ const SectionLabel = ({ children }: { children: string }) => (
   <Text className="text-label-md font-semibold text-foreground">{children}</Text>
 );
 
-export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
+const COUNT_PRESETS = [2, 3, 6, 12];
+
+const EVERY_LABEL: Record<Every, string> = { month: "Mensal", week: "Semanal", year: "Anual", day: "Diária" };
+
+const SwitchRow = ({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) => (
+  <View className="min-h-11 flex-row items-center justify-between gap-3">
+    <Text className="text-label-md font-semibold text-foreground">{label}</Text>
+    <Switch accessibilityLabel={label} checked={checked} onCheckedChange={onChange} />
+  </View>
+);
+
+/** What Lançar hands to the Contas fixas add sheet. */
+export type BillPrefill = { amount: string; categoryId: string };
+
+type AddTransactionSheetProps = { onClose: () => void; onConvert: (prefill: BillPrefill) => void };
+
+export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetProps) => {
   const { form, onSubmit, createTransaction, submitError } = useAddTransactionForm(onClose);
-  const [kind, amountCents, date] = useWatch({ control: form.control, name: ["kind", "amountCents", "date"] });
+  const [kind, amountCents, date, mode, every, count] = useWatch({
+    control: form.control,
+    name: ["kind", "amountCents", "date", "mode", "every", "count"],
+  });
+  const [customCount, setCustomCount] = useState(false);
   const { errors, isSubmitting } = form.formState;
   const saving = isSubmitting || createTransaction.isPending;
 
@@ -59,10 +100,53 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
     form.setValue("kind", nextKind);
     // ponytail: chips list only the current kind; any kind change makes the chosen category stale
     form.setValue("categoryId", "");
+    if (nextKind === "income" && mode === "installments") form.setValue("mode", "none");
   };
 
+  /** Repetir and Parcelar are exclusive: one on turns the other off. */
+  const switchMode = (next: SeriesMode) => (on: boolean) => {
+    void Haptics.selectionAsync().catch(() => undefined);
+    form.setValue("mode", on ? next : "none");
+  };
+
+  // The preview takes the first parcel, the day's own entry.
+  const firstCents = mode === "installments" ? installmentCents(amountCents, count).each : amountCents;
+  const helper = seriesHelper({ mode, every, count, amountCents, date });
+
+  const countFields = (
+    <View className="gap-2">
+      <SectionLabel>{mode === "repeat" ? "Quantas vezes?" : "Quantas parcelas?"}</SectionLabel>
+      <View className="flex-row flex-wrap gap-2">
+        {COUNT_PRESETS.map((preset) => (
+          <Chip
+            key={preset}
+            label={`${preset}x`}
+            selected={!customCount && count === preset}
+            onPress={() => {
+              setCustomCount(false);
+              form.setValue("count", preset);
+            }}
+          />
+        ))}
+        <Chip label="Outro" selected={customCount} onPress={() => setCustomCount(true)} />
+      </View>
+      {customCount ? (
+        <Stepper
+          value={count}
+          min={2}
+          max={60}
+          onChange={(value) => form.setValue("count", value)}
+          decreaseLabel="Menos um"
+          increaseLabel="Mais um"
+          testID="series-count"
+        />
+      ) : null}
+      {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
+    </View>
+  );
+
   const dayRow = month.data?.days.find((candidate) => candidate.date === date);
-  const signedCents = kind === "income" ? amountCents : -amountCents;
+  const signedCents = kind === "income" ? firstCents : -firstCents;
   const balance = dayRow ? fromCents(cents(dayRow.projected_balance) + signedCents) : null;
   const tier = balance && settings.data ? tierOf(balance, settings.data) : null;
 
@@ -139,6 +223,39 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
           />
         )}
       />
+
+      <View className="gap-2">
+        <SwitchRow label="Repetir" checked={mode === "repeat"} onChange={switchMode("repeat")} />
+        {mode === "repeat" ? (
+          <>
+            <View className="flex-row flex-wrap gap-2">
+              {everySchema.options.map((option) => (
+                <Chip
+                  key={option}
+                  label={EVERY_LABEL[option]}
+                  selected={every === option}
+                  onPress={() => form.setValue("every", option)}
+                />
+              ))}
+            </View>
+            {countFields}
+          </>
+        ) : null}
+        {kind === "income" ? null : (
+          <SwitchRow label="Parcelar" checked={mode === "installments"} onChange={switchMode("installments")} />
+        )}
+        {mode === "installments" ? countFields : null}
+        {kind === "bill" ? (
+          <View className="flex-row flex-wrap items-center gap-1">
+            <Text className="text-caption text-muted-foreground">Prefere uma conta fixa?</Text>
+            <Chip
+              variant="link"
+              label="Transformar em conta fixa"
+              onPress={() => onConvert({ amount: fromCents(amountCents), categoryId: form.getValues("categoryId") })}
+            />
+          </View>
+        ) : null}
+      </View>
 
       <Controller
         control={form.control}
