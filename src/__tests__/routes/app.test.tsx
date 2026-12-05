@@ -600,6 +600,20 @@ describe("settings screen", () => {
     expect(router.getPathname()).toBe("/sign-in");
   });
 
+  it("leaves nothing signed-in behind Entrar after signing out", async () => {
+    mockApi();
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
+    await act(() => navigation.push("/(tabs)/settings"));
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sign-in");
+    expect(navigation.canGoBack()).toBe(false);
+  });
+
   it("signs out locally and returns to sign-in when the server cannot be reached", async () => {
     mockApi();
     jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
@@ -698,19 +712,42 @@ describe("minha conta routes", () => {
     expect(screen.getByLabelText("Senha atual")).toBeOnTheScreen();
   });
 
-  it("deletes the account from Minha conta and lands on Entrar", async () => {
-    mockApi();
-    jest.spyOn(api, "DELETE").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
-    const router = await renderRouter(appRoutes, { initialUrl: "/account" });
-
+  const deleteFromMonth = async () => {
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Excluir conta" }));
     expect(router.getPathname()).toBe("/account/delete");
     await fireEvent.changeText(screen.getByLabelText("Sua senha"), "my-password");
     await fireEvent.press(screen.getByRole("button", { name: "Excluir conta" }));
-
     expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    return router;
+  };
+
+  it("deletes the account from Minha conta and lands on Entrar with nothing signed-in behind it", async () => {
+    mockApi();
+    jest.spyOn(api, "DELETE").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const router = await deleteFromMonth();
+
     expect(router.getPathname()).toBe("/sign-in");
+    expect(screen.getByText("Conta excluída")).toBeOnTheScreen();
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
+    expect(navigation.canGoBack()).toBe(false);
+  });
+
+  it("lands on Entrar saying the session expired when it was already gone, without reporting the account deleted", async () => {
+    mockApi();
+    jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: { detail: "Unauthorized" }, response: responseOf(401) });
+
+    const router = await deleteFromMonth();
+
+    expect(router.getPathname()).toBe("/sign-in");
+    expect(screen.getByText("Sua sessão expirou. Entre de novo para excluir a conta.")).toBeOnTheScreen();
+    expect(screen.queryByText("Conta excluída")).not.toBeOnTheScreen();
+    expect(jest.mocked(SecureStore).deleteItemAsync).not.toHaveBeenCalledWith("soldi-device-cookie");
+    expect(navigation.canGoBack()).toBe(false);
   });
 
   it("opens Apagar lançamentos from Ajustes", async () => {
