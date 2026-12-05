@@ -1,6 +1,14 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
+
+/** `month` is `YYYY-MM`; `categoryId` narrows the list to one category. */
+export const useTransactions = (month: string, categoryId?: string) =>
+  useQuery({
+    queryKey: ["transactions", month, categoryId ?? null],
+    queryFn: async () =>
+      dataOrThrow(await api.GET("/api/transactions", { params: { query: { month, category_id: categoryId } } })),
+  });
 
 export const useCreateTransaction = () => {
   const queryClient = useQueryClient();
@@ -8,8 +16,9 @@ export const useCreateTransaction = () => {
     mutationFn: async (body: Schemas["CreateTransaction"]) =>
       dataOrThrow(await api.POST("/api/transactions", { body })),
     onSuccess: () => {
-      // The month view's balance and day list depend on every transaction; invalidate the whole family.
-      void queryClient.invalidateQueries({ queryKey: ["month"] });
+      // Balances carry into every later month and day; reports, cofrinhos and the forecast read the same rows.
+      for (const key of ["month", "transactions", "report", "cofrinhos", "forecast"])
+        void queryClient.invalidateQueries({ queryKey: [key] });
     },
   });
 };

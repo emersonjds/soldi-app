@@ -35,7 +35,7 @@ export const Segmented = <Value extends string>({ options, value, onChange }: Se
           borderWidth={0}
           bg={selected ? "brand" : "transparent"}
         >
-          <Text fontSize={14} lineHeight={20} fontWeight="600" color={selected ? "brandForeground" : "foreground"}>
+          <Text fontSize={14} lineHeight="20px" fontWeight="600" color={selected ? "brandForeground" : "foreground"}>
             {option.label}
           </Text>
         </ToggleGroup.Item>

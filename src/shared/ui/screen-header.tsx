@@ -4,7 +4,7 @@ import { getTokens, Text, View, XStack } from "tamagui";
 /** Tab screen title; the avatar shows only when there is an account action. */
 export const ScreenHeader = ({ title, onAvatarPress }: { title: string; onAvatarPress?: () => void }) => (
   <XStack items="center" justify="space-between" px={16} py={8} minH={56}>
-    <Text accessibilityRole="header" fontSize={24} lineHeight={32} fontWeight="700" color="foreground">
+    <Text accessibilityRole="header" fontSize={24} lineHeight="32px" fontWeight="700" color="foreground">
       {title}
     </Text>
     {onAvatarPress ? (

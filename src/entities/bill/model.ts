@@ -14,9 +14,13 @@ export const useBills = () =>
     select: (bills) => bills.filter((bill) => bill.closing_day == null),
   });
 
-// A bill changes the projection of every month it falls in.
+// A bill changes the projection of every month it falls in; a payment is a transaction.
 const refresh = (client: QueryClient) =>
-  Promise.all([client.invalidateQueries({ queryKey: ["bills"] }), client.invalidateQueries({ queryKey: ["month"] })]);
+  Promise.all(
+    ["bills", "month", "transactions", "forecast", "report", "cofrinhos"].map((key) =>
+      client.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
 
 export const useCreateBill = () => {
   const client = useQueryClient();
