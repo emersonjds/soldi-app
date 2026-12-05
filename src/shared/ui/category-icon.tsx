@@ -152,6 +152,10 @@ const CATEGORY_BG: Partial<Record<string, string>> = {
   "cat-24": "bg-cat-24",
 };
 
+/** The icon names and colors a category may take (soldi-api accepts any lucide name; this app draws these). */
+export const CATEGORY_ICON_NAMES = Object.keys(ICONS);
+export const CATEGORY_COLORS = Object.keys(CATEGORY_BG);
+
 export const CategoryIcon = ({ icon, color, size = 28 }: { icon: string; color: string; size?: number }) => {
   const glyph = ICONS[icon];
   return (
