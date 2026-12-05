@@ -121,6 +121,24 @@ describe("useSignIn", () => {
 
     expect(lockedWhenRouted).toBe(false);
   });
+  it("drops the previous account's cached data and picked month before keeping the new session", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-04T12:00:00-03:00"), advanceTimers: true });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], { ...user, name: "Bia" });
+    queryClient.setQueryData(["month", "2026-11"], { balance_today: "1234.56" });
+    useSelectedMonth.getState().setMonth("2020-01");
+    jest.spyOn(api, "POST").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    const { result } = await renderHook(() => useSignIn(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync({ email: "ana@example.com", password: "secret" });
+    });
+    jest.useRealTimers();
+
+    expect(queryClient.getQueryData(["month", "2026-11"])).toBeUndefined();
+    expect(queryClient.getQueryData(["session"])).toEqual(user);
+    expect(useSelectedMonth.getState().month).toBe("2026-12");
+  });
 });
 
 describe("useSignUp", () => {

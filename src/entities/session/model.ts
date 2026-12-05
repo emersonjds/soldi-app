@@ -25,8 +25,11 @@ export const useSession = () =>
     retry: false,
   });
 
-/** A password just typed skips the biometric gate. */
+/** Nothing of a previous account survives, and a password just typed skips the biometric gate. */
 const enter = (queryClient: QueryClient, session: Session) => {
+  // ponytail: keeps the session query itself so its mounted observers see the new user.
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
+  resetSelectedMonth();
   queryClient.setQueryData(SESSION_QUERY_KEY, session);
   useLockStore.getState().unlock();
   router.replace("/(tabs)/month");
