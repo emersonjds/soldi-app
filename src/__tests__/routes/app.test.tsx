@@ -736,19 +736,22 @@ describe("bill sheet routes", () => {
     expect(screen.queryByText("Pagar Água")).not.toBeOnTheScreen();
   });
 
-  it.each(["/bills/new", "/bills/bill-rent/edit", "/bills/bill-water/pay?month=2026-11"])(
-    "keeps a deep link to %s behind the lock screen",
-    async (initialUrl) => {
-      useLockStore.getState().lock();
-      promptResolvesTo(false);
-      jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+  it.each([
+    ["/bills/new", "Nova conta fixa"],
+    ["/bills/bill-rent/edit", "Editar conta fixa"],
+    ["/bills/bill-water/pay?month=2026-11", "Pagar Água"],
+  ])("keeps a deep link to %s behind the lock screen", async (initialUrl, sheetTitle) => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
 
-      await renderRouter(appRoutes, { initialUrl });
+    await renderRouter(appRoutes, { initialUrl });
 
-      expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
-      expect(screen.queryByText("Fechar")).not.toBeOnTheScreen();
-    },
-  );
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText(sheetTitle)).not.toBeOnTheScreen();
+    expect(screen.queryByText("Fechar")).not.toBeOnTheScreen();
+  });
+
 });
 
 describe("lançar flow", () => {
