@@ -1,0 +1,47 @@
+appId: app.getsoldi.mobile
+name: Lançar no cartão com subcategoria
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# R$ 7,00 on Diário, in Transporte › Uber, paid with the seed's card.
+- tapOn: Lançar
+- assertVisible: Fechar
+- tapOn: "7"
+- tapOn: "00"
+- assertVisible: R\$.7,00
+- tapOn: Ver todas
+- scrollUntilVisible:
+    element: Uber
+    centerElement: true
+- tapOn: Uber
+- assertVisible: Transporte › Uber
+- scrollUntilVisible:
+    element: Pagar com
+    centerElement: true
+- tapOn: Nubank
+- takeScreenshot: lancar-card-sheet
+- tapOn: Salvar
+- assertVisible: Saldo hoje
+# The seed's fatura held R$ 312,40; the spend lands on it, not on today's balance.
+- tapOn:
+    id: tab-settings
+- tapOn: Cartões
+- tapOn: "Nubank, fatura (aberta|fechada)"
+- assertVisible: "Fatura de .*"
+- assertVisible: 319 reais e 40 centavos
+- scrollUntilVisible:
+    element: ".*Uber.*"
+    centerElement: true
+- takeScreenshot: lancar-card
