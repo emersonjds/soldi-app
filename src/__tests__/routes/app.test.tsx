@@ -6,7 +6,9 @@ import * as SecureStore from "expo-secure-store";
 import { AppState, type AppStateStatus } from "react-native";
 
 import RootLayout from "@/app/_layout";
+import ResetPasswordScreen from "@/app/(auth)/reset-password";
 import SignInScreen from "@/app/(auth)/sign-in";
+import SignUpScreen from "@/app/(auth)/sign-up";
 import TabsLayout from "@/app/(tabs)/_layout";
 import AddTab from "@/app/(tabs)/add";
 import MonthScreen from "@/app/(tabs)/month";
@@ -155,6 +157,8 @@ const appRoutes = {
   _layout: RootLayout,
   index: Index,
   "(auth)/sign-in": SignInScreen,
+  "(auth)/sign-up": SignUpScreen,
+  "(auth)/reset-password": ResetPasswordScreen,
   "(tabs)/_layout": TabsLayout,
   "(tabs)/month": MonthScreen,
   "(tabs)/spending": SpendingScreen,
@@ -192,7 +196,7 @@ describe("sign-in route", () => {
       .mockResolvedValue({ data: undefined, error: { detail: "x" }, response: new Response(null, { status: 500 }) });
     const router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
 
-    expect(screen.getByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(screen.getByText("Seu mês no verde.")).toBeOnTheScreen();
     const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
     await fireEvent.changeText(emailInput, "ana@example.com");
     await fireEvent.changeText(passwordInput, "secret");
@@ -233,6 +237,40 @@ describe("sign-in route", () => {
     expect(pathnamesWhenCookieSaved).toEqual(["/sign-in"]);
     expect(router.getPathname()).toBe("/month");
   });
+
+  it("creates an account from Entrar and lands signed in on the month screen", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: user, error: undefined, response: new Response(null, { status: 201 }) });
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: undefined, error: { detail: "x" }, response: new Response(null, { status: 500 }) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
+
+    await fireEvent.press(screen.getByRole("link", { name: "Criar conta" }));
+    expect(router.getPathname()).toBe("/sign-up");
+    await fireEvent.changeText(screen.getByTestId("sign-up-name"), "Ana");
+    await fireEvent.changeText(screen.getByTestId("sign-up-email"), "ana@example.com");
+    await fireEvent.changeText(screen.getByTestId("sign-up-password"), "secret12");
+    await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
+
+    expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", expect.anything());
+    expect(router.getPathname()).toBe("/month");
+    expect(screen.queryByText("O Soldi está bloqueado")).not.toBeOnTheScreen();
+  });
+
+  it("opens Redefinir senha from Esqueci minha senha and comes back to Entrar", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+    const router = await renderRouter(appRoutes, { initialUrl: "/sign-in" });
+
+    await fireEvent.press(screen.getByRole("link", { name: "Esqueci minha senha" }));
+    expect(router.getPathname()).toBe("/reset-password");
+    expect(screen.getByText("Redefinir senha")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Voltar" }));
+
+    expect(router.getPathname()).toBe("/sign-in");
+  });
 });
 
 describe("app entry", () => {
@@ -243,7 +281,7 @@ describe("app entry", () => {
 
     const router = await renderRouter(appRoutes, { initialUrl: "/" });
 
-    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/sign-in");
   });
 
@@ -596,7 +634,7 @@ describe("settings screen", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
 
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
-    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/sign-in");
   });
 
@@ -609,7 +647,7 @@ describe("settings screen", () => {
 
     await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
 
-    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/sign-in");
     expect(navigation.canGoBack()).toBe(false);
   });
@@ -621,7 +659,7 @@ describe("settings screen", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
 
-    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
     expect(router.getPathname()).toBe("/sign-in");
   });
@@ -645,7 +683,7 @@ describe("settings screen", () => {
 
     await fireEvent.press(tab("Ajustes"));
     await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
-    await screen.findByText("Entre para ver seu termômetro do mês");
+    await screen.findByText("Seu mês no verde.");
     const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
     await fireEvent.changeText(emailInput, "bia@example.com");
     await fireEvent.changeText(passwordInput, "secret");
@@ -719,7 +757,7 @@ describe("minha conta routes", () => {
     expect(router.getPathname()).toBe("/account/delete");
     await fireEvent.changeText(screen.getByLabelText("Sua senha"), "my-password");
     await fireEvent.press(screen.getByRole("button", { name: "Excluir conta" }));
-    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     return router;
   };
 

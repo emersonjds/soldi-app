@@ -8,7 +8,16 @@ import { createTestQueryClient, createWrapper } from "@/shared/testing/providers
 import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
-import { useChangePassword, useDeleteAccount, useSession, useSignIn, useSignOut, useUpdateName } from "./model";
+import {
+  useChangePassword,
+  useDeleteAccount,
+  useRequestPasswordReset,
+  useSession,
+  useSignIn,
+  useSignOut,
+  useSignUp,
+  useUpdateName,
+} from "./model";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true } }));
 jest.mock("expo-secure-store", () => ({
@@ -111,6 +120,78 @@ describe("useSignIn", () => {
     });
 
     expect(lockedWhenRouted).toBe(false);
+  });
+  it("drops the previous account's cached data and picked month before keeping the new session", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-04T12:00:00-03:00"), advanceTimers: true });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], { ...user, name: "Bia" });
+    queryClient.setQueryData(["month", "2026-11"], { balance_today: "1234.56" });
+    useSelectedMonth.getState().setMonth("2020-01");
+    jest.spyOn(api, "POST").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    const { result } = await renderHook(() => useSignIn(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync({ email: "ana@example.com", password: "secret" });
+    });
+    jest.useRealTimers();
+
+    expect(queryClient.getQueryData(["month", "2026-11"])).toBeUndefined();
+    expect(queryClient.getQueryData(["session"])).toEqual(user);
+    expect(useSelectedMonth.getState().month).toBe("2026-12");
+  });
+});
+
+describe("useSignUp", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("creates the account, keeps it as the unlocked session and opens the month screen", async () => {
+    useLockStore.getState().lock();
+    const queryClient = createTestQueryClient();
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: user, error: undefined, response: responseOf(201) });
+
+    const { result } = await renderHook(() => useSignUp(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync({ name: "Ana", email: "ana@example.com", password: "secret12" });
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", {
+      body: { name: "Ana", email: "ana@example.com", password: "secret12" },
+    });
+    expect(queryClient.getQueryData(["session"])).toEqual(user);
+    expect(useLockStore.getState().locked).toBe(false);
+    expect(router.replace).toHaveBeenCalledWith("/(tabs)/month");
+  });
+});
+
+describe("useRequestPasswordReset", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("asks for the link and succeeds on the 202", async () => {
+    const postSpy = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: responseOf(202) });
+
+    const { result } = await renderHook(() => useRequestPasswordReset(), { wrapper: createWrapper() });
+    await act(async () => {
+      await result.current.mutateAsync("ana@example.com");
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/api/auth/password-reset", { body: { email: "ana@example.com" } });
+  });
+
+  it("fails with the problem when the server throttles", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: { type: "urn:soldi:error:rate-limited" },
+      response: responseOf(429),
+    });
+
+    const { result } = await renderHook(() => useRequestPasswordReset(), { wrapper: createWrapper() });
+    await act(async () => {
+      await expect(result.current.mutateAsync("ana@example.com")).rejects.toBeInstanceOf(ApiError);
+    });
   });
 });
 
