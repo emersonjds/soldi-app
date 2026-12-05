@@ -5,12 +5,15 @@ import { z } from "zod";
 
 import { useCreateCofrinho } from "@/entities/cofrinho/model";
 import { problemMessage } from "@/shared/api/problem-message";
+import { todayISO } from "@/shared/lib/date";
 import { fromCents } from "@/shared/lib/tier";
 
 const createCofrinhoSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome").max(100),
   targetCents: z.number().int().nonnegative(),
-  deadlineMonth: z.string(),
+  deadlineMonth: z
+    .string()
+    .refine((month) => month === "" || month >= todayISO().slice(0, 7), "Escolha este mês ou um mês futuro."),
 });
 
 export type CreateCofrinhoValues = z.infer<typeof createCofrinhoSchema>;

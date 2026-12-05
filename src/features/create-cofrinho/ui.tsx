@@ -95,6 +95,7 @@ export const CreateCofrinhoSheet = ({ onClose }: { onClose: () => void }) => {
             )
           }
         />
+        <FieldError message={errors.deadlineMonth?.message} />
       </View>
 
       {categories.isError ? (
