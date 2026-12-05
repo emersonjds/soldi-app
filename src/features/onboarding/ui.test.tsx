@@ -103,7 +103,7 @@ describe("OnboardingFlow", () => {
     const session = await renderFlow();
 
     await typeKeys(session, "5", "0", "0", "0");
-    await session.press(screen.getByRole("button", { name: "Mudar sinal" }));
+    await session.press(screen.getByRole("button", { name: "Inverter sinal" }));
     expect(screen.getByLabelText("-R$ 50,00")).toBeOnTheScreen();
     await session.press(screen.getByRole("button", { name: "Continuar" }));
     await session.press(screen.getByRole("button", { name: "Pular por agora" }));

@@ -78,7 +78,7 @@ export const AmountKeypad = ({
       ))}
       <View className="flex-row gap-1.5">
         {onToggleSign ? (
-          <Button variant="ghost" className={KEY_CLASS} accessibilityLabel="Mudar sinal" onPress={onToggleSign}>
+          <Button variant="ghost" className={KEY_CLASS} accessibilityLabel="Inverter sinal" onPress={onToggleSign}>
             <Text className="text-headline-md font-semibold text-foreground">−/+</Text>
           </Button>
         ) : (
