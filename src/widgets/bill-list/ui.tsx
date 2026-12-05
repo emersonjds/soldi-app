@@ -10,17 +10,73 @@ import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { BillPayPill } from "@/features/pay-bill/ui";
 import type { Schemas } from "@/shared/api/client";
+import { todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
+import { wholeShare } from "@/shared/lib/percent";
+import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { CategoryIcon } from "@/shared/ui/category-icon";
+import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon";
+import { Money } from "@/shared/ui/money";
+import { Progress } from "@/shared/ui/progress";
 import { Text } from "@/shared/ui/text";
 
 type BillItem = { bill: Bill; row?: BillOfMonth; category?: Schemas["Category"] };
 
 const byActiveThenDueDay = (left: Bill, right: Bill) =>
   Number(right.active) - Number(left.active) || left.due_day - right.due_day || left.name.localeCompare(right.name);
+
+const FILTERS = {
+  Todas: () => true,
+  Ativas: (bill: Bill) => bill.active,
+  Pausadas: (bill: Bill) => !bill.active,
+} as const;
+
+type Filter = keyof typeof FILTERS;
+
+const FILTER_LABELS: Filter[] = ["Todas", "Ativas", "Pausadas"];
+
+const EMPTY_FILTER: Record<Filter, string> = {
+  Todas: "",
+  Ativas: "Nenhuma conta ativa.",
+  Pausadas: "Nenhuma conta pausada.",
+};
+
+const sumCents = (rows: BillOfMonth[]) => rows.reduce((sum, row) => sum + cents(row.amount), 0);
+
+/** The month's rows in integer cents, a skipped month owing nothing; hidden while the month owes nothing. */
+const Summary = ({ rows }: { rows: BillOfMonth[] }) => {
+  const owing = rows.filter((row) => !row.skipped);
+  const total = sumCents(owing);
+  if (total === 0) return null;
+  const paid = sumCents(owing.filter((row) => row.paid));
+  const share = wholeShare(paid, total);
+  const today = todayISO();
+  const [next] = owing
+    .filter((row) => !row.paid && (row.overdue || row.due_date >= today))
+    .sort((left, right) => left.due_date.localeCompare(right.due_date));
+  return (
+    <Card className="mb-4">
+      <View className="flex-row flex-wrap items-baseline gap-x-2">
+        <Money amount={fromCents(paid)} size="card" />
+        <Text className="text-body-md text-muted-foreground">{`pagas de ${formatBRL(fromCents(total))}`}</Text>
+      </View>
+      <Progress value={share} className="h-2 bg-muted" indicatorClassName="rounded-full bg-brand" />
+      <View className="flex-row justify-between gap-2">
+        <Text className="text-label-md font-semibold text-brand">{`Pago (${share}%)`}</Text>
+        <Text className="text-label-md text-muted-foreground">{`Falta ${formatBRL(fromCents(total - paid))}`}</Text>
+      </View>
+      {next ? (
+        <Text className="text-caption text-muted-foreground">
+          {`Próximo vencimento: ${next.name}, dia ${Number(next.due_date.slice(8, 10))}`}
+        </Text>
+      ) : null}
+    </Card>
+  );
+};
 
 const Retry = ({ message, onRetry }: { message: string; onRetry: () => void }) => (
   <View className="items-center gap-2 p-4">
@@ -89,6 +145,7 @@ export const BillList = () => {
   const month = useMonth(selectedMonth);
   const categories = useCategories();
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<Filter>("Todas");
 
   const refresh = async () => {
     setRefreshing(true);
@@ -102,6 +159,8 @@ export const BillList = () => {
     row: month.data?.bills_of_month.find((row) => row.bill_id === bill.id && row.due_date.startsWith(selectedMonth)),
     category: categories.data?.find((candidate) => candidate.id === bill.category_id),
   }));
+  const shown = items.filter((item) => FILTERS[filter](item.bill));
+  const monthRows = items.flatMap((item) => (item.row ? [item.row] : []));
 
   const openNewBill = () => router.push("/bills/new");
 
@@ -129,10 +188,21 @@ export const BillList = () => {
         ) : null}
         <FlashList
           testID="bill-list"
-          data={items}
+          data={shown}
           keyExtractor={(item) => item.bill.id}
+          ListHeaderComponent={
+            <>
+              <Summary rows={monthRows} />
+              <View className="mb-4 flex-row gap-2">
+                {FILTER_LABELS.map((label) => (
+                  <Chip key={label} label={label} selected={filter === label} onPress={() => setFilter(label)} />
+                ))}
+              </View>
+            </>
+          }
+          ListEmptyComponent={<Text className="text-body-md text-muted-foreground">{EMPTY_FILTER[filter]}</Text>}
           renderItem={({ item, index }) => (
-            <BillRow item={item} first={index === 0} last={index === items.length - 1} />
+            <BillRow item={item} first={index === 0} last={index === shown.length - 1} />
           )}
           contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
           refreshing={refreshing}
