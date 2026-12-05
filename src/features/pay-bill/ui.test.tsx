@@ -286,6 +286,18 @@ describe("PayAmountSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says the bill is already paid this month when the server refuses so", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      ...failure,
+      error: { ...failure.error, type: "urn:soldi:error:bill-already-paid" },
+    });
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByRole("button", { name: "Pagar" }));
+
+    expect(await screen.findByText("Essa conta já foi paga neste mês.")).toBeOnTheScreen();
+  });
+
   it("closes on Fechar", async () => {
     const { user, onClose } = await renderSheet();
 
