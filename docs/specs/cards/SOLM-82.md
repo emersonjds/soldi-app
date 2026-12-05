@@ -50,6 +50,7 @@ Every screen built so far moves to RNR components instead of the hand-rolled one
    - Line heights are classes (`leading-5`), never numbers.
 6. **Tests assert behavior:** text, roles, accessibility labels and state, callbacks, navigation.
    - Assertions that compared a style to a palette hex go, unless Uniwind's Jest setup resolves `className` to styles. Check that in slice 1 and write the answer in this file.
+   - **Answer (slice 1):** it does not. Uniwind resolves classes through its Metro transformer and redirects `react-native` imports to its own components; Jest (`jest-expo`) bypasses both, so `className` reaches the host view as a plain prop and no style is computed. Uniwind ships no public Jest preset (its `renderUniwind` helper is internal to its repo). Hex and size assertions were dropped; where a class is the only observable of a state (muted row, overdue tint, 44 pt pill, 16 px inputs) the test asserts the `className` token instead.
    - Visual correctness is proven on the device (decision 7).
    - Update `transformIgnorePatterns` for `uniwind`, `@rn-primitives/*` and any new ESM package.
    - Coverage stays ≥ 90% on all four metrics.

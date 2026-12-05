@@ -42,6 +42,5 @@ example
 /ios
 /android
 
-# tamagui compiler output
 coverage/
 .maestro/screenshots/
