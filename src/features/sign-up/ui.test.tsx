@@ -69,6 +69,9 @@ describe("SignUpForm", () => {
     expect(emailInput).toHaveProp("keyboardType", "email-address");
     expect(passwordInput).toHaveProp("autoComplete", "new-password");
     expect(passwordInput).toHaveProp("secureTextEntry", true);
+    await fireEvent(nameInput, "submitEditing");
+    await fireEvent(emailInput, "submitEditing");
+    expect(postSpy).not.toHaveBeenCalled();
     await fireEvent(passwordInput, "submitEditing");
 
     expect(await screen.findByText("Não foi possível criar a conta. Tente de novo.")).toBeOnTheScreen();

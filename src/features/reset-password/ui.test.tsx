@@ -41,6 +41,18 @@ describe("ResetPasswordForm", () => {
     expect(postSpy).not.toHaveBeenCalled();
   });
 
+  it("sends from the keyboard's send key", async () => {
+    const postSpy = accepted();
+    await render(<ResetPasswordForm />, { wrapper: createWrapper() });
+    const emailInput = screen.getByTestId("reset-password-email");
+    await fireEvent.changeText(emailInput, "ana@example.com");
+
+    await fireEvent(emailInput, "submitEditing");
+
+    expect(await screen.findByText("Enviamos um link para ana@example.com")).toBeOnTheScreen();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the sent state for any e-mail the server accepts, then goes back to Entrar", async () => {
     const postSpy = accepted();
     await sendTo("ana@example.com");
