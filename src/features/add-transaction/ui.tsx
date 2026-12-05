@@ -1,22 +1,18 @@
-import DateTimePicker, {
-  DateTimePickerAndroid,
-  type DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
-import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
-import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips } from "@/entities/category/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
-import { calendarDay, dayMonth, previousDay, todayISO } from "@/shared/lib/date";
+import { dayMonth } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents, TIER_LABEL, tierOf } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
+import { DateChips } from "@/shared/ui/date-chips";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Text } from "@/shared/ui/text";
@@ -35,10 +31,6 @@ const segmentItem = (selected: boolean) => cn(SEGMENT.item, selected ? "bg-brand
 const segmentText = (selected: boolean) =>
   cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-foreground");
 
-const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", selected ? "bg-brand" : "bg-muted");
-const dateChipText = (selected: boolean) =>
-  cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-muted-foreground");
-
 const FieldError = ({ message }: { message?: string }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
 
@@ -51,15 +43,10 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
   const [kind, amountCents, date] = useWatch({ control: form.control, name: ["kind", "amountCents", "date"] });
   const { errors, isSubmitting } = form.formState;
   const saving = isSubmitting || createTransaction.isPending;
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   const categories = useCategories();
   const month = useMonth(date.slice(0, 7));
   const settings = useSettings();
-
-  const today = todayISO();
-  const yesterday = previousDay(today);
-  const dateChoice = date === today ? "today" : date === yesterday ? "yesterday" : "pick";
 
   const visibleCategories = (categories.data ?? []).filter(
     (category) =>
@@ -72,22 +59,6 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
     form.setValue("kind", nextKind);
     // ponytail: chips list only the current kind; any kind change makes the chosen category stale
     form.setValue("categoryId", "");
-  };
-
-  const changeDate = (choice: string | undefined) => {
-    if (choice === "today") form.setValue("date", today);
-    if (choice === "yesterday") form.setValue("date", yesterday);
-  };
-
-  const pickDate = (event: DateTimePickerEvent, picked?: Date) => {
-    setPickerOpen(false);
-    if (event.type === "set" && picked) form.setValue("date", calendarDay(picked));
-  };
-
-  const openPicker = () => {
-    const value = new Date(`${date}T12:00:00`);
-    if (Platform.OS === "android") DateTimePickerAndroid.open({ value, mode: "date", onChange: pickDate });
-    else setPickerOpen(true);
   };
 
   const dayRow = month.data?.days.find((candidate) => candidate.date === date);
@@ -152,32 +123,7 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
         <FieldError message={errors.categoryId?.message} />
       </View>
 
-      <ToggleGroup
-        type="single"
-        value={dateChoice}
-        onValueChange={changeDate}
-        accessibilityLabel="Data"
-        className="flex-row gap-2"
-      >
-        <ToggleGroupItem value="today" className={dateChip(dateChoice === "today")}>
-          <Text numberOfLines={1} className={dateChipText(dateChoice === "today")}>
-            Hoje
-          </Text>
-        </ToggleGroupItem>
-        <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
-          <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
-            Ontem
-          </Text>
-        </ToggleGroupItem>
-        <ToggleGroupItem value="pick" className={dateChip(dateChoice === "pick")} onPress={openPicker}>
-          <Text numberOfLines={1} className={dateChipText(dateChoice === "pick")}>
-            {dateChoice === "pick" ? dayMonth(date) : "Escolher data"}
-          </Text>
-        </ToggleGroupItem>
-      </ToggleGroup>
-      {pickerOpen ? (
-        <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
-      ) : null}
+      <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
 
       <Controller
         control={form.control}

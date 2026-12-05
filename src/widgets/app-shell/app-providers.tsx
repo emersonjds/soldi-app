@@ -9,6 +9,8 @@ import { PortalHost } from "@rn-primitives/portal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type PropsWithChildren, useState } from "react";
 
+import { ToastHost } from "@/shared/ui/undo-toast";
+
 /** Mirrors the web app's query defaults: short stale time, no refetch storms on focus. */
 const createQueryClient = () =>
   new QueryClient({
@@ -27,6 +29,7 @@ export const AppProviders = ({ children }: PropsWithChildren) => {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
+      <ToastHost />
       <PortalHost />
     </QueryClientProvider>
   );
