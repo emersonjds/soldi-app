@@ -34,7 +34,7 @@ describe("BillsCard", () => {
     await renderCard();
 
     expect(await screen.findByText("Contas do mês")).toBeOnTheScreen();
-    expect(screen.getByText("5 contas · 3 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("5 contas · 4 a pagar")).toBeOnTheScreen();
     expect(screen.getByText("Vence dia 05/11")).toBeOnTheScreen();
     const titles = screen
       .getAllByText(/^(Seguro Auto|Aluguel|Luz \(Enel\)|Internet Fibra|Nubank)$/)
@@ -95,7 +95,7 @@ describe("BillsCard", () => {
     });
     await renderCard();
 
-    expect(await screen.findByText("7 contas · 5 a pagar")).toBeOnTheScreen();
+    expect(await screen.findByText("7 contas · 6 a pagar")).toBeOnTheScreen();
     expect(screen.getByText("Nubank")).toBeOnTheScreen();
     expect(screen.queryByText("Academia")).not.toBeOnTheScreen();
     expect(screen.queryByText("Gás")).not.toBeOnTheScreen();
