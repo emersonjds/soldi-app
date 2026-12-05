@@ -22,5 +22,5 @@ name: Excluir conta
 - inputText: ${E2E_PASSWORD}
 - tapOn:
     id: delete-account-submit
-- assertVisible: Entre para ver seu termômetro do mês
+- assertVisible: Seu mês no verde.
 - takeScreenshot: delete-account
