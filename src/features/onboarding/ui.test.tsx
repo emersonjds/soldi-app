@@ -1,5 +1,7 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { BackHandler } from "react-native";
+import { PortalHost } from "@rn-primitives/portal";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { BackHandler, type MeasureOnSuccessCallback, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
@@ -57,7 +59,18 @@ const answerOnboarding = (status = 200) =>
     );
 
 const renderFlow = async () => {
-  await render(<OnboardingFlow />, { wrapper: createWrapper() });
+  await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 47, left: 0, right: 0, bottom: 34 },
+      }}
+    >
+      <OnboardingFlow />
+      <PortalHost />
+    </SafeAreaProvider>,
+    { wrapper: createWrapper() },
+  );
   return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 };
 
@@ -156,6 +169,83 @@ describe("OnboardingFlow", () => {
         ],
       },
     });
+  });
+
+  it("preselects each bill's category and sends the one the user picks instead", async () => {
+    // The jest preset's View never measures; the select opens only once its trigger has a position.
+    const hostView: { measure: (callback: MeasureOnSuccessCallback) => void } = View.prototype;
+    jest.spyOn(hostView, "measure").mockImplementation((callback) => callback(0, 0, 320, 44, 20, 400));
+    mockCategories();
+    const post = answerOnboarding();
+    const session = await renderFlow();
+    await session.press(screen.getByRole("button", { name: "Continuar" }));
+
+    await session.press(screen.getByRole("button", { name: "Celular" }));
+    await session.press(screen.getByRole("button", { name: "Academia" }));
+    await session.press(screen.getByRole("button", { name: "Adicionar outra" }));
+    await session.type(screen.getByLabelText("Nome da conta"), "  saude ");
+    const [phoneCategory, gymCategory, otherCategory] = screen.getAllByLabelText(/^Categoria/);
+    expect(phoneCategory).toHaveTextContent("Assinaturas");
+    expect(gymCategory).toHaveTextContent("Saúde");
+    expect(otherCategory).toHaveTextContent("Saúde");
+
+    await session.press(phoneCategory);
+    await session.press(await screen.findByText("Casa"));
+    expect(phoneCategory).toHaveTextContent("Casa");
+
+    const amounts = screen.getAllByLabelText("Valor");
+    const days = screen.getAllByLabelText("Dia do vencimento");
+    for (const [index, amount] of amounts.entries()) {
+      await session.type(amount, "1000");
+      await session.type(days[index], "5");
+    }
+    await session.press(screen.getByRole("button", { name: "Continuar" }));
+    await session.press(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(post).toHaveBeenCalledWith("/api/onboarding", {
+      body: expect.objectContaining({
+        bills: [
+          { name: "Celular", amount: "10.00", due_day: 5, category_id: "id-Casa" },
+          { name: "Academia", amount: "10.00", due_day: 5, category_id: "id-Saúde" },
+          { name: "saude", amount: "10.00", due_day: 5, category_id: "id-Saúde" },
+        ],
+      }),
+    });
+  });
+
+  it("keeps Continuar off until the categories load and retries a failed load", async () => {
+    const get = jest
+      .spyOn(api, "GET")
+      .mockResolvedValueOnce({
+        data: undefined,
+        error: { detail: "Boom" },
+        response: new Response(null, { status: 500 }),
+      })
+      .mockResolvedValue({ data: categories, error: undefined, response: new Response() });
+    const session = await renderFlow();
+    await session.press(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(await screen.findByText("Não deu para carregar esta parte.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
+    await session.press(screen.getByText("Tentar de novo"));
+
+    expect(get).toHaveBeenCalledTimes(2);
+    await screen.findByText("Aluguel");
+    expect(screen.queryByText("Não deu para carregar esta parte.")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
+  });
+
+  it("caps the bills at 50", async () => {
+    mockCategories();
+    const session = await renderFlow();
+    await session.press(screen.getByRole("button", { name: "Continuar" }));
+
+    for (let row = 0; row < 50; row++) await fireEvent.press(screen.getByRole("button", { name: "Adicionar outra" }));
+    expect(screen.queryByRole("button", { name: "Adicionar outra" })).not.toBeOnTheScreen();
+    await session.press(screen.getByRole("button", { name: "Aluguel" }));
+    await session.press(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(screen.getByText("Até 50 contas.")).toBeOnTheScreen();
   });
 
   it("drops a suggestion when its chip is tapped again", async () => {
