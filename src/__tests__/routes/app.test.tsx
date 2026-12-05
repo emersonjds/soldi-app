@@ -17,6 +17,9 @@ import BillsScreen from "@/app/bills";
 import EditBillScreen from "@/app/bills/[id]/edit";
 import PayBillScreen from "@/app/bills/[id]/pay";
 import NewBillScreen from "@/app/bills/new";
+import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
+import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
+import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
 import EditTransactionScreen from "@/app/transaction/[id]";
 import TransactionsScreen from "@/app/transactions";
@@ -154,6 +157,9 @@ const appRoutes = {
   "bills/new": NewBillScreen,
   "bills/[id]/edit": EditBillScreen,
   "bills/[id]/pay": PayBillScreen,
+  "cofrinhos/new": NewCofrinhoScreen,
+  "cofrinhos/[id]/save": SaveToCofrinhoScreen,
+  "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
   transactions: TransactionsScreen,
   "transaction/[id]": EditTransactionScreen,
 };
@@ -743,6 +749,9 @@ describe("bill sheet routes", () => {
     ["/bills/new", "Nova conta fixa"],
     ["/bills/bill-rent/edit", "Editar conta fixa"],
     ["/bills/bill-water/pay?month=2026-11", "Pagar Água"],
+    ["/cofrinhos/new", "Novo cofrinho"],
+    ["/cofrinhos/cof-Viagem/save", "Guardar em Viagem"],
+    ["/cofrinhos/cof-Viagem/withdraw", "Resgatar de Viagem"],
   ])("keeps a deep link to %s behind the lock screen", async (initialUrl, sheetTitle) => {
     useLockStore.getState().lock();
     promptResolvesTo(false);
@@ -760,6 +769,9 @@ describe("bill sheet routes", () => {
     ["/bills/new", "Nova conta fixa"],
     ["/bills/bill-rent/edit", "Editar conta fixa"],
     ["/bills/bill-water/pay?month=2026-11", "Pagar Água"],
+    ["/cofrinhos/new", "Novo cofrinho"],
+    ["/cofrinhos/cof-Viagem/save", "Guardar em Viagem"],
+    ["/cofrinhos/cof-Viagem/withdraw", "Resgatar de Viagem"],
   ])("covers the %s form sheet too when the app leaves the foreground", async (initialUrl, sheetText) => {
     const changeAppState: ((status: AppStateStatus) => void)[] = [];
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
@@ -776,6 +788,16 @@ describe("bill sheet routes", () => {
 
     // The root cover sits under a native form sheet, so the sheet screen carries its own.
     expect(screen.getAllByTestId("privacy-cover")).toHaveLength(2);
+  });
+
+  it("closes a cold deep link to a cofrinho sheet onto Economia", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/cofrinhos/cof-Viagem/save" });
+
+    expect(await screen.findByText("Guardar em Viagem")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+
+    expect(router.getPathname()).toBe("/savings");
   });
 });
 

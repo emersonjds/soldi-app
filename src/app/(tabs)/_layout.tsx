@@ -49,7 +49,10 @@ export default function TabsLayout() {
         options={{ title: "Para onde vai", tabBarIcon: tabIcon(ChartPie), tabBarButtonTestID: "tab-spending" }}
       />
       <Tabs.Screen name="add" options={{ title: "Lançar", tabBarButton: () => <TabAddButton /> }} />
-      <Tabs.Screen name="savings" options={{ title: "Economia", tabBarIcon: tabIcon(PiggyBank) }} />
+      <Tabs.Screen
+        name="savings"
+        options={{ title: "Economia", tabBarIcon: tabIcon(PiggyBank), tabBarButtonTestID: "tab-savings" }}
+      />
       <Tabs.Screen name="settings" options={{ title: "Ajustes", tabBarIcon: tabIcon(Settings) }} />
     </Tabs>
   );
