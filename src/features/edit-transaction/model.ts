@@ -5,8 +5,14 @@ import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { hideTransactions, useDeleteTransaction, useUpdateTransaction } from "@/entities/transaction/model";
+import {
+  hideTransactions,
+  unhideTransactions,
+  useDeleteTransaction,
+  useUpdateTransaction,
+} from "@/entities/transaction/model";
 import { ApiError, type Schemas } from "@/shared/api/client";
+import { problemMessage } from "@/shared/api/problem-message";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
@@ -23,8 +29,10 @@ export type EditTransactionValues = z.infer<typeof editTransactionSchema>;
 
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 const GONE = "Lançamento não encontrado. Ele pode ter sido apagado.";
+const DELETE_FAILED = "Não foi possível excluir. Tente de novo.";
 
-const messageOf = (error: Error) => (error instanceof ApiError && error.status === 404 ? GONE : SAVE_FAILED);
+const messageOf = (error: Error) =>
+  error instanceof ApiError && error.status === 404 ? GONE : problemMessage(error, SAVE_FAILED);
 
 /** How many entries a scope reaches: this one, this and the later ones, or the whole series. */
 export const reachCount = (series: Schemas["TransactionSeries"] | null | undefined, scope: Schemas["Scope"]) => {
@@ -32,17 +40,33 @@ export const reachCount = (series: Schemas["TransactionSeries"] | null | undefin
   return scope === "all" ? series.total : series.total - series.position + 1;
 };
 
-/** A daily series keeps every later member on its day (server rule): a moved day edits only this one. */
-export const dayLocked = (transaction: Schemas["Transaction"], date: string) =>
-  transaction.series?.every === "day" && date !== transaction.date;
+const mondayOf = (date: string) => {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
+};
+
+/**
+ * soldi-api's `checkMove`: a series moves only inside this entry's ISO week (weekly) or month (monthly, yearly),
+ * a daily one never; a date outside that edits only this entry.
+ */
+export const scopeLocked = (transaction: Schemas["Transaction"], date: string) => {
+  const every = transaction.series?.every;
+  if (!every || date === transaction.date) return false;
+  if (every === "week") return mondayOf(date) !== mondayOf(transaction.date);
+  return every === "day" || date.slice(0, 7) !== transaction.date.slice(0, 7);
+};
 
 const haptic = (type: Haptics.NotificationFeedbackType) => void Haptics.notificationAsync(type).catch(() => undefined);
 
 export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDone: () => void) => {
   const updateTransaction = useUpdateTransaction();
-  const deleteTransaction = useDeleteTransaction();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.show);
+  const deleteTransaction = useDeleteTransaction((error) => {
+    haptic(Haptics.NotificationFeedbackType.Error);
+    showToast({ message: problemMessage(error, DELETE_FAILED), tone: "error" });
+  });
   const saving = useRef(false);
   const open = useRef(true);
   useEffect(
@@ -68,7 +92,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
     form.handleSubmit(async (values) => {
       if (saving.current) return;
       saving.current = true;
-      const scope = dayLocked(transaction, values.date) ? "this" : values.scope;
+      const scope = scopeLocked(transaction, values.date) ? "this" : values.scope;
       const resized = transaction.series != null && values.months !== transaction.series.total;
       const moved = scope !== "this" && values.date !== transaction.date;
       await updateTransaction
@@ -102,7 +126,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
     const { series } = transaction;
     const count = reachCount(series, scope);
     // Same reach as the server: the series members dated from this one on (`following`) or all of them.
-    hideTransactions(queryClient, (row) =>
+    const hidden = hideTransactions(queryClient, (row) =>
       series && scope !== "this"
         ? row.series?.id === series.id && (scope === "all" || row.date >= transaction.date)
         : row.id === transaction.id,
@@ -110,10 +134,8 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
     haptic(Haptics.NotificationFeedbackType.Warning);
     showToast({
       message: count === 1 ? "Lançamento excluído" : `${count} lançamentos excluídos`,
-      // The server still has the row: a refetch brings it back, whatever the lists did meanwhile.
-      onUndo: () => void queryClient.invalidateQueries({ queryKey: ["transactions"] }),
-      // ponytail: a failed deferred delete only reappears on refresh; add an error toast when the brief names one.
-      onExpire: () => deleteTransaction.mutate({ id: transaction.id, scope }),
+      onUndo: () => unhideTransactions(hidden),
+      onExpire: () => deleteTransaction.mutate({ id: transaction.id, scope, hidden }),
     });
     onDone();
   };
