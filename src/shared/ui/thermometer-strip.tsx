@@ -6,9 +6,13 @@ import { cn } from "@/shared/lib/utils";
 import { Text } from "./text";
 import { TIER_CLASS } from "./tier-pill";
 
-/** The 5 tiers low to high with each word under its segment; the current one is taller and marked "Hoje". */
-export const ThermometerStrip = ({ tier }: { tier: Tier }) => (
-  <View accessible accessibilityLabel={`Termômetro: faixa ${TIER_LABEL[tier]}`} className="flex-row items-end gap-1">
+/** The 5 tiers low to high with each word under its segment; the current one, when known, is taller and marked "Hoje". */
+export const ThermometerStrip = ({ tier }: { tier?: Tier }) => (
+  <View
+    accessible
+    accessibilityLabel={tier ? `Termômetro: faixa ${TIER_LABEL[tier]}` : "Termômetro"}
+    className="flex-row items-end gap-1"
+  >
     {TIER_ORDER.map((segment) => {
       const current = segment === tier;
       return (

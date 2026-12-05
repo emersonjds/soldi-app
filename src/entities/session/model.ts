@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
 import { resetSelectedMonth } from "@/entities/month/@x/session";
-import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
+import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
 
@@ -39,6 +40,14 @@ export const useSignIn = () => {
   });
 };
 
+/** Nothing of the previous account survives: cache, picked month, the screens stacked above the tabs, then Entrar. */
+const leave = (queryClient: QueryClient) => {
+  queryClient.clear();
+  resetSelectedMonth();
+  if (router.canDismiss()) router.dismissAll();
+  router.replace("/(auth)/sign-in");
+};
+
 export const useSignOut = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -47,9 +56,45 @@ export const useSignOut = () => {
     },
     onSettled: async () => {
       await sessionCookieStore.clear();
-      queryClient.clear();
-      resetSelectedMonth();
-      router.replace("/(auth)/sign-in");
+      leave(queryClient);
+    },
+  });
+};
+
+export const useUpdateName = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => dataOrThrow(await api.PATCH("/api/me", { body: { name } })),
+    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+  });
+};
+
+/** The server keeps this session and signs out every other one. */
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: async (body: Schemas["ChangePassword"]) => okOrThrow(await api.POST("/api/me/password", { body })),
+  });
+
+/** App Store rule: deletion in the app. Only a 204 deletes; a 401 means the session died first (password changed elsewhere). */
+export const useDeleteAccount = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (password: string) => {
+      const result = await api.DELETE("/api/me", { body: { password } });
+      if (result.response.status === 401) return { deleted: false };
+      okOrThrow(result);
+      return { deleted: true };
+    },
+    onSuccess: async ({ deleted }) => {
+      await (deleted ? sessionCookieStore.forget() : sessionCookieStore.clear());
+      leave(queryClient);
+      useToastStore
+        .getState()
+        .show(
+          deleted
+            ? { message: "Conta excluída" }
+            : { message: "Sua sessão expirou. Entre de novo para excluir a conta.", tone: "error" },
+        );
     },
   });
 };

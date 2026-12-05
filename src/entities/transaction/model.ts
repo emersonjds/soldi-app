@@ -26,7 +26,7 @@ export const useCreateTransaction = () => {
 /** Balances carry into every later month and day; reports, cofrinhos and the forecast read the same rows. */
 const refreshLedger = (queryClient: QueryClient) =>
   Promise.all(
-    ["month", "transactions", "report", "cofrinhos", "forecast"].map((key) =>
+    ["month", "transactions", "transaction-count", "report", "cofrinhos", "forecast"].map((key) =>
       queryClient.invalidateQueries({ queryKey: [key] }),
     ),
   );
@@ -87,3 +87,20 @@ export const hideTransactions = (
 };
 
 export const unhideTransactions = (ids: string[]) => setPending(ids, false);
+
+/** `period` is soldi-api's: `YYYY-MM`, `YYYY` or `all`; its own key, since `["transactions"]` holds row lists only. */
+export const useTransactionCount = (period: string) =>
+  useQuery({
+    queryKey: ["transaction-count", period],
+    queryFn: async () => dataOrThrow(await api.GET("/api/transactions/count", { params: { query: { period } } })),
+    select: (answer) => answer.count,
+  });
+
+export const useEraseTransactions = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (period: string) =>
+      dataOrThrow(await api.DELETE("/api/transactions", { params: { query: { period } } })),
+    onSuccess: () => void refreshLedger(queryClient),
+  });
+};

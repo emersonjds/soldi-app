@@ -5,11 +5,12 @@ import * as SecureStore from "expo-secure-store";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
-import { useSession, useSignIn, useSignOut } from "./model";
+import { useChangePassword, useDeleteAccount, useSession, useSignIn, useSignOut, useUpdateName } from "./model";
 
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -160,5 +161,111 @@ describe("useSignOut", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in"));
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
     expect(queryClient.getQueryData(["session"])).toBeUndefined();
+  });
+});
+
+describe("useUpdateName", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("saves the name and puts the answer in the session cache", async () => {
+    const renamed = { ...user, name: "Ana Paula" };
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: renamed, error: undefined, response: responseOf(200) });
+    const queryClient = createTestQueryClient();
+    const { result } = await renderHook(() => useUpdateName(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("Ana Paula"));
+
+    expect(patch).toHaveBeenCalledWith("/api/me", { body: { name: "Ana Paula" } });
+    expect(queryClient.getQueryData(["session"])).toEqual(renamed);
+  });
+});
+
+describe("useChangePassword", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sends the current and the new password", async () => {
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const { result } = await renderHook(() => useChangePassword(), { wrapper: createWrapper() });
+
+    await act(() => result.current.mutateAsync({ current_password: "old-secret", new_password: "new-secret" }));
+
+    expect(post).toHaveBeenCalledWith("/api/me/password", {
+      body: { current_password: "old-secret", new_password: "new-secret" },
+    });
+  });
+
+  it("fails with the problem when the current password is wrong", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: { type: "urn:soldi:error:wrong-password", detail: "The current password is wrong." },
+      response: responseOf(422),
+    });
+    const { result } = await renderHook(() => useChangePassword(), { wrapper: createWrapper() });
+
+    await expect(
+      result.current.mutateAsync({ current_password: "x", new_password: "new-secret" }),
+    ).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("useDeleteAccount", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const deleteAnswers = (status: number, type?: string) =>
+    jest.spyOn(api, "DELETE").mockResolvedValue({
+      data: undefined,
+      error: status === 204 ? undefined : { type, detail: "The server's own words" },
+      response: responseOf(status),
+    });
+
+  beforeEach(() => useToastStore.setState({ toast: null }));
+
+  it("forgets both cookies and the cache, drops the stack and lands on sign-in saying Conta excluída after a 204", async () => {
+    const remove = deleteAnswers(204);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], user);
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("my-password"));
+
+    expect(remove).toHaveBeenCalledWith("/api/me", { body: { password: "my-password" } });
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
+    expect(router.dismissAll).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+    expect(useToastStore.getState().toast?.message).toBe("Conta excluída");
+  });
+
+  it("signs out without reporting the account deleted when the session is already gone (401)", async () => {
+    deleteAnswers(401);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], user);
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("my-password"));
+
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(mockedStore.deleteItemAsync).not.toHaveBeenCalledWith("soldi-device-cookie");
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+    expect(useToastStore.getState().toast).toEqual({
+      message: "Sua sessão expirou. Entre de novo para excluir a conta.",
+      tone: "error",
+    });
+  });
+
+  it("keeps the account and the session when the password is wrong", async () => {
+    deleteAnswers(422, "urn:soldi:error:wrong-password");
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper() });
+
+    await expect(result.current.mutateAsync("not-mine")).rejects.toBeInstanceOf(ApiError);
+
+    expect(mockedStore.deleteItemAsync).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

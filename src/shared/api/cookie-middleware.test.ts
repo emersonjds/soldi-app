@@ -18,6 +18,12 @@ const sentWith = (cookie?: string) => new Request("https://example.com", cookie 
 describe("sessionCookieStore", () => {
   afterEach(() => jest.clearAllMocks());
 
+  it("forgets the session and the trusted device once the account is gone", async () => {
+    await sessionCookieStore.forget();
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
+  });
+
   it("saves only the name=value pair, dropping cookie attributes", async () => {
     await sessionCookieStore.save("__Host-soldi_session=abc123; Path=/; HttpOnly; Secure; SameSite=Lax");
     expect(mockedStore.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc123");
