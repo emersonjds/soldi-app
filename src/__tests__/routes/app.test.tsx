@@ -14,12 +14,14 @@ import SpendingScreen from "@/app/(tabs)/spending";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
 import Index from "@/app/index";
+import TransactionsScreen from "@/app/transactions";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
 import { forecastMockFixture } from "@/entities/forecast/fixtures";
 import { monthViewFixture } from "@/entities/month/fixtures";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { categoryReportMockFixture } from "@/entities/report/fixtures";
 import { useLockStore } from "@/entities/session/lock";
+import { transactionsMockFixture } from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 
 jest.mock("@/global.css", () => ({}));
@@ -144,6 +146,7 @@ const appRoutes = {
   "(tabs)/settings": SettingsScreen,
   "add-transaction": AddTransactionScreen,
   bills: BillsScreen,
+  transactions: TransactionsScreen,
 };
 
 describe("sign-in route", () => {
@@ -374,6 +377,81 @@ describe("month screen", () => {
     await fireEvent.press(tab("Ajustes"));
 
     expect(await screen.findByRole("button", { name: "Contas fixas" })).toBeOnTheScreen();
+  });
+});
+
+describe("lançamentos route", () => {
+  const faturaDay = { ...transactionsMockFixture[0], id: "tx-23", date: "2026-11-23", note: "Fatura Nubank" };
+
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("opens Lançamentos filtered to the red day from the alert", async () => {
+    mockApi({ "/api/months/{month}": monthViewFixture, "/api/transactions": [faturaDay, ...transactionsMockFixture] });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(await screen.findByText("Ver o dia ›"));
+
+    expect(router.getPathname()).toBe("/transactions");
+    expect(await screen.findByText("Fatura Nubank")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 23")).toBeOnTheScreen();
+    expect(screen.queryByText("Pão de Açúcar")).not.toBeOnTheScreen();
+  });
+
+  it("clears the filter with Tirar filtro and shows the whole month", async () => {
+    mockApi({ "/api/transactions": [faturaDay, ...transactionsMockFixture] });
+    await renderRouter(appRoutes, { initialUrl: "/transactions?day=2026-11-23" });
+
+    await fireEvent.press(await screen.findByLabelText("Tirar filtro"));
+
+    expect(await screen.findByText("Pão de Açúcar")).toBeOnTheScreen();
+    expect(screen.queryByText("Dia 23")).not.toBeOnTheScreen();
+  });
+
+  it("opens Lançamentos unfiltered on the same month", async () => {
+    const getSpy = mockApi({ "/api/transactions": transactionsMockFixture });
+    const router = await renderRouter(appRoutes, { initialUrl: "/month" });
+
+    await fireEvent.press(screen.getByLabelText("Mês anterior"));
+    await fireEvent.press(await screen.findByText("Ver o mês inteiro ›"));
+
+    expect(router.getPathname()).toBe("/transactions");
+    expect(await screen.findByText("Pão de Açúcar")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Tirar filtro")).not.toBeOnTheScreen();
+    const spy: jest.SpyInstance = getSpy;
+    const transactionCalls = spy.mock.calls.filter(([path]) => path === "/api/transactions");
+    expect(transactionCalls.at(-1)).toEqual([
+      "/api/transactions",
+      { params: { query: { month: "2026-10", category_id: undefined } } },
+    ]);
+  });
+
+  it("says Nada neste dia. on a deep link to a day with no entries", async () => {
+    mockApi({ "/api/transactions": transactionsMockFixture });
+    await renderRouter(appRoutes, { initialUrl: "/transactions?day=2026-11-04" });
+
+    expect(await screen.findByText("Nada neste dia.")).toBeOnTheScreen();
+  });
+
+  it("says so when the category has no entries this month", async () => {
+    mockApi();
+    await renderRouter(appRoutes, { initialUrl: "/transactions?categoryId=cat-Mercado" });
+
+    expect(await screen.findByText("Nada nesta categoria em novembro.")).toBeOnTheScreen();
+  });
+
+  it("keeps a deep link to Lançamentos behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    mockApi({ "/api/transactions": transactionsMockFixture });
+
+    await renderRouter(appRoutes, { initialUrl: "/transactions" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Pão de Açúcar")).not.toBeOnTheScreen();
   });
 });
 
