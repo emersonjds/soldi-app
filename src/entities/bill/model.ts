@@ -17,7 +17,7 @@ export const useBills = () =>
 // A bill changes the projection of every month it falls in; a payment is a transaction.
 const refresh = (client: QueryClient) =>
   Promise.all(
-    ["bills", "month", "transactions", "forecast", "report", "cofrinhos"].map((key) =>
+    ["bills", "month", "transactions", "transaction-count", "forecast", "report", "cofrinhos"].map((key) =>
       client.invalidateQueries({ queryKey: [key] }),
     ),
   );
