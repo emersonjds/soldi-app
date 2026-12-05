@@ -51,7 +51,7 @@ export const MonthOverview = () => {
         <BillsCard month={month} />
         <ThermometerCard month={month} />
         <TransactionsCard month={month} />
-        <MonthsAheadCard onPickMonth={pickMonth} />
+        <MonthsAheadCard onPickMonth={pickMonth} onCanIAfford={() => router.push("/can-i-afford")} />
         <SpendingCard month={month} />
         <SavingsCard month={month} />
       </ScrollView>
