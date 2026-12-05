@@ -1,4 +1,4 @@
-import { CircleCheck } from "lucide-react-native";
+import { CircleAlert, CircleCheck } from "lucide-react-native";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { create } from "zustand";
@@ -10,12 +10,14 @@ import { Text } from "./text";
 export const TOAST_MS = 5_000;
 
 /** `onExpire` is the deferred action (a delete fires only here); `onUndo` adds Desfazer. */
-type Toast = { message: string; onUndo?: () => void; onExpire?: () => void };
+type Toast = { message: string; tone?: "error"; onUndo?: () => void; onExpire?: () => void };
 
-type ToastState = { toast: Toast | null; show: (toast: Toast) => void };
+/** `pendingIds`: rows a deferred delete hides from every list until the server answers. */
+type ToastState = { toast: Toast | null; pendingIds: ReadonlySet<string>; show: (toast: Toast) => void };
 
 export const useToastStore = create<ToastState>()((set, get) => ({
   toast: null,
+  pendingIds: new Set(),
   show: (toast) => {
     get().toast?.onExpire?.();
     set({ toast });
@@ -42,7 +44,12 @@ export const ToastHost = () => {
   };
   return (
     <View pointerEvents="box-none" className="absolute inset-x-4 bottom-24">
-      <Alert icon={CircleCheck} iconClassName="text-brand" className="rounded-xl shadow-lg">
+      <Alert
+        testID={toast.tone === "error" ? "toast-error" : undefined}
+        icon={toast.tone === "error" ? CircleAlert : CircleCheck}
+        iconClassName={toast.tone === "error" ? "text-destructive" : "text-brand"}
+        className="rounded-xl shadow-lg"
+      >
         <View className="min-h-11 flex-row items-center gap-2 pl-6">
           <Text className="flex-1 text-body-md text-foreground">{toast.message}</Text>
           {toast.onUndo ? (

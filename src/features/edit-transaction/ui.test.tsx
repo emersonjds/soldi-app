@@ -1,4 +1,5 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import * as Haptics from "expo-haptics";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
@@ -58,7 +59,7 @@ const mockGet = (rows: Schemas["Transaction"][] | Error | "pending" = [groceries
     return ok(rows);
   });
 
-const renderSheet = async (transaction = groceries) => {
+const renderSheet = async (transaction = groceries, readyText = "Lazer") => {
   mockGet();
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(["transactions", MONTH, null], [transaction]);
@@ -66,11 +67,13 @@ const renderSheet = async (transaction = groceries) => {
   const view = await render(<EditTransactionSheet transaction={transaction} onClose={onClose} />, {
     wrapper: createWrapper(queryClient),
   });
-  await screen.findByText("Lazer");
+  await screen.findByText(readyText);
   return { onClose, queryClient, view, user: userEvent.setup() };
 };
 
-beforeEach(() => useToastStore.setState({ toast: null }));
+const pendingIds = () => [...useToastStore.getState().pendingIds];
+
+beforeEach(() => useToastStore.setState({ toast: null, pendingIds: new Set() }));
 afterEach(() => jest.restoreAllMocks());
 
 describe("EditTransactionSheet", () => {
@@ -151,7 +154,8 @@ describe("EditTransactionSheet", () => {
     await user.press(screen.getByRole("button", { name: "Excluir" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(queryClient.getQueryData(["transactions", MONTH, null])).toEqual([]);
+    expect(pendingIds()).toEqual(["tx-1"]);
+    expect(queryClient.getQueryData(["transactions", MONTH, null])).toEqual([groceries]);
     const toast = useToastStore.getState().toast;
     expect(toast?.message).toBe("Lançamento excluído");
     expect(deleteSpy).not.toHaveBeenCalled();
@@ -161,18 +165,64 @@ describe("EditTransactionSheet", () => {
     expect(deleteSpy).toHaveBeenCalledWith("/api/transactions/{id}", {
       params: { path: { id: "tx-1" }, query: { scope: "this" } },
     });
+    await waitFor(() => expect(pendingIds()).toEqual([]));
   });
 
-  it("Desfazer sends no DELETE and reloads the lists from the server", async () => {
+  it("Desfazer sends no DELETE and shows the row again", async () => {
     const deleteSpy = jest.spyOn(api, "DELETE");
-    const { queryClient, user } = await renderSheet();
-    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const { user } = await renderSheet();
 
     await user.press(screen.getByRole("button", { name: "Excluir" }));
     await act(async () => useToastStore.getState().toast?.onUndo?.());
 
     expect(deleteSpy).not.toHaveBeenCalled();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["transactions"] });
+    expect(pendingIds()).toEqual([]);
+  });
+
+  it.each([
+    [422, "urn:soldi:error:insufficient-cofrinho", "O cofrinho ficaria negativo."],
+    [500, "about:blank", "Não foi possível excluir. Tente de novo."],
+  ])("says a failed delete (%i) in an error toast after the sheet is gone", async (status, type, message) => {
+    jest.spyOn(api, "DELETE").mockResolvedValue({
+      data: undefined,
+      error: { detail: "Entry 7 missing in table entries", status, title: "Problem", type },
+      response: new Response(null, { status }),
+    });
+    const { user, view } = await renderSheet();
+
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+    const toast = useToastStore.getState().toast;
+    await view.unmount();
+    await act(async () => toast?.onExpire?.());
+
+    await waitFor(() => expect(useToastStore.getState().toast).toEqual({ message, tone: "error" }));
+    expect(Haptics.notificationAsync).toHaveBeenLastCalledWith("error");
+    await waitFor(() => expect(pendingIds()).toEqual([]));
+  });
+
+  it("says the broken rule in fixed copy when a save is refused", async () => {
+    jest.spyOn(api, "PATCH").mockResolvedValue({
+      data: undefined,
+      error: {
+        detail: "This cofrinho was deleted.",
+        status: 422,
+        title: "Rule broken",
+        type: "urn:soldi:error:archived-cofrinho",
+      },
+      response: new Response(null, { status: 422 }),
+    });
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Esse cofrinho está arquivado.")).toBeOnTheScreen();
+    expect(screen.queryByText(/was deleted/)).not.toBeOnTheScreen();
+  });
+
+  it("keeps a cofrinho's entry on its own category", async () => {
+    await renderSheet({ ...groceries, cofrinho_id: "cofrinho-viagem" }, "Mercado");
+
+    expect(screen.queryByText("Lazer")).not.toBeOnTheScreen();
   });
 });
 
@@ -203,6 +253,14 @@ describe("EditTransactionById", () => {
     expect(await screen.findByText("Lançamento não encontrado")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Fechar" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("treats an entry waiting on its delete toast as gone", async () => {
+    useToastStore.setState({ pendingIds: new Set(["tx-1"]) });
+    await renderById([groceries]);
+
+    expect(await screen.findByText("Lançamento não encontrado")).toBeOnTheScreen();
+    expect(screen.queryByText("Editar lançamento")).not.toBeOnTheScreen();
   });
 
   it("offers a retry when the month fails to load", async () => {
@@ -312,7 +370,8 @@ describe("EditTransactionSheet series", () => {
 
   it("moves the following members to the new day and says so", async () => {
     jest.spyOn(api, "PATCH").mockReturnValue(ok(netflix));
-    const { user } = await renderSheet(netflix);
+    const sameMonth = `${YESTERDAY.slice(0, 8)}${YESTERDAY.endsWith("-28") ? "27" : "28"}`;
+    const { user } = await renderSheet({ ...netflix, date: sameMonth });
 
     await user.press(screen.getByText("Este e os próximos"));
     await user.press(screen.getByText("Ontem"));
@@ -329,6 +388,7 @@ describe("EditTransactionSheet series", () => {
     await user.press(screen.getByText("Este e os próximos"));
     await user.press(screen.getByText("Ontem"));
     expect(screen.getByText("Só este pode mudar de dia; os próximos ficam no mesmo dia.")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Este e os próximos" })).toBeDisabled();
     expect(screen.queryByText("Meses na série")).not.toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Salvar" }));
 
@@ -337,6 +397,27 @@ describe("EditTransactionSheet series", () => {
       "/api/transactions/{id}",
       expect.objectContaining({ params: { path: { id: "tx-cafe" }, query: { scope: "this" } } }),
     );
+  });
+
+  it("edits only this member when the new date leaves the series' month", async () => {
+    const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(netflix));
+    const { user } = await renderSheet({ ...netflix, date: "2099-01-15" });
+
+    await user.press(screen.getByText("Este e os próximos"));
+    await user.press(screen.getByText("Hoje"));
+
+    expect(
+      screen.getByText("Com a série, a data só muda dentro do mesmo período. Só este lançamento será alterado."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Este e os próximos" })).toBeDisabled();
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(patchSpy).toHaveBeenCalled());
+    expect(patchSpy).toHaveBeenCalledWith(
+      "/api/transactions/{id}",
+      expect.objectContaining({ params: { path: { id: "tx-netflix" }, query: { scope: "this" } } }),
+    );
+    await waitFor(() => expect(useToastStore.getState().toast?.message).toBe("Lançamento salvo"));
   });
 
   it("asks Excluir quais? in the sheet and names the count of the chosen scope", async () => {
@@ -356,8 +437,7 @@ describe("EditTransactionSheet series", () => {
     await user.press(screen.getByRole("button", { name: "Excluir 10 lançamentos" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(queryClient.getQueryData(["transactions", MONTH, null])).toEqual([earlier]);
-    expect(queryClient.getQueryData(["transactions", "2099-01", null])).toEqual([]);
+    expect(pendingIds().sort()).toEqual(["tx-later", "tx-netflix"]);
     const toast = useToastStore.getState().toast;
     expect(toast?.message).toBe("10 lançamentos excluídos");
     expect(deleteSpy).not.toHaveBeenCalled();
@@ -376,7 +456,7 @@ describe("EditTransactionSheet series", () => {
     await user.press(screen.getByText("Toda a série"));
     await user.press(screen.getByRole("button", { name: "Excluir 12 lançamentos" }));
 
-    expect(queryClient.getQueryData(["transactions", "2000-01", null])).toEqual([]);
+    expect(pendingIds()).toContain("tx-sibling");
   });
 
   it("goes back to the form from Excluir quais?", async () => {

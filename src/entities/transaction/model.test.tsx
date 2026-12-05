@@ -1,11 +1,13 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-import { api, type Schemas } from "@/shared/api/client";
+import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { transactionsMockFixture } from "./fixtures";
 import {
   hideTransactions,
+  unhideTransactions,
   useCreateTransaction,
   useDeleteTransaction,
   useTransactions,
@@ -106,35 +108,55 @@ describe("useUpdateTransaction", () => {
 describe("useDeleteTransaction", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("deletes the entry with its scope and refreshes the ledger even when the server refuses", async () => {
+  it("deletes the entry with its scope, refreshes the ledger and reports a refusal even when nobody listens", async () => {
     const deleteSpy = jest
       .spyOn(api, "DELETE")
       .mockResolvedValue({ data: undefined, error: { detail: "gone" }, response: new Response(null, { status: 404 }) });
     const queryClient = createTestQueryClient();
     const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const onError = jest.fn();
+    useToastStore.setState({ pendingIds: new Set(["tx-08", "tx-other"]) });
 
-    const { result } = await renderHook(() => useDeleteTransaction(), { wrapper: createWrapper(queryClient) });
-    await act(() => result.current.mutateAsync({ id: "tx-08", scope: "all" }).catch(() => undefined));
+    const { result, unmount } = await renderHook(() => useDeleteTransaction(onError), {
+      wrapper: createWrapper(queryClient),
+    });
+    const { mutate } = result.current;
+    await unmount();
+    await act(async () => mutate({ id: "tx-08", scope: "all", hidden: ["tx-08"] }));
 
     expect(deleteSpy).toHaveBeenCalledWith("/api/transactions/{id}", {
       params: { path: { id: "tx-08" }, query: { scope: "all" } },
     });
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(ApiError));
     for (const key of LEDGER_KEYS) expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
+    await waitFor(() => expect([...useToastStore.getState().pendingIds]).toEqual(["tx-other"]));
   });
 });
 
 describe("hideTransactions", () => {
-  it("drops the matching rows from every cached list, other months and categories included", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    useToastStore.setState({ pendingIds: new Set() });
+  });
+
+  it("keeps the matching rows of every cached list out of the lists, a refetch included, until shown again", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue(ok(transactionsMockFixture));
     const queryClient = createTestQueryClient();
-    queryClient.setQueryData(["transactions", "2026-11", null], transactionsMockFixture);
     queryClient.setQueryData(["transactions", "2026-12", "cat-Lazer"], [transactionsMockFixture[6]]);
+    const { result } = await renderHook(() => useTransactions("2026-11"), { wrapper: createWrapper(queryClient) });
+    await waitFor(() => expect(result.current.data).toHaveLength(transactionsMockFixture.length));
 
-    hideTransactions(queryClient, (transaction) => transaction.series?.id === "series-netflix");
+    let hidden: string[] = [];
+    await act(async () => {
+      hidden = hideTransactions(queryClient, (transaction) => transaction.series?.id === "series-netflix");
+    });
+    await act(() => result.current.refetch());
 
-    expect(queryClient.getQueryData<Schemas["Transaction"][]>(["transactions", "2026-11", null])).toHaveLength(
-      transactionsMockFixture.length - 1,
-    );
-    expect(queryClient.getQueryData(["transactions", "2026-12", "cat-Lazer"])).toEqual([]);
+    expect(hidden).toEqual([transactionsMockFixture[6].id]);
+    expect(result.current.data).toHaveLength(transactionsMockFixture.length - 1);
+    expect(result.current.data?.some((transaction) => transaction.series?.id === "series-netflix")).toBe(false);
+
+    await act(async () => unhideTransactions(hidden));
+    expect(result.current.data).toHaveLength(transactionsMockFixture.length);
   });
 });

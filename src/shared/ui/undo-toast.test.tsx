@@ -44,6 +44,16 @@ describe("ToastHost", () => {
     expect(screen.queryByText("Lançamento excluído")).not.toBeOnTheScreen();
   });
 
+  it("shows a failure with the alert icon and no Desfazer", async () => {
+    await render(<ToastHost />);
+
+    await act(() => useToastStore.getState().show({ message: "O cofrinho ficaria negativo.", tone: "error" }));
+
+    expect(screen.getByText("O cofrinho ficaria negativo.")).toBeOnTheScreen();
+    expect(screen.getByTestId("toast-error")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Desfazer" })).not.toBeOnTheScreen();
+  });
+
   it("runs the pending action right away when a second toast replaces it", async () => {
     const firstExpire = jest.fn();
     await render(<ToastHost />);

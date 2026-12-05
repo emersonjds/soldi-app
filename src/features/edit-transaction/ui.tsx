@@ -24,7 +24,7 @@ import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Text } from "@/shared/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { dayLocked, reachCount, useEditTransactionForm } from "./model";
+import { reachCount, scopeLocked, useEditTransactionForm } from "./model";
 
 const FieldError = ({ message }: { message?: string | null }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
@@ -41,10 +41,15 @@ const SCOPE_LABEL: Record<Schemas["Scope"], string> = {
 
 type Series = Schemas["TransactionSeries"];
 
-type ScopeRadiosProps = { series: Series; value: Schemas["Scope"]; onChange: (scope: Schemas["Scope"]) => void };
+type ScopeRadiosProps = {
+  series: Series;
+  value: Schemas["Scope"];
+  onChange: (scope: Schemas["Scope"]) => void;
+  locked?: boolean;
+};
 
-/** "Toda a série" only on the first member (2026-12-04 §2.1j). */
-const ScopeRadios = ({ series, value, onChange }: ScopeRadiosProps) => {
+/** "Toda a série" only on the first member (2026-12-04 §2.1j); `locked` leaves only "Só este". */
+const ScopeRadios = ({ series, value, onChange, locked = false }: ScopeRadiosProps) => {
   const scopes: Schemas["Scope"][] = series.position === 1 ? ["this", "following", "all"] : ["this", "following"];
   const choose = (choice: string | undefined) => {
     const scope = scopes.find((candidate) => candidate === choice);
@@ -62,6 +67,7 @@ const ScopeRadios = ({ series, value, onChange }: ScopeRadiosProps) => {
         <ToggleGroupItem
           key={scope}
           value={scope}
+          disabled={locked && scope !== "this"}
           className="h-11 w-full flex-row items-center justify-between bg-transparent px-1"
         >
           <Text className="text-body-md text-foreground">{SCOPE_LABEL[scope]}</Text>
@@ -126,6 +132,8 @@ const SeriesStepper = ({ series, months, amountCents, onChange }: StepperProps) 
 const dateHelper = (transaction: Schemas["Transaction"], date: string, scope: Schemas["Scope"]) => {
   if (!transaction.series || date === transaction.date) return null;
   if (transaction.series.every === "day") return "Só este pode mudar de dia; os próximos ficam no mesmo dia.";
+  if (scopeLocked(transaction, date))
+    return "Com a série, a data só muda dentro do mesmo período. Só este lançamento será alterado.";
   if (scope === "this") return null;
   return `Os próximos também vão para o dia ${Number(date.slice(8, 10))}.`;
 };
@@ -144,10 +152,12 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
   const { errors } = form.formState;
   const categories = useCategories();
 
+  // A cofrinho's deposit or resgate keeps its category (server rule).
   const visibleCategories = (categories.data ?? []).filter(
     (category) =>
       category.id === transaction.category.id ||
-      (category.kind === transaction.kind &&
+      (!transaction.cofrinho_id &&
+        category.kind === transaction.kind &&
         category.parent_id == null &&
         !category.is_card_group &&
         !category.is_savings),
@@ -174,6 +184,7 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
   }
 
   const helper = dateHelper(transaction, date, scope);
+  const locked = scopeLocked(transaction, date);
 
   // react-native-screens stretches a form sheet's scroll view over the whole sheet: header and Salvar live inside it.
   return (
@@ -194,7 +205,7 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
               <Text>{seriesBadge(series)}</Text>
             </Badge>
           </View>
-          <ScopeRadios series={series} value={dayLocked(transaction, date) ? "this" : scope} onChange={setScope} />
+          <ScopeRadios series={series} value={locked ? "this" : scope} onChange={setScope} locked={locked} />
           {!series.open_ended && series.every === "month" ? (
             <SeriesStepper
               series={series}
@@ -291,15 +302,19 @@ const LookupState = ({ query, onClose }: LookupStateProps) => {
       <ActivityIndicator accessibilityLabel="Carregando lançamento" className="flex-1" colorClassName="accent-brand" />
     );
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
-  return (
+  return <TransactionNotFound onClose={onClose} />;
+};
+
+export const TransactionNotFound = ({ onClose }: { onClose: () => void }) => (
+  <View className="flex-1 bg-background">
     <EmptyState
       icon={Receipt}
       title="Lançamento não encontrado"
       body="Ele pode ter sido apagado."
       action={{ label: "Fechar", onPress: onClose }}
     />
-  );
-};
+  </View>
+);
 
 type EditTransactionByIdProps = { id: string; month: string; onClose: () => void };
 
