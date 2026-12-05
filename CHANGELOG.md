@@ -2,7 +2,7 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
-## [1.1.0] - 2026-12-04
+## [0.1.0] - 2026-12-04 (unreleased in the stores)
 
 ### Added
 - Mês home rebuilt on real data (SOLM-68): greeting, month switcher, Saldo hoje hero with tier, Entradas / Saídas / Projetado strip, red-day alert, income split bar, Contas do mês with filters and inline Pagar, Termômetro do mês, recent Lançamentos with day tier pills, Próximos meses tiles, Para onde vai and Economia minis, pull-to-refresh and per-card error retry.
