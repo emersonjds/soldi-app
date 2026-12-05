@@ -468,6 +468,23 @@ describe("tour route", () => {
   });
 });
 
+describe("onboarding gate", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(["/month", "/add-transaction", "/bills"])(
+    "sends a deep link to %s on to onboarding when the account never onboarded",
+    async (initialUrl) => {
+      jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+      mockApi({ "/api/auth/me": { ...user, onboarded: false, tour_seen: false } });
+
+      const router = await renderRouter(appRoutes, { initialUrl });
+
+      expect(await screen.findByText("Quanto você tem hoje?")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/onboarding");
+    },
+  );
+});
+
 describe("lançar route", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -758,9 +775,10 @@ describe("settings screen", () => {
   });
 
   it("opens Contas fixas from Ajustes", async () => {
+    const replies: Record<string, unknown> = { "/api/months/{month}": monthView("2026-11"), "/api/auth/me": user };
     jest.spyOn(api, "GET").mockImplementation((path) =>
       Promise.resolve({
-        data: path === "/api/months/{month}" ? monthView("2026-11") : [],
+        data: replies[path] ?? [],
         error: undefined,
         response: responseOf(200),
       }),
