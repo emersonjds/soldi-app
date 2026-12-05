@@ -38,6 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
           <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
+          <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
           <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
         </Stack>
       </AppProviders>

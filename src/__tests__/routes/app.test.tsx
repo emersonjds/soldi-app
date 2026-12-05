@@ -21,6 +21,7 @@ import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
+import ThermometerScreen from "@/app/thermometer";
 import EditTransactionScreen from "@/app/transaction/[id]";
 import TransactionsScreen from "@/app/transactions";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
@@ -42,6 +43,9 @@ jest.mock("expo-local-authentication", () => ({
   hasHardwareAsync: jest.fn(),
   isEnrolledAsync: jest.fn(),
   authenticateAsync: jest.fn(),
+}));
+jest.mock("@/widgets/settings-menu/confirm-sign-out", () => ({
+  confirmSignOut: (signOut: () => void) => signOut(),
 }));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(async () => undefined),
@@ -160,6 +164,7 @@ const appRoutes = {
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
+  thermometer: ThermometerScreen,
   transactions: TransactionsScreen,
   "transaction/[id]": EditTransactionScreen,
 };
@@ -626,6 +631,31 @@ describe("settings screen", () => {
     expect(router.getPathname()).toBe("/month");
     expect(screen.queryByText(/1\.234,56/)).not.toBeOnTheScreen();
     expect((await screen.findAllByText(/R\$\s50,00/)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("termômetro route", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens Termômetro from Ajustes with the saved bounds", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: /^Faixas e saldo inicial/ }));
+
+    expect(router.getPathname()).toBe("/thermometer");
+    expect(await screen.findByRole("button", { name: /^Crítico abaixo de .*400,00/ })).toBeOnTheScreen();
+  });
+
+  it("keeps a deep link to Termômetro behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/thermometer" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("Crítico abaixo de")).not.toBeOnTheScreen();
   });
 });
 
