@@ -79,7 +79,7 @@ export const SettingsMenu = () => {
           />
         </Section>
         <Section title="Ajuda">
-          <MenuRow icon={CircleHelp} title="Tour de boas-vindas" onPress={() => router.push("/tour")} />
+          <MenuRow icon={CircleHelp} title="Tour de boas-vindas" onPress={() => router.push("/tour?replay=1")} />
         </Section>
         <Section title="Conta">
           <MenuRow

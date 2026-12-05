@@ -3,13 +3,14 @@ import { type LucideIcon, PiggyBank, ReceiptText, TrendingDown, TrendingUp } fro
 import { useEffect, useRef, useState } from "react";
 import { BackHandler, FlatList, useWindowDimensions, View } from "react-native";
 
-import { useMarkTourSeen, useSession } from "@/entities/session/model";
+import { useMarkTourSeen } from "@/entities/session/model";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Icon } from "@/shared/ui/icon";
 import { SafeAreaView } from "@/shared/ui/safe-area-view";
 import { Text } from "@/shared/ui/text";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 type Page = { title: string; text: string; icon: LucideIcon };
 
@@ -25,11 +26,10 @@ const LAST = PAGES.length - 1;
 const openMonth = () => router.replace("/(tabs)/month");
 
 /** Four swipe cards; the first run records itself once and opens Mês, a replay goes back where it came from. */
-export const WelcomeTour = () => {
+export const WelcomeTour = ({ replay }: { replay: boolean }) => {
   const { width } = useWindowDimensions();
-  const { data: session } = useSession();
   const markTourSeen = useMarkTourSeen();
-  const firstRun = session?.tour_seen === false;
+  const firstRun = !replay;
   const pages = useRef<FlatList<Page>>(null);
   const [page, setPage] = useState(0);
 
@@ -39,9 +39,15 @@ export const WelcomeTour = () => {
     return () => subscription.remove();
   }, [firstRun]);
 
-  // ponytail: a failed tour-seen still opens Mês; the tour shows once more on the next launch.
   const finish = () => {
-    if (firstRun) markTourSeen.mutate(undefined, { onSettled: openMonth });
+    if (firstRun)
+      markTourSeen.mutate(undefined, {
+        onSettled: openMonth,
+        onError: () =>
+          useToastStore
+            .getState()
+            .show({ message: "Não foi possível salvar. O tour pode aparecer de novo.", tone: "error" }),
+      });
     else if (router.canGoBack()) router.back();
     else openMonth();
   };
