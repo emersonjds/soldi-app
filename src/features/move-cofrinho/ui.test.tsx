@@ -124,6 +124,24 @@ describe("MoveCofrinhoById", () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the offline copy when the cofrinho cannot load, and retries", async () => {
+    jest
+      .spyOn(api, "GET")
+      .mockRejectedValueOnce(new TypeError("Network request failed"))
+      .mockResolvedValue({
+        data: cofrinhosMockFixture,
+        error: undefined,
+        response: new Response(null, { status: 200 }),
+      });
+    await render(<MoveCofrinhoById cofrinhoId={reserva.category_id} action="save" onClose={jest.fn()} />, {
+      wrapper: createWrapper(),
+    });
+
+    expect(await screen.findByText("Sem internet")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Guardar em Reserva de emergência")).toBeOnTheScreen();
+  });
+
   it("says the cofrinho is gone when it is no longer listed, and closes", async () => {
     const { user, onClose } = await renderSheet("save", "cof-archived");
 

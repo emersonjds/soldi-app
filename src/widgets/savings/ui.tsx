@@ -158,6 +158,7 @@ const CofrinhosView = ({ month }: { month: string }) => {
           {`em ${goals.length} ${goals.length === 1 ? "cofrinho" : "cofrinhos"}`}
         </Text>
       </Card>
+      {/* ponytail: plain map, user-created cofrinhos stay a few dozen at most; FlashList if that grows */}
       {goals.map((cofrinho) => (
         <CofrinhoCard key={cofrinho.category_id} cofrinho={cofrinho} />
       ))}
