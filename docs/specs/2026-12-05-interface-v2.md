@@ -249,3 +249,237 @@ Loading and error states are the global rule in `2026-12-04-stitch-screens.md` �
 | Onboarding | `onboarding.tsx` | `reference/onboarding-1.png` (step 1 only; steps 2–3 need Stitch) | SOLM-39 |
 | Tour | `tour.tsx` | `reference/tour-projecao.png` (1 of 4 cards; rest need Stitch) | SOLM-39 |
 | Lock screen | n/a (conditional render) | none, already built | pre-SOLM-67 |
+
+## 3. Visual system
+
+Ground truth check: `DESIGN.md`'s YAML front-matter and its own prose "Colors" section disagree (prose says primary `#357A6D`, front-matter says `#166155`). The frames' inline `tailwind.config` (verified in `mes.html`, `criar-conta.html`) matches the front-matter, so the front-matter + frame markup wins; the prose section is stale copy, not applied anywhere below.
+
+Finding that simplifies the whole mapping: Stitch's `primary-container` (`#357a6d`) — the color every button, switch-on, FAB and active-tab in the frames actually paints with — is byte-identical to Soldi's current `--color-brand`/`--color-primary`/`--color-tier-green`. **No button, switch or FAB color changes.** `primary` (`#166155`) is a second, darker accent the frames use only for small text/icon/dot details (date icon, "Hoje" dot, section glyphs) — new, narrow use.
+
+| Soldi token (`global.css`) | Current | New value | Source | Change |
+|---|---|---|---|---|
+| `--color-brand`, `--color-primary`, `--color-ring`, `--color-tier-green`, `--color-logo-5` | `#357a6d` | `#357a6d` | `primary-container` | none — already matches |
+| *(new)* `--color-brand-strong` | — | `#166155` | `primary` | add — icon tints, "Hoje" dot/date glyph, link-style small text next to a brand icon; never a button fill |
+| *(new)* `--color-brand-highlight`, `--color-brand-highlight-foreground` | — | `#abf0e0` / `#005045` | `primary-fixed` / `on-primary-fixed-variant` | add — small status pills that need to pop more than `brand-soft` (quick-status "Fechamento dia 30", "Hoje" badge, compact "Pagar" chip on rows) |
+| `--color-background`, `--color-card` | `#ffffff` | `#ffffff` | `surface-container-lowest` | none — skip `surface`/`background` `#f7f9ff` (1% blue tint, invisible on a phone, not worth a token) |
+| `--color-muted` | `#f3f4f2` | `#f3f4f2` | ~`surface-container-low` (`#f1f4fa`) | none — close enough, skip the 5-step `surface-container*` elevation ramp (one muted gray reads the same on 390pt) |
+| `--color-border` | `#e6e7ea` | `#e6e7ea` | `outline-variant`-adjacent | none — list/card dividers stay the current hairline |
+| `--color-input` | `#e6e7ea` | `#bec9c5` | `outline-variant` | change — frames give text inputs a visibly stronger border than the hairline (`criar-conta.html` `border-outline-variant`); form affordance, not decoration |
+| `--color-foreground` | `#1f2328` | `#1f2328` | ~`on-surface` (`#181c21`) | none — skip, contrast delta is not perceptible |
+| income/expense/`tier-*`/`cat-*` | unchanged | unchanged | body prose §"Financial Semantic Directives"/"Thermometer" | none — DESIGN.md's prose values for these already equal current tokens exactly; frames never override them with a raw hex except `Folga`'s `bg-[#357A6D]` (= current `tier-green`, no-op) |
+
+**Skip list (reference does, we don't):**
+- 5-step `surface-container*` ramp for card-on-card elevation — one white surface + one muted gray already does Soldi's "simple and functional" brief.
+- `backdrop-blur-xl` on header/tab bar — no `expo-blur` dependency for a subtlety neither Nubank nor Inter lean on; solid background + 1px bottom hairline.
+- Raw Tailwind palette classes for categories (`emerald-*`, `amber-*`, `blue-*`, `purple-*`, `cyan-*` in the frames' mock rows) — Soldi already has 24 named `cat-*` tokens; frames' raw hexes were Stitch placeholder data, not a new palette.
+- M3 `secondary`/`tertiary` roles (`#835332`/`#6a5418`) — Soldi's existing `secondary-container`/semantic income/expense tokens already cover every place the frames use them (parcel badges, warm accents); no screen needs a third brand hue.
+
+**Typography.** Add as `--text-*` Tailwind v4 theme entries (same pattern as `--color-*`), 1:1 from DESIGN.md's `typography` block — every class is used on real screens (hero figures, pills, captions), crosses the "define once" bar:
+
+| Class | size/leading/tracking | Used for |
+|---|---|---|
+| `text-display-currency` / `leading-display-currency` | 38/44, `-0.03em` | hero balance, desktop-wide only |
+| `text-display-currency-mobile` | 32/38, `-0.03em` | hero balance (`Saldo hoje`, `Projetado`) at 390pt |
+| `text-display-cents` | 20/26, `-0.02em` | trailing cents in hero `Money` |
+| `text-headline-lg` | 28/34, `-0.02em` | onboarding/tour headline |
+| `text-headline-md` | 22/28, `-0.01em` | card-size `Money`, section titles |
+| `text-headline-sm` | 18/24 | screen header title, card totals |
+| `text-body-lg` | 16/24 | inputs, body copy (never below 16px, global rule) |
+| `text-body-md` | 14/20 | row captions, list secondary text |
+| `text-label-md` | 13/18, `0.01em` | buttons, chips, `TierPill`/`StatusPill` |
+| `text-label-sm` | 11/14, `0.02em` | tab bar labels, tiny badges |
+| `text-caption` | 12/16 | helper text, timestamps |
+
+All numeric figures (`Money`) get `font-variant-numeric: tabular-nums` (RN: `fontVariant={["tabular-nums"]}` on the `Text`) — already implicit wherever `Money` is the component, stated once here instead of per screen.
+
+**Radii.** `Card` uses `rounded-card` (`16px`, already shipped as `--radius-card` — unchanged). Inputs/buttons use Tailwind's stock `rounded-xl` (`12px`, no override) — matches both DESIGN.md's prose ("Form elements 12px") and every input/button class in the frames' HTML (`criar-conta.html`'s inputs/submit are all `rounded-xl`). Pills/badges/switches/`[+]`: `rounded-full`.
+
+**Elevation.** Cards in the frames render `shadow-sm` with **no border** (`bg-surface-container-lowest rounded-xl shadow-sm`, no `border` class anywhere in `mes.html`'s sections). Soldi keeps the current 1px `--color-border` hairline *in addition* to a light shadow: Android's shadow/elevation rendering is unreliable at `shadow-sm`'s subtlety, the hairline is the fallback that always draws. Sheets: drag handle 36×4px, `2px` radius, `--color-border` fill, dark scrim `rgba(31,35,40,0.4)` — matches current, no change.
+
+**Tab bar and header.** Header: fixed, 64px, solid `--color-card` background + 1px bottom `--color-border` (no blur); logo mark + `text-headline-sm` title left; 44×44 avatar button right (32px image inside). Tab bar: fixed, 64px, solid background + 1px top `--color-border`; 4 flex-1 items + center `[+]`; active item text/icon = `--color-brand` (unchanged, already the current color); center `[+]` = 48px circle, `--color-brand` fill, white icon, raised `-12px` with its own shadow, inside the bar (not a floating overlay — Android touch-loss risk, per the existing SOLM-67 decision §2.1's "Votes" item 6).
+
+## 4. Screen briefs
+
+Copy, interactions, mocks and acceptance criteria already decided in `2026-12-04-stitch-screens.md` §2 are reused verbatim by reference, not retyped; only deltas are called out. Loading/error/offline are the global rule (2026-12-04 §2.0: `Skeleton` shaped like the layout, whole-screen `ErrorState`, per-card inline retry) — not repeated per screen below.
+
+### 4.0 Shared component → RNR mapping
+
+| 2026-12-04 component | RNR build |
+|---|---|
+| `Money`, `Text` generally | `Text` (RNR) with the `--text-*` classes above; hero variant composes `R$` (`label-md`) + integer (`display-currency-mobile`) + cents (`display-cents`) in one `View` row |
+| `TierPill`, `StatusPill`, `DeltaChip` | `Badge` variants (tier/status/delta), dot or arrow icon + `Text`, never color-only |
+| `Card`, `ListRow` container | `Card` (white, `rounded-card`, hairline + shadow-sm, §3) |
+| `Chip`, `Segmented` | `ToggleGroup` (single-select = `Segmented`, chips = individual `Toggle`s in a row) |
+| `MonthSwitcher` | two icon `Button`s (ghost) + `Badge`-style label, not a new primitive |
+| `ProgressBar`, mini-chart bars | `Progress` |
+| `ThermometerStrip`, `DonutChart`, `MiniLineChart`, `StackedBar` | custom SVG (no RNR equivalent; same as current) |
+| `EmptyState`, `ErrorState` | `Alert` (icon + title + body) + `Button` for the CTA/retry |
+| `AlertBanner` | `Alert` (danger/warning variant) |
+| `Skeleton` | `Skeleton` (already shipped, `src/shared/ui/skeleton.tsx`) |
+| `UndoToast` | `Toast`-style `Alert` pinned bottom, 5s timer, no RNR `Toast` primitive — same custom component as current |
+| `Stepper` | `− Button / Text / + Button` row |
+| `ActionSheet` | native `ActionSheetIOS`/equivalent (unchanged) or `Dialog` on Android |
+| forms (Lançar, Criar conta, sheets) | `Input`, `Switch`, `Select` (day/currency wheels), `Button` (primary/outline/destructive) |
+| sheets (Alterar senha, Novo cofrinho, etc.) | `Dialog` / `AlertDialog` (destructive confirms) inside the existing formSheet route |
+| list dividers | `Separator` |
+
+### 4.1 Mês — SOLM-68, SOLM-73
+Frame `reference/mes.png`/`.html`. Layout: `ScreenHeader` (logo+title, avatar `Button`) → `MonthSwitcher` + quick-status `Badge` ("Fechamento dia 30") → hero `Card` (`Money` hero ×2 + `TierPill` ×2, `Alert` banner when a future day < 0) → strip `Card` (3× `Money` row + icon) → "Para onde foi a entrada" `StackedBar` → Contas do mês `Card` (`ToggleGroup` chips + `ListRow`×≤5) → Termômetro `ThermometerStrip` `Card` → Lançamentos `Card` (`DayHeader` + `ListRow`) → Próximos meses `Card` (12 tiles, `Badge` per tile) → Para onde vai mini → Economia mini.
+States: empty month = Lançamentos card becomes `Alert`/`EmptyState` ("Nenhum lançamento ainda" / "Lançar agora"); each card independent loading/error (global rule).
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1a, verbatim.
+
+### 4.2 Lançar — SOLM-32, SOLM-46, SOLM-47, SOLM-70
+Frame `reference/lancar.png`/`.html`. Layout: sheet handle → title "Novo registro" + close `Button` → `ToggleGroup` (Entrada/Saída/Diário) → hero amount `Input` (keypad-driven, not system keyboard) → categoria `ListRow` + "Ver todas" `Button` → "Quando foi?" `ToggleGroup` chips → "Observação" `Input` → "Repetir" `Switch` (→ `ToggleGroup` frequency + count chips) → "Parcelar" `Switch` (→ count chips) → "Transformar em conta fixa ›" `Button` (link style) → in-app keypad → pinned "Salvar" `Button`.
+States: Repetir/Parcelar mutually exclusive (one `Switch` on turns the other off, no error state needed); save error = toast, sheet keeps input (global rule).
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1a (order), §2.1k (Repetir/Parcelar/subcategoria extras), verbatim.
+
+### 4.3 Editar lançamento / série — SOLM-33
+Frame `reference/editar-lancamento.png`/`.html`. Layout: same as Lançar, plus series `Badge` ("Parte de uma série de 12" + "↻3/12") and scope `ToggleGroup`/radios above the amount → `Stepper` ("Meses na série") → footer "Salvar" `Button` + "Excluir" text `Button` (destructive).
+States: delete on a series member opens an in-sheet step ("Excluir quais?") reusing the same scope radios — not a new `Dialog`, same sheet.
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1j, verbatim.
+
+### 4.4 Lançamentos (mês inteiro) — SOLM-68/35
+No new frame (already built). Layout: native header → active filter `Badge` with clear `Button` → `FlashList` of `DayHeader` + `ListRow`, sticky headers.
+States: empty filter = `Alert`/`EmptyState` ("Nada neste dia." / "Nada nesta categoria em novembro.").
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1a "Lançamentos" block, verbatim.
+
+### 4.5 Posso comprar isso? — SOLM-34
+Frame `reference/posso-comprar.png`/`.html`. Layout: native header → caption "Simule uma compra. Nada é lançado." → amount `Input` → `ToggleGroup` (À vista/Parcelado) → `Stepper` (parcelas, conditional) → "Quando?" `ToggleGroup` chips → "Simular" `Button` → result `Card` (`Alert` verdict + `MiniLineChart`).
+States: `Simular` disabled until amount > 0 (`Button` disabled prop); after first simulate, every input change re-simulates live, no extra tap; projection-fetch error = inline `Alert` in the result area only.
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1i, verbatim.
+
+### 4.6 Para onde vai — SOLM-35
+Frame `reference/para-onde-vai.png`/`.html`. Layout: `ScreenHeader` → `MonthSwitcher` → donut `Card` (`DonutChart` + `Money` hero center) → "Detalhamento" `SectionHeader` → legend `ListRow`×n (`DeltaChip` `Badge` + check icon when selected) → reset `Badge`/chip → filtered Lançamentos `Card` (`ListRow`) + "Ver todas…" `Button`.
+States: empty month = `EmptyState` ("Nenhum gasto em novembro" / "Lançar gasto").
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1b, verbatim.
+
+### 4.7 Economia › Cofrinhos + Meu ano — SOLM-36
+Frame `reference/economia-cofrinhos.png`/`.html` (Meu ano: none, needs Stitch — §5). Layout: `ScreenHeader` → `ToggleGroup` (Cofrinhos/Meu ano). **Cofrinhos**: hero `Money` ("Guardado") → cofrinho `Card`×n (`Progress` + caption + "Guardar"/"Resgatar" `Button` pair, "Meta atingida" `Badge`) → "Sem objetivo" `Card` → "Criar cofrinho" `Button`. **Meu ano**: year switcher (next-year `Button` disabled at current year) → total `Card` → legend `Badge`×3 → 12-row `ListRow` table.
+States: zero cofrinhos = `EmptyState` ("Nenhum cofrinho ainda" / "Criar cofrinho"); empty year (Meu ano) = `Alert` text, no CTA (read-only).
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1c, verbatim.
+
+### 4.8 Ajustes — SOLM-40
+Frame `reference/ajustes-1.png`, `ajustes-2.png`. Layout: `ScreenHeader` (title only, no avatar) → grouped `Card`s of chevron `ListRow`s (Organização, Termômetro, Aparência with inline swatch `Toggle`s, Dados, Ajuda, Conta) → destructive "Sair" `ListRow` (no card) → footer caption "Versão 1.4.0".
+States: "Apagar lançamentos" `Dialog` (`Input` requiring exact "APAGAR" match gates the destructive `Button`); "Sair" native `ActionSheet`.
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1d, verbatim.
+
+### 4.9 Contas fixas + Nova/Editar conta fixa + Pagar conta — SOLM-37, SOLM-61, SOLM-62, SOLM-64
+No new frame (already built). Layout: native header → summary `Card` (`Money` + `Progress` "Pago/Falta") → `ToggleGroup` filter chips (Todas/Ativas/Pausadas) → `ListRow`×n ("Pagar" `Button` inline, no sheet for fixed-amount rows) → "+" `Button`. Edit sheet: `Switch` "É parcelada" (→ `Stepper`×2), "Só em novembro" section (keypad `Dialog`, "Pular novembro" toggle), footer "Excluir esta conta fixa" text `Button`. Pagar conta sheet: amount `Input` + keypad, "Pagar" `Button` — variable-amount bills only (§2.3 divergence, unchanged).
+States: empty filter = `Alert` ("Nenhuma conta pausada."/"Nenhuma conta ativa."); fixed-amount Pagar = optimistic tap + `UndoToast`, no sheet.
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1l + §2.0 "Undo", verbatim.
+
+### 4.10 Cartões + Fatura — SOLM-63
+Frame `reference/cartoes.png`/`.html` (Fatura: none, keeps `stitch/fatura-mobile.png`). Layout Cartões: native header + "+" `Button` → `ListRow`×n (`Badge` status: Aberta/Fechada/Paga/Vencida). Layout Fatura: native header (card name) → hero `Card` (`Money` + `Badge` status + due/close caption) → `FlashList` of compras (parcel `Badge`) → pinned "Pagar fatura" `Button`.
+States: empty Cartões = `EmptyState` ("Nenhum cartão ainda"/"Adicionar cartão"); "Pagar fatura" optimistic, no sheet, no payment-method branching (§1 "Cartões + Fatura" rule).
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1h, verbatim.
+
+### 4.11 Categorias — SOLM-38
+Frame `reference/categorias.png`/`.html`. Layout: native header + "+" `Button` → section `SectionHeader`×4 (Entrada/Conta/Diário/Economia) → `ListRow` (indented for subcategories) with "⋮" `Button` → swipe actions. Add sheet: `ToggleGroup` (Categoria/Subcategoria), `Input` nome, type chips or "Dentro de" `Select`, color swatch grid, icon picker, "Criar" `Button`.
+States: delete blocked on a non-empty/used cofrinho = inline error under the row, not a toast (D57, unchanged); empty section = `Alert` + "Criar" `Button`.
+Copy/interactions/mock/acceptance: unchanged, 2026-12-04 §2.1g, verbatim.
+
+### 4.12 Termômetro — SOLM-40
+Frame `reference/termometro.png`/`.html`. Layout: native header → intro caption → live `ThermometerStrip` preview → 4× money `Input` row → "Saldo inicial" `Input` → "Moeda" `ToggleGroup`/`Select` (Dólar/Libra/Euro disabled, "em breve") → pinned "Salvar" `Button` (enabled only when changed).
+States: out-of-order limits block Salvar, inline error under the offending row; unsaved-changes back = native `AlertDialog` ("Descartar alterações?").
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1e, verbatim.
+
+### 4.13 Minha conta — SOLM-40
+Frame `reference/minha-conta.png`/`.html`. Layout: native header → avatar (64pt) → "Nome" `ListRow` (inline `Input` + "Salvar" `Button`) → "E-mail" `ListRow` (read-only) → "Senha" `ListRow` → destructive "Excluir conta" `ListRow`. Senha sheet: `Input`×2 (secure, eye `Button` toggle) + "Alterar senha" `Button`. Excluir sheet: `AlertDialog` + password `Input`, "Excluir conta" `Button` disabled until filled.
+States: wrong password keeps the sheet open with inline error (both sheets).
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1f, verbatim.
+
+### 4.14 Entrar — done, no new frame
+Layout (unchanged from shipped `src/features/sign-in/ui.tsx`, re-skinned to RNR/§3 tokens only): "E-mail" `Input` → "Senha" `Input` → inline error `Text` → "Entrar" `Button` (brand fill). SOLM-69 adds: "Criar conta" and "Esqueci minha senha" links below the button (2026-12-04 §1.1, labels only — no copy decided beyond the link text itself).
+Copy (verbatim, already shipped): "E-mail", "Senha", "Entrar", "Entrando…", errors "E-mail ou senha incorretos", "Muitas tentativas. Espere um pouco e tente de novo.", "Não foi possível entrar. Tente de novo."
+Acceptance:
+- [ ] Visual tokens (colors, radii, type scale) match §3; no copy or flow change.
+- [ ] "Criar conta" and "Esqueci minha senha" links present, each ≥ 44pt tap target.
+- [ ] Submit button shows "Entrando…" and ignores a second tap while pending.
+
+### 4.15 Criar conta — SOLM-69
+Frame `reference/criar-conta.png`/`.html`. Layout: 5-dot logo + "Soldi" + "Seu mês no verde." → "Nome" `Input` → "E-mail" `Input` → "Senha" `Input` (eye `Button` toggle, helper "Pelo menos 8 caracteres") → "Criar conta" `Button` → "Já tem conta? Entrar" link.
+States: inline field errors; "Este e-mail já tem conta." + "Entrar" link; fallback "Não foi possível criar a conta. Tente de novo."; success → onboarding.
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1n "Criar conta", verbatim.
+
+### 4.16 Redefinir senha — SOLM-69
+No frame yet (§5 prompt). Layout: title "Redefinir senha" → body "Digite seu e-mail e enviamos um link para criar uma senha nova." → "E-mail" `Input` → "Enviar link" `Button`. Sent state (same screen): mail icon → "Enviamos um link para {e-mail}" → "Abra o e-mail no celular. Não chegou? Veja o spam." → "Voltar para entrar" `Button` (primary) + "Enviar de novo" (cooldown "Enviar de novo em 30 s").
+States: sent state identical for known/unknown e-mail (never reveals account existence).
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1n "Redefinir senha", verbatim.
+
+### 4.17 Onboarding — SOLM-39
+Frame `reference/onboarding-1.png`/`.html` (steps 2–3: §5 prompts). Layout: step dots → back chevron `Button` (steps 2–3 only) → one question per step (`Input`/keypad or suggestion `Toggle` chips + inline `ListRow`s) → "Continuar" `Button` → "Pular por agora" link (step 2 only).
+States: step 1 has no back; Android back on step 1 is a no-op (never exits to sign-in).
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1m, verbatim.
+
+### 4.18 Tour — SOLM-39
+Frame `reference/tour-projecao.png`/`.html` (cards 2–4: §5 prompts). Layout: "Pular" `Button` top right → 4 swipe `Card`s with page dots → "Próximo" `Button` / last card "Começar" `Button`.
+States: from Ajustes → back lands on Ajustes; first-run completion → Mês.
+Copy/interactions/acceptance: unchanged, 2026-12-04 §2.1m "Tour", verbatim.
+
+### 4.19 Lock screen — done, no new frame
+Layout (unchanged from shipped `src/features/biometric-unlock/ui.tsx`, re-skinned to §3 tokens only): logo mark → "O Soldi está bloqueado" → "Desbloquear" `Button` (brand fill, re-triggers biometric prompt) → "Entrar com senha" `Button` (ghost, signs out → Entrar) — fallback always visible, never a dead end (2026-12-05 §1 "Lock screen" rule).
+Copy (verbatim, already shipped): "O Soldi está bloqueado", "Desbloquear", "Entrar com senha".
+Acceptance:
+- [ ] Visual tokens match §3; both buttons ≥ 44pt; fallback visible even while the biometric prompt is on screen.
+- [ ] A refused/failed Face ID returns to this screen, never a crash or forced app restart.
+
+## 5. Stitch prompts for missing frames
+
+§2.4 scope check against the task's expected list: Entrar, Contas fixas, Pagar conta, Nova/Editar conta fixa and Lock screen are all marked "already built" in §2.4 (re-skinned in §4.14/§4.9/§4.19, no new frame needed); Cofrinhos already has `reference/economia-cofrinhos.png`. That leaves three screens literally marked "needs Stitch" (Redefinir senha, onboarding steps 2–3, tour cards 2–4) plus one bonus not in the task's list but with no frame in the current system at all — Economia › Meu ano (its only frame, `stitch/economia-mobile-anual.png`, predates "Mel e Menta Neofinance" entirely). Seven prompts, numbered in app-flow order.
+
+---
+
+**01 Redefinir senha**
+```
+Design a mobile screen, 390px wide, light mode, in the "Mel e Menta Neofinance" design system (Inter type, primary #166155, primary-container #357a6d, surface #f7f9ff, 16px card radius, 12px input/button radius, pill-shaped badges).
+Screen: password reset request, matching the layout of criar-conta.png (5-dot logo mark, "Soldi" wordmark, tagline "Seu mês no verde." centered at top).
+Content, top to bottom: title "Redefinir senha"; body text "Digite seu e-mail e enviamos um link para criar uma senha nova."; one text input labeled "E-mail" (placeholder "seu@email.com"); primary button "Enviar link" (full width, primary-container fill, white text).
+Draw a second state of the same screen (sent state, same scroll position): mail icon in a primary-fixed circle; text "Enviamos um link para ana@email.com"; caption "Abra o e-mail no celular. Não chegou? Veja o spam."; primary button "Voltar para entrar"; secondary text link "Enviar de novo em 30 s" (muted, disabled look).
+No navigation bar, no back button chevron optional top-left. All text in Brazilian Portuguese.
+```
+
+**02 Onboarding passo 2**
+```
+Design a mobile screen, 390px wide, light mode, "Mel e Menta Neofinance" system, matching the layout of onboarding-1.png (step dots at top, back chevron top-left, one big question, bottom-pinned primary button).
+Screen: onboarding step 2 of 3, step dots show 2 of 3 filled.
+Content, top to bottom: back chevron button; step dots; title "Suas contas fixas"; body "Aluguel, luz, internet… o Soldi já conta com elas no mês."; a row of 5 rounded suggestion chips: "Aluguel", "Luz", "Internet", "Celular", "Academia"; below, one example of a tapped chip turned into an inline row with a money value field and a "Dia" field, plus a small "x" remove button (accessibility label "Remover Aluguel"); a text link "Adicionar outra"; pinned bottom: text link "Pular por agora" and primary button "Continuar".
+All text in Brazilian Portuguese.
+```
+
+**03 Onboarding passo 3**
+```
+Design a mobile screen, 390px wide, light mode, "Mel e Menta Neofinance" system, same chrome as onboarding-1.png (step dots, back chevron, bottom-pinned primary button), step dots show 3 of 3 filled.
+Screen: onboarding final step, celebratory and calm (no confetti, no bright colors — this app avoids financial-anxiety visuals and over-celebration alike).
+Content, centered vertically: a circular check-mark icon in primary-fixed/primary-container tones; title "Tudo pronto!"; body "Seu saldo hoje é R$ 1.842,10 e o mês já está projetado."; pinned bottom primary button "Continuar".
+All text in Brazilian Portuguese.
+```
+
+**04 Tour cartão Saídas**
+```
+Design a mobile screen, 390px wide, light mode, "Mel e Menta Neofinance" system, matching the layout and chrome of tour-projecao.png (full-bleed illustrated card, page dots at the bottom, "Pular" link top-right, primary button pinned bottom).
+Screen: tour card 2 of 4, page dots show position 2.
+Content: a simple line illustration suggesting bills/receipts stacking neatly (no photo, no stock imagery — flat vector line art in primary-container and secondary-container tones); title "Saídas"; body "Contas fixas e gastos do dia, cada um no seu lugar."; "Pular" link top-right; primary button "Próximo".
+All text in Brazilian Portuguese.
+```
+
+**05 Tour cartão Projeção**
+```
+Design a mobile screen, 390px wide, light mode, "Mel e Menta Neofinance" system, same chrome as tour-projecao.png, page dots show position 3 of 4.
+Content: a simple line illustration of a small thermometer/strip with a marker ahead of "today" (echoes the Termômetro component, flat vector, tier colors as accents only); title "Projeção"; body "Se um dia vai ficar no vermelho, você fica sabendo antes."; "Pular" link top-right; primary button "Próximo".
+All text in Brazilian Portuguese.
+```
+
+**06 Tour cartão Economia**
+```
+Design a mobile screen, 390px wide, light mode, "Mel e Menta Neofinance" system, same chrome as tour-projecao.png, page dots show position 4 of 4 (last card).
+Content: a simple line illustration of a piggy bank/jar filling up (flat vector, primary-container fill); title "Economia"; body "Separe dinheiro em cofrinhos e veja quanto falta."; "Pular" link top-right; primary button "Começar" (this is the last card, button label differs from the other three).
+All text in Brazilian Portuguese.
+```
+
+**07 Economia Meu ano**
+```
+Design a mobile screen, 390px wide, light mode, "Mel e Menta Neofinance" system, matching the header/segmented-control chrome of economia-cofrinhos.png (header "Economia" + avatar top-right, segmented control below it with two options).
+Screen: Economia tab, "Meu ano" segment selected (segmented control: "Cofrinhos" / "Meu ano", second one active).
+Content, top to bottom: segmented control; a year switcher pill "‹ 2026 ›" (right chevron visually disabled/greyed, since it is the current year); a total card: caption "Guardado em 2026", large money value "R$ 5.416,53", caption "8,5% das entradas do ano"; a small legend row with 3 colored dots and labels "menos de 5%", "5% a 15%", "mais de 15%"; a list of 11 month rows, newest first, each row: month name (e.g. "Novembro"), a badge "Atual" on the current month only, caption "Entradas: R$ 6.500,00", a money value, and a small colored dot + percentage (e.g. "11,9%").
+All text in Brazilian Portuguese, currency as R$ with comma decimals.
+```
