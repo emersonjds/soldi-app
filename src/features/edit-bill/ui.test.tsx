@@ -192,6 +192,19 @@ describe("EditBillSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says a bill cannot end before its paid months", async () => {
+    mockCategories();
+    jest.spyOn(api, "PATCH").mockResolvedValue({
+      ...refusal,
+      error: { ...refusal.error, errors: [{ field: "last_month", message: "must keep the paid months" }] },
+    });
+    const { user } = await renderSheet(rent);
+
+    await user.press(screen.getByText("Salvar"));
+
+    expect(await screen.findByText("Não dá para encerrar antes dos meses já pagos.")).toBeOnTheScreen();
+  });
+
   it("asks inside the sheet before pausing and sends only active false, once", async () => {
     mockCategories();
     let answerPatch: () => void = () => undefined;
