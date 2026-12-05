@@ -382,6 +382,7 @@ describe("month screen", () => {
 
 describe("lançamentos route", () => {
   const faturaDay = { ...transactionsMockFixture[0], id: "tx-23", date: "2026-11-23", note: "Fatura Nubank" };
+  const categoryUuid = "0b6f6a1e-3c2d-4e5f-8a9b-1c2d3e4f5a6b";
 
   beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
   afterEach(() => {
@@ -438,9 +439,44 @@ describe("lançamentos route", () => {
 
   it("says so when the category has no entries this month", async () => {
     mockApi();
-    await renderRouter(appRoutes, { initialUrl: "/transactions?categoryId=cat-Mercado" });
+    await renderRouter(appRoutes, { initialUrl: `/transactions?categoryId=${categoryUuid}` });
 
     expect(await screen.findByText("Nada nesta categoria em novembro.")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["a non-date day", "day=abc"],
+    ["a month as the day", "day=2026-11"],
+    ["a day that is not on the calendar", "day=2026-02-30"],
+    ["a repeated day", "day=2026-11-23&day=2026-11-24"],
+    ["a category id that is not a UUID", "categoryId=cat-Mercado"],
+    ["a repeated category id", `categoryId=${categoryUuid}&categoryId=${categoryUuid}`],
+  ])("ignores %s and lists the whole shared month", async (_case, query) => {
+    const getSpy = mockApi({ "/api/transactions": [faturaDay, ...transactionsMockFixture] });
+    await renderRouter(appRoutes, { initialUrl: `/transactions?${query}` });
+
+    expect(await screen.findByText("Pão de Açúcar")).toBeOnTheScreen();
+    expect(screen.getByText("Fatura Nubank")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Tirar filtro")).not.toBeOnTheScreen();
+    const spy: jest.SpyInstance = getSpy;
+    const transactionCalls = spy.mock.calls.filter(([path]) => path === "/api/transactions");
+    expect(transactionCalls.at(-1)).toEqual([
+      "/api/transactions",
+      { params: { query: { month: "2026-11", category_id: undefined } } },
+    ]);
+  });
+
+  it("asks the API for the category of a UUID categoryId", async () => {
+    const getSpy = mockApi();
+    await renderRouter(appRoutes, { initialUrl: `/transactions?categoryId=${categoryUuid}` });
+
+    await screen.findByText("Nada nesta categoria em novembro.");
+    const spy: jest.SpyInstance = getSpy;
+    const transactionCalls = spy.mock.calls.filter(([path]) => path === "/api/transactions");
+    expect(transactionCalls.at(-1)).toEqual([
+      "/api/transactions",
+      { params: { query: { month: "2026-11", category_id: categoryUuid } } },
+    ]);
   });
 
   it("keeps a deep link to Lançamentos behind the lock screen", async () => {
