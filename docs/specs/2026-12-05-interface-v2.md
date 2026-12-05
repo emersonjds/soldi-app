@@ -144,3 +144,108 @@ feel, not new concepts.
 - [Undo vs confirmation dialogs — rorklab](https://rorklab.net/en/articles/app-dev/rork-undoable-delete-vs-confirmation-dialog)
 - [Confirmation dialogs and undo — mediascaleup](https://mediascaleup.com/post/confirmation-dialogs-and-undo-what-actually-works-uiux)
 - [Biometric lock UX — bank app security vs UX](https://ironvest.com/blog/bank-mobile-app-security-vs-ux-how-to-improve-security-without-making-users-hate-your-app/)
+
+## 2. Information architecture
+
+Scheme: `soldiapp` (`app.json`). Expo Router derives every deep link from the file path (route groups `(auth)`/`(tabs)` drop out of the URL); no custom linking config. Lock state is not a route: `(tabs)/_layout.tsx` renders `BiometricLockScreen` in place when locked, and every standalone route outside `(tabs)`/`(auth)` repeats the same check (already true of `add-transaction.tsx`, `bills/[id]/pay.tsx`) — a locked user never navigates through a "lock screen", the screen they were on just shows it.
+
+### 2.1 Navigation tree
+
+| Screen | Kind | Route | Deep link | Reached from (min. taps from Mês) |
+|---|---|---|---|---|
+| Entrar | auth stack, no bar/lock | `(auth)/sign-in.tsx` — done | `soldiapp://sign-in` | app launch, no session (N/A, pre-Mês) |
+| Criar conta | auth stack push | `(auth)/sign-up.tsx` | `soldiapp://sign-up` | Entrar › "Criar conta", 1 tap from Entrar |
+| Redefinir senha | auth stack push | `(auth)/reset-password.tsx` | `soldiapp://reset-password` | Entrar › "Esqueci minha senha", 1 tap from Entrar |
+| Onboarding | full-screen modal, 3 steps = internal state | `onboarding.tsx` | `soldiapp://onboarding` | after sign-up, automatic, 0 taps |
+| Tour | full-screen modal, 4 cards = internal state | `tour.tsx` | `soldiapp://tour` | after onboarding (automatic) or Ajustes › Ajuda, 2 taps |
+| Mês | tab | `(tabs)/month.tsx` | `soldiapp://month` | home, 0 taps |
+| Para onde vai | tab | `(tabs)/spending.tsx` | `soldiapp://spending` | tab bar, 1 tap |
+| Economia › Cofrinhos | tab, default segment | `(tabs)/savings.tsx` | `soldiapp://savings` | tab bar, 1 tap |
+| Economia › Meu ano | tab + segment (local state) | `(tabs)/savings.tsx` | `soldiapp://savings` | tab bar + segment, 2 taps |
+| Ajustes | tab | `(tabs)/settings.tsx` | `soldiapp://settings` | tab bar, 1 tap |
+| Lançar | formSheet route | `add-transaction.tsx` — done | `soldiapp://add-transaction` | `[+]` tab button or Mês empty state, 1 tap |
+| Editar lançamento | formSheet route (needs building) | `transaction/[id].tsx` | `soldiapp://transaction/:id` | row tap/swipe on Mês, Lançamentos, Para onde vai, 1 tap |
+| Lançamentos (mês inteiro) | stack push | `transactions.tsx?day=&categoryId=` — done | `soldiapp://transactions` | Mês "Ver o mês inteiro ›" / "Ver o dia ›", Para onde vai "Ver todas…", 1 tap |
+| Posso comprar isso? | stack push (needs building) | `can-i-afford.tsx` | `soldiapp://can-i-afford` | Mês "Próximos meses" end chip, 1 tap |
+| Contas fixas | stack push | `bills.tsx` — done | `soldiapp://bills` | Mês "Contas do mês › Ver todas" or Ajustes › Organização, 1 tap (Mês) / 2 (Ajustes) |
+| Nova/Editar conta fixa | formSheet route | `bills/new.tsx`, `bills/[id]/edit.tsx` — done | `soldiapp://bills/new`, `soldiapp://bills/:id/edit` | Contas fixas "+"/row, 2 taps |
+| Pagar conta | formSheet route (variable-amount bills only) | `bills/[id]/pay.tsx` — done | `soldiapp://bills/:id/pay` | Mês/Contas fixas row "Pagar", 1 tap |
+| Cartões | stack push (needs building) | `cards/index.tsx` | `soldiapp://cards` | Ajustes › Organização, 2 taps |
+| Nova/Editar conta de cartão | formSheet route (needs building) | `cards/new.tsx`, `cards/[id]/edit.tsx` | `soldiapp://cards/new`, `soldiapp://cards/:id/edit` | Cartões "+"/row ⋮, 3 taps |
+| Fatura | stack push (needs building) | `cards/[id].tsx` | `soldiapp://cards/:id` | Mês fatura row in "Contas do mês", or Cartões row, 1 tap (Mês) |
+| Categorias | stack push (needs building) | `categories.tsx` | `soldiapp://categories` | Ajustes › Organização, 2 taps |
+| Nova/Editar categoria | formSheet route (needs building) | `categories/new.tsx`, `categories/[id]/edit.tsx` | `soldiapp://categories/new`, `.../categories/:id/edit` | Categorias "+"/row ⋮, 3 taps |
+| Termômetro | stack push (needs building) | `thermometer.tsx` | `soldiapp://thermometer` | Ajustes, 2 taps |
+| Minha conta | stack push (needs building) | `account.tsx` | `soldiapp://account` | avatar on any tab (1 tap) or Ajustes › Conta (2 taps) |
+| Alterar senha | formSheet route (needs building) | `account/change-password.tsx` | `soldiapp://account/change-password` | Minha conta row, 2 taps |
+| Excluir conta | formSheet route (needs building) | `account/delete.tsx` | `soldiapp://account/delete` | Minha conta "Excluir conta", 2 taps |
+| Apagar lançamentos | formSheet route (needs building) | `settings/erase-transactions.tsx` | `soldiapp://settings/erase-transactions` | Ajustes › Dados, 2 taps |
+| Lock screen | conditional render, not a route | n/a — `BiometricLockScreen` | n/a | app resume/launch when session exists but app-locked, 0 taps |
+
+Sheet rule, revised from 2026-12-04 §1: **every creation/edit sheet is a formSheet route**, no "owned by one screen stays in-screen" exception — `add-transaction.tsx` and the `bills/*` sheets already prove the pattern (each mounts its own `PrivacyCover`, dismisses by native gesture/handle, no bespoke Tamagui `Sheet` wiring to maintain per screen). Pay actions with a fixed amount (Pagar fatura on Fatura, fixed-amount rows on Contas fixas/Mês) get **no sheet at all** — one optimistic tap, `UndoToast` on the result; a sheet would add a tap Inter's own users complain about losing (§1, Cartões + Fatura).
+
+### 2.2 Content hierarchy, primary action, empty state
+
+Loading and error states are the global rule in `2026-12-04-stitch-screens.md` §2.0 (`Skeleton` shaped like the real layout; whole-screen `ErrorState`; per-card inline retry) — unchanged here, not repeated per screen. Table below: above-the-fold order at 390×844 (top → bottom, "|" marks the fold), the one primary action, and the empty state.
+
+| Screen | Above the fold → below | Primary | Empty state |
+|---|---|---|---|
+| Mês | header+avatar, month pill, hero (Saldo hoje/Projetado+tiers) \| strip, Contas do mês, Termômetro, Lançamentos, Próximos meses, Para onde vai mini, Economia mini | `[+]` Lançar | "Nenhum lançamento ainda" / "Lançar agora" |
+| Lançar | handle+title+X, Entrada/Saída/Diário, amount \| category, quando, observação, repetir/parcelar, keypad, Salvar | Salvar | n/a (form) |
+| Editar lançamento | series badge+scope radios (if series), same as Lançar \| footer Salvar/Excluir | Salvar | n/a |
+| Lançamentos | filter chip \| day-grouped FlashList, sticky day headers | row → Editar | "Nada neste dia." / "Nada nesta categoria em novembro." |
+| Posso comprar isso? | amount, à vista/parcelado \| date, result card (mini chart+verdict) | Simular | n/a (always has a result after first simulate) |
+| Para onde vai | header, month pill, donut+total \| legend (tap filters), filtered list | tap a category | "Nenhum gasto em novembro" / "Lançar gasto" |
+| Economia › Cofrinhos | segmented, hero Guardado \| cofrinho cards (Guardar/Resgatar), "Criar cofrinho" | Guardar | "Sem objetivo" card, link "Criar cofrinho" |
+| Economia › Meu ano | segmented, year pill, annual total \| 12-row month table | none (read-only) | n/a (always 12 rows) |
+| Ajustes | Organização rows \| Termômetro, Aparência (inline swatches), Dados, Ajuda, Conta, Sair | none | n/a |
+| Contas fixas | month summary (total/pago/pendente)+filter chips \| row list, "+" | Pagar on row | "Nenhuma conta fixa" / "Adicionar conta fixa" |
+| Cartões | card list (name, fatura do mês, vencimento) \| "+" | row → Fatura | "Nenhum cartão" / "Adicionar cartão" |
+| Fatura | total+due date+status \| month's entries | Pagar fatura | n/a (card always exists once added) |
+| Categorias | Entrada/Conta/Diário/Economia sections, subcategories indented \| "+" | "+" | n/a (seed categories always present) |
+| Termômetro | 4 limit inputs+strip preview \| Saldo inicial, Moeda | save on blur | n/a (always has defaults) |
+| Minha conta | nome/e-mail (inline edit) \| senha row, excluir conta | save field | n/a |
+| Entrar | logo+wordmark+tagline \| e-mail, senha, Entrar, links | Entrar | n/a |
+| Criar conta | logo \| nome, e-mail, senha, Criar conta | Criar conta | n/a |
+| Redefinir senha | e-mail \| Enviar link / sent state+"Voltar para entrar" | Enviar link | n/a |
+| Onboarding | step dots, one numeric question \| Continuar, "Pular por agora" (step 2) | Continuar | n/a |
+| Tour | 4 swipe cards, page dots \| Pular / Começar | swipe / Começar | n/a |
+| Lock screen | Face ID/Touch ID prompt \| password/PIN fallback link (always visible) | biometric prompt | n/a |
+
+### 2.3 Divergences (from reference frames or 2026-12-04 spec), one line why
+
+- **Sheets are always formSheet routes**, not "route only with 2+ openers" (2026-12-04 §1). Reason: the code already builds `add-transaction.tsx` and every `bills/*` sheet this way regardless of opener count — one dismiss/`PrivacyCover` pattern beats a per-screen judgment call, no tap added.
+- **Fatura's "Pagar fatura" and fixed-amount bill rows skip the sheet entirely** (optimistic tap + `UndoToast`). Evidence §1 "Cartões + Fatura": Inter users still can't find "pay in full" among payment-method options — Soldi never gives the amount a path to branch, so there's nothing to open.
+- **Pagar conta sheet exists only for variable-amount bills** (Luz-style) that need the real amount typed before paying; fixed-amount bills never see it. Evidence §1 "Contas fixas": Copilot's paid/remaining split works because the amount is never ambiguous — only ambiguity (variable bill) earns the extra screen.
+- **Minha conta has two entry points, one route**: avatar (1 tap, any tab) and Ajustes › Conta (2 taps). Evidence §1 "Ajustes/Termômetro/Minha conta": Nubank/Inter/PicPay all skip an intermediate profile menu; a menu here would be a second route for the same screen.
+- **Lock screen is not a route.** Evidence §1 "Lock screen (biometric unlock)": the recurring banking-app complaint is exactly a hard lockout that forces navigation; rendering in place on whatever screen triggered it removes that path entirely.
+- **Posso comprar isso? writes nothing, has no sheet, no confirm step.** Evidence §1 "Posso comprar isso?": no competitor forecasts this at all; the only risk (blurring forecast vs actual) is closed by never persisting the simulation.
+- **Economia › Meu ano is a segment of `savings.tsx`, not its own route**, dropping the standalone frame implied by the old `docs/design/stitch/economia-mobile-anual.png`. Reason: shared month/year state and one less screen to back out of; segmented control is the same tap cost as a second tab would be.
+
+### 2.4 Inventory
+
+| Screen | Route | Reference frame | Santi card |
+|---|---|---|---|
+| Mês | `(tabs)/month.tsx` | `reference/mes.png` | SOLM-68, SOLM-73 |
+| Lançar | `add-transaction.tsx` | `reference/lancar.png` | SOLM-32, SOLM-46, SOLM-47, SOLM-70 |
+| Editar lançamento | `transaction/[id].tsx` | `reference/editar-lancamento.png` | SOLM-33 |
+| Lançamentos | `transactions.tsx` | none, already built | SOLM-68 (filters SOLM-35) |
+| Posso comprar isso? | `can-i-afford.tsx` | `reference/posso-comprar.png` | SOLM-34 |
+| Para onde vai | `(tabs)/spending.tsx` | `reference/para-onde-vai.png` | SOLM-35 |
+| Economia › Cofrinhos | `(tabs)/savings.tsx` | `reference/economia-cofrinhos.png` | SOLM-36 |
+| Economia › Meu ano | `(tabs)/savings.tsx` | none, old `stitch/economia-mobile-anual.png` only | SOLM-36 |
+| Ajustes | `(tabs)/settings.tsx` | `reference/ajustes-1.png`, `ajustes-2.png` | SOLM-40 |
+| Contas fixas | `bills.tsx` | none, already built | SOLM-37, SOLM-61, SOLM-62, SOLM-64 |
+| Nova/Editar conta fixa | `bills/new.tsx`, `bills/[id]/edit.tsx` | none, already built | SOLM-61, SOLM-62 |
+| Pagar conta | `bills/[id]/pay.tsx` | none, already built | SOLM-37 |
+| Cartões | `cards/index.tsx` | `reference/cartoes.png` | SOLM-63 |
+| Fatura | `cards/[id].tsx` | none, keeps `stitch/fatura-mobile.png` | SOLM-63 |
+| Categorias | `categories.tsx` | `reference/categorias.png` | SOLM-38 |
+| Termômetro | `thermometer.tsx` | `reference/termometro.png` | SOLM-40 |
+| Minha conta | `account.tsx` | `reference/minha-conta.png` | SOLM-40 |
+| Entrar | `(auth)/sign-in.tsx` | none, already built | pre-SOLM-67 |
+| Criar conta | `(auth)/sign-up.tsx` | `reference/criar-conta.png` | SOLM-69 |
+| Redefinir senha | `(auth)/reset-password.tsx` | none, needs Stitch | SOLM-69 |
+| Onboarding | `onboarding.tsx` | `reference/onboarding-1.png` (step 1 only; steps 2–3 need Stitch) | SOLM-39 |
+| Tour | `tour.tsx` | `reference/tour-projecao.png` (1 of 4 cards; rest need Stitch) | SOLM-39 |
+| Lock screen | n/a (conditional render) | none, already built | pre-SOLM-67 |
