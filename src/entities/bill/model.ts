@@ -60,6 +60,15 @@ export const useUpdateBill = () => {
   });
 };
 
+/** Archives the bill (a card has no pause, D28); an archived card's unpaid faturas stay payable. */
+export const useDeleteBill = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => okOrThrow(await api.DELETE("/api/bills/{id}", { params: { path: { id } } })),
+    onSettled: () => refresh(client),
+  });
+};
+
 type Payment = { billId: string; month: string };
 
 /**
