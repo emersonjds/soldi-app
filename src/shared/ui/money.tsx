@@ -10,8 +10,8 @@ type Size = "hero" | "card" | "row";
 type Tone = "neutral" | "income" | "expense" | "muted";
 
 const SIZE_CLASS: Record<Exclude<Size, "hero">, string> = {
-  card: "text-[28px] leading-9",
-  row: "text-[15px] leading-5",
+  card: "text-headline-md",
+  row: "text-label-md",
 };
 
 const COLOR = {
@@ -49,13 +49,15 @@ export const Money = ({ amount, size = "row", tone = "neutral" }: { amount: stri
       </Text>
     );
 
+  const digitsStart = formatted.search(/\d/);
   const decimalComma = formatted.lastIndexOf(",");
   return (
-    <View accessible accessibilityLabel={label} className="flex-row items-start">
-      <Text className={cn(text, "text-[44px] leading-[52px] tracking-[-0.88px]")}>
-        {formatted.slice(0, decimalComma)}
+    <View accessible accessibilityLabel={label} className="flex-row items-baseline gap-0.5">
+      <Text className={cn(text, "text-label-md font-medium text-muted-foreground")}>
+        {formatted.slice(0, digitsStart).trim()}
       </Text>
-      <Text className={cn(text, "text-2xl leading-8")}>{formatted.slice(decimalComma)}</Text>
+      <Text className={cn(text, "text-display-currency-mobile")}>{formatted.slice(digitsStart, decimalComma)}</Text>
+      <Text className={cn(text, "text-display-cents font-semibold")}>{formatted.slice(decimalComma)}</Text>
     </View>
   );
 };

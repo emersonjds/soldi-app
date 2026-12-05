@@ -13,16 +13,13 @@ export const ThermometerStrip = ({ tier }: { tier: Tier }) => (
       const current = segment === tier;
       return (
         <View key={segment} testID={`thermometer-${segment}`} className="flex-1 items-center gap-1">
-          {current ? <Text className="text-[11px] leading-3.5 font-bold text-foreground">Hoje</Text> : null}
+          {current ? <Text className="text-label-sm font-bold text-foreground">Hoje</Text> : null}
           <View
             testID={`thermometer-bar-${segment}`}
             className={cn("self-stretch rounded-full", current ? "h-3" : "h-2", TIER_CLASS[segment].dot)}
           />
           <Text
-            className={cn(
-              "text-[11px] leading-3.5",
-              current ? "font-bold text-foreground" : "font-normal text-muted-foreground",
-            )}
+            className={cn("text-label-sm", current ? "font-bold text-foreground" : "font-normal text-muted-foreground")}
             numberOfLines={1}
             adjustsFontSizeToFit
           >

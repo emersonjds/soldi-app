@@ -15,6 +15,6 @@ export const TextLink = ({ children, onPress, accessibilityLabel, className }: T
     onPress={onPress}
     className="h-auto self-start px-0 py-0"
   >
-    <Text className={cn("text-sm leading-5 font-semibold text-brand", className)}>{children}</Text>
+    <Text className={cn("text-label-md font-semibold text-brand-strong", className)}>{children}</Text>
   </Button>
 );

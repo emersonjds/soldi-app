@@ -58,7 +58,7 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
       : transactionsQuery.data;
     if (transactions.length === 0 && (day || categoryId))
       return (
-        <Text className="p-4 text-center text-sm leading-5 text-muted-foreground">
+        <Text className="p-4 text-center text-body-md text-muted-foreground">
           {day ? "Nada neste dia." : `Nada nesta categoria em ${monthName(month)}.`}
         </Text>
       );

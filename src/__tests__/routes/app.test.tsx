@@ -677,7 +677,7 @@ describe("bill sheet routes", () => {
 
     expect(router.getPathname()).toBe("/bills/new");
     expect(await screen.findByLabelText("Nome")).toHaveDisplayValue("");
-    await fireEvent.press(screen.getByText("Fechar"));
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
     expect(router.getPathname()).toBe("/bills");
   });
 
@@ -690,7 +690,7 @@ describe("bill sheet routes", () => {
     expect(router.getPathname()).toBe("/bills/bill-rent/edit");
     expect(await screen.findByText("Editar conta fixa")).toBeOnTheScreen();
     expect(screen.getByLabelText("Nome")).toHaveDisplayValue("Aluguel");
-    await fireEvent.press(screen.getByText("Fechar"));
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
     expect(router.getPathname()).toBe("/bills");
   });
 
@@ -711,8 +711,8 @@ describe("bill sheet routes", () => {
     expect(router.getPathname()).toBe("/bills/bill-water/pay");
     expect(router.getSearchParams()).toEqual({ id: "bill-water", month: "2026-11" });
     expect(await screen.findByText("Pagar Água")).toBeOnTheScreen();
-    expect(screen.getByText("R$ 80,00")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText("Fechar"));
+    expect(screen.getByLabelText("R$ 80,00")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
     expect(router.getPathname()).toBe("/month");
   });
 
@@ -750,7 +750,7 @@ describe("bill sheet routes", () => {
 
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByText(sheetTitle)).not.toBeOnTheScreen();
-    expect(screen.queryByText("Fechar")).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Fechar" })).not.toBeOnTheScreen();
   });
 
   it.each([
@@ -803,7 +803,7 @@ describe("lançar flow", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Lançar" }));
     expect(router.getPathname()).toBe("/add-transaction");
-    expect(await screen.findByText("Fechar")).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Fechar" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByText("5"));
     await fireEvent.press(await screen.findByText("Mercado"));
     await fireEvent.press(screen.getByText("Salvar"));

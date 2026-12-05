@@ -11,7 +11,9 @@ export const apiBaseUrl = (configured: string | undefined, isDevelopment: boolea
 
 export const api = createClient<paths>({
   baseUrl: apiBaseUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__),
-  credentials: "include",
+  // The session cookie travels only through cookieMiddleware. "include" turns on iOS's native cookie jar, which
+  // appends its copy to that header with a comma; the API answers 401 and the middleware drops the stored session.
+  credentials: "omit",
   // Looked up per request: openapi-fetch otherwise captures the global fetch once, at import.
   fetch: (request: Request) => globalThis.fetch(request),
 });

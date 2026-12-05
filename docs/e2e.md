@@ -47,14 +47,17 @@ Run a single flow: `maestro test .maestro/month.yaml $(node scripts/e2e-seed.mjs
 
 - `.maestro/sign-in.yaml`: wrong password shows the error, right password lands on Mês.
 - `.maestro/month.yaml`: Mês reaches novembro de 2026 with the seeded balance, moves to dezembro and back, and Sair returns to sign-in.
+- `.maestro/lancar.yaml`: Lançar types an amount, picks the seeded category and saves back to Mês.
+- `.maestro/bills.yaml`: Contas fixas from Mês "Ver todas" with the seeded Aluguel (fixed) and Luz (variable); Luz's Pagar opens the amount sheet; Nova conta fixa creates Internet, whose Pagar flips to Pago and back.
 
 Every UI card adds `.maestro/<feature>.yaml`. Assert on visible text and accessibility labels (or a `testID` when there is no text), never on screenshots. Flows start with `clearKeychain` and `launchApp: clearState: true`: the session cookie lives in the keychain, and without a stored session the Face ID gate does not show.
 
 ## Face ID on the simulator
 
-A password sign-in unlocks the app, so these flows never meet the gate. A flow that relaunches with a stored session does; it enrolls and matches with:
+Posting `enrollmentChanged` alone toggles enrollment, so set the state to 1 first. Without enrolled biometrics the gate unlocks on its own (`unlockWithBiometrics` in `src/features/biometric-unlock/model.ts`). A password sign-in unlocks the app, so these flows never meet the gate. A flow that relaunches with a stored session does; it enrolls and matches with:
 
 ```sh
+xcrun simctl spawn booted notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
 xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit.enrollmentChanged
 xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit_Sim.fingerTouch.match
 ```

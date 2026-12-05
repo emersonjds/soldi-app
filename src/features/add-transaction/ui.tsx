@@ -15,7 +15,7 @@ import { calendarDay, dayMonth, previousDay, todayISO } from "@/shared/lib/date"
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents, TIER_LABEL, tierOf } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
-import { AmountKeypad } from "@/shared/ui/amount-keypad";
+import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
@@ -35,15 +35,15 @@ const segmentItem = (selected: boolean) => cn(SEGMENT.item, selected ? "bg-brand
 const segmentText = (selected: boolean) =>
   cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-foreground");
 
-const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", selected ? "bg-brand-soft" : "bg-muted");
+const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", selected ? "bg-brand" : "bg-muted");
 const dateChipText = (selected: boolean) =>
-  cn("text-sm leading-5 font-semibold", selected ? "text-brand" : "text-muted-foreground");
+  cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-muted-foreground");
 
 const FieldError = ({ message }: { message?: string }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
 
 const SectionLabel = ({ children }: { children: string }) => (
-  <Text className="text-sm leading-5 font-semibold text-muted-foreground">{children}</Text>
+  <Text className="text-label-md font-semibold text-foreground">{children}</Text>
 );
 
 export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
@@ -99,7 +99,7 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="gap-5 p-4 pb-8"
+      contentContainerClassName="gap-3 p-4 pb-8"
       keyboardShouldPersistTaps="handled"
     >
       <SheetHeader title="Lançar" onClose={onClose} />
@@ -113,16 +113,22 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
         ))}
       </ToggleGroup>
 
-      <View className="gap-2">
-        <Controller
-          control={form.control}
-          name="amountCents"
-          render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
-        />
+      <View className="items-center gap-1 rounded-2xl bg-muted px-3 py-2">
+        <AmountDisplay amountCents={amountCents} />
+        {amountCents > 0 && balance && tier ? (
+          <View className="flex-row flex-wrap items-center justify-center gap-2">
+            <Text className="text-caption text-muted-foreground">
+              Saldo em {dayMonth(date)} fica {formatBRL(balance)}
+            </Text>
+            <View className={cn("rounded-full px-2 py-0.5", TIER_CLASS[tier].pill)}>
+              <Text className={cn("text-label-sm", TIER_CLASS[tier].text)}>{TIER_LABEL[tier]}</Text>
+            </View>
+          </View>
+        ) : null}
         <FieldError message={errors.amountCents?.message} />
       </View>
 
-      <View className="gap-2">
+      <View className="gap-1">
         <SectionLabel>Categoria</SectionLabel>
         {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
         {categories.isError ? (
@@ -146,57 +152,54 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
         <FieldError message={errors.categoryId?.message} />
       </View>
 
-      <View className="gap-2">
-        <SectionLabel>Data</SectionLabel>
-        <ToggleGroup type="single" value={dateChoice} onValueChange={changeDate} className="flex-row gap-2">
-          <ToggleGroupItem value="today" className={dateChip(dateChoice === "today")}>
-            <Text numberOfLines={1} className={dateChipText(dateChoice === "today")}>
-              Hoje
-            </Text>
-          </ToggleGroupItem>
-          <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
-            <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
-              Ontem
-            </Text>
-          </ToggleGroupItem>
-          <ToggleGroupItem value="pick" className={dateChip(dateChoice === "pick")} onPress={openPicker}>
-            <Text numberOfLines={1} className={dateChipText(dateChoice === "pick")}>
-              {dateChoice === "pick" ? dayMonth(date) : "Escolher data"}
-            </Text>
-          </ToggleGroupItem>
-        </ToggleGroup>
-        {pickerOpen ? (
-          <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
-        ) : null}
-      </View>
-
-      <View className="gap-2">
-        <SectionLabel>Observação</SectionLabel>
-        <Controller
-          control={form.control}
-          name="note"
-          render={({ field }) => (
-            <Input
-              value={field.value}
-              onChangeText={field.onChange}
-              placeholder="Observação"
-              maxLength={500}
-              className="h-12 rounded-xl"
-            />
-          )}
-        />
-      </View>
-
-      {amountCents > 0 && balance && tier ? (
-        <View className="flex-row flex-wrap items-center gap-2">
-          <Text className="text-foreground">
-            Saldo em {dayMonth(date)} fica {formatBRL(balance)}
+      <ToggleGroup
+        type="single"
+        value={dateChoice}
+        onValueChange={changeDate}
+        accessibilityLabel="Data"
+        className="flex-row gap-2"
+      >
+        <ToggleGroupItem value="today" className={dateChip(dateChoice === "today")}>
+          <Text numberOfLines={1} className={dateChipText(dateChoice === "today")}>
+            Hoje
           </Text>
-          <View className={cn("rounded-full px-2 py-1", TIER_CLASS[tier].pill)}>
-            <Text className={cn("text-xs leading-4 font-semibold", TIER_CLASS[tier].text)}>{TIER_LABEL[tier]}</Text>
-          </View>
-        </View>
+        </ToggleGroupItem>
+        <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
+          <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
+            Ontem
+          </Text>
+        </ToggleGroupItem>
+        <ToggleGroupItem value="pick" className={dateChip(dateChoice === "pick")} onPress={openPicker}>
+          <Text numberOfLines={1} className={dateChipText(dateChoice === "pick")}>
+            {dateChoice === "pick" ? dayMonth(date) : "Escolher data"}
+          </Text>
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {pickerOpen ? (
+        <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
       ) : null}
+
+      <Controller
+        control={form.control}
+        name="note"
+        render={({ field }) => (
+          <Input
+            value={field.value}
+            onChangeText={field.onChange}
+            placeholder="Observação"
+            accessibilityLabel="Observação"
+            maxLength={500}
+            className="h-12 rounded-xl"
+          />
+        )}
+      />
+
+      <Controller
+        control={form.control}
+        name="amountCents"
+        render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
+      />
+
       <View className="gap-2">
         <FieldError message={submitError ?? undefined} />
         <Button

@@ -1,0 +1,59 @@
+appId: app.getsoldi.mobile
+name: Contas fixas
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# The seed's bills recur, so "Contas do mês" shows in the device's month.
+- scrollUntilVisible:
+    element: Ver todas
+- tapOn: Ver todas
+# A row reads as its edit button, "Editar <nome>".
+- assertVisible: Editar Aluguel
+- assertVisible: Editar Luz
+- takeScreenshot: .maestro/screenshots/contas-fixas
+# Variable bill: Pagar asks the real amount first.
+- tapOn: Pagar Luz
+- assertVisible: Fechar
+- assertVisible: R\$.180,00
+- takeScreenshot: .maestro/screenshots/pagar-conta
+- tapOn: Fechar
+- tapOn: Nova conta fixa
+- assertVisible: Nova conta fixa
+- tapOn:
+    id: bill-name
+- inputText: Internet
+- tapOn: "9"
+- tapOn: "9"
+- tapOn: "9"
+- tapOn: "0"
+- assertVisible: R\$.99,90
+- tapOn: ${E2E_BILL_CATEGORY}
+- takeScreenshot: .maestro/screenshots/nova-conta-fixa
+- tapOn:
+    id: bill-due-day
+- inputText: "15"
+# The number pad has no return key: a tap on plain text dismisses it.
+- tapOn: Paga sozinha no dia do vencimento.
+- scrollUntilVisible:
+    element: Salvar
+- tapOn: Salvar
+- assertVisible: Editar Internet
+# Fixed bill: one tap pays, the pill flips to Pago and back.
+- tapOn: Pagar Internet
+- assertVisible: "Pago, Internet: não paguei"
+- tapOn: "Pago, Internet: não paguei"
+- assertVisible: Pagar Internet
+- takeScreenshot: .maestro/screenshots/bills

@@ -29,6 +29,7 @@
       "!assets",
       "!coverage",
       "!docs/design/stitch",
+      "!docs/design/reference",
       "!openapi.json",
       "!src/shared/api/schema.d.ts",
       "!src/uniwind-types.d.ts",
