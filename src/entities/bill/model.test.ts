@@ -3,7 +3,16 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
-import { useBills, useCards, useCreateBill, useFatura, usePayBill, useUnpayBill, useUpdateBill } from "./model";
+import {
+  useBills,
+  useCards,
+  useCreateBill,
+  useDeleteBill,
+  useFatura,
+  usePayBill,
+  useUnpayBill,
+  useUpdateBill,
+} from "./model";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -152,6 +161,20 @@ describe("useCreateBill / useUpdateBill", () => {
     expect(post).toHaveBeenCalledWith("/api/bills", { body });
     for (const key of ["bills", "month", "transactions", "transaction-count", "forecast", "report", "cofrinhos"])
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
+  });
+
+  it("deletes a bill and refreshes what it touched", async () => {
+    const queryClient = createTestQueryClient();
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const remove = jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+
+    const { result } = await renderHook(() => useDeleteBill(), { wrapper: createWrapper(queryClient) });
+    await act(() => result.current.mutateAsync("bill-2"));
+
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}", { params: { path: { id: "bill-2" } } });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["bills"] });
   });
 
   it("patches only the changed fields of a bill", async () => {
