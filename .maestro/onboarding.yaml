@@ -1,0 +1,70 @@
+appId: app.getsoldi.mobile
+name: Onboarding
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- evalScript: ${output.email = 'new' + Date.now() + '@soldi.test'}
+- tapOn: Criar conta
+- tapOn:
+    id: sign-up-name
+- inputText: Ana
+- tapOn:
+    id: sign-up-email
+- inputText: ${output.email}
+- tapOn:
+    id: sign-up-password
+- inputText: ${E2E_PASSWORD}
+# A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS).
+- tapOn: Seu mês no verde.
+# The heading and the button both read "Criar conta"; the button is the second.
+- tapOn:
+    text: Criar conta
+    index: 1
+# iOS offers to save the new password after a sign-up that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Quanto você tem hoje?
+- tapOn: "1"
+- tapOn: "8"
+- tapOn: "4"
+- tapOn: "2"
+- tapOn: "1"
+- tapOn: "0"
+- assertVisible: R\$.1\.842,10
+- takeScreenshot: onboarding
+- tapOn: Continuar
+- assertVisible: Suas contas fixas
+- tapOn: Aluguel
+- tapOn: Valor
+- inputText: "180000"
+- tapOn: Dia do vencimento
+- inputText: "20"
+- tapOn: Suas contas fixas
+- assertVisible: R\$.1\.800,00
+- takeScreenshot: onboarding-bills
+- tapOn: Continuar
+- assertVisible: Tudo pronto!
+- waitForAnimationToEnd
+- takeScreenshot: onboarding-done
+- tapOn: Continuar
+- assertVisible: Lance o que entra.*
+- takeScreenshot: onboarding-tour
+- tapOn: Próximo
+- tapOn: Próximo
+- tapOn: Próximo
+- tapOn: Começar
+- assertVisible: Saldo hoje
+# The hero reads the opening balance aloud as one label.
+- assertVisible: 1.842 reais e 10 centavos
+- assertVisible: Mês, tab.*
+# A relaunch keeps the session; onboarding and the tour never come back.
+- stopApp
+- launchApp
+# Face ID is enrolled on this simulator: the gate asks before anything else (relaunch-lock.yaml).
+- assertVisible: Face ID
+- evalScript: ${http.get('http://localhost:8099/match')}
+- assertVisible: Saldo hoje
+- assertNotVisible: Lance o que entra.*
+- assertNotVisible: Quanto você tem hoje?

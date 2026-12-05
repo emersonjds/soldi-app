@@ -28,4 +28,5 @@ name: Sign up
 - tapOn:
     text: Not Now
     optional: true
-- assertVisible: Mês, tab.*
+# A new account goes on to onboarding (SOLM-39).
+- assertVisible: Quanto você tem hoje?
