@@ -33,5 +33,5 @@ name: Can I afford
 - scrollUntilVisible:
     element: Com a compra
     direction: DOWN
-- assertVisible: (Cabe no seu mês|Em .* você fica no vermelho.*)
+- assertVisible: .* já estava no vermelho sem a compra; com ela, o menor saldo vai a .*
 - takeScreenshot: can-i-afford
