@@ -3,8 +3,9 @@ import { type ComponentRef, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
+import { PayWith } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
-import { CategoryChips } from "@/entities/category/ui";
+import { CategoryPicker, topCategories } from "@/entities/category/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
@@ -22,7 +23,7 @@ import { Stepper } from "@/shared/ui/stepper";
 import { Switch } from "@/shared/ui/switch";
 import { Text } from "@/shared/ui/text";
 import { TIER_CLASS } from "@/shared/ui/tier-pill";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { SEGMENT_GROUP, segmentItem, segmentText, ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import {
   type Every,
@@ -38,12 +39,6 @@ import {
 const KIND_LABEL: Record<Schemas["CategoryKind"], string> = { income: "Entrada", bill: "Conta", daily: "Diário" };
 
 const KIND_OPTIONS = (["income", "bill", "daily"] as const).map((kind) => ({ kind, label: KIND_LABEL[kind] }));
-
-/** Brand pill switch of the Stitch Lançar frame. */
-const SEGMENT = { group: "flex-row gap-1 rounded-xl bg-muted p-1", item: "h-11 flex-1 rounded-lg" } as const;
-const segmentItem = (selected: boolean) => cn(SEGMENT.item, selected ? "bg-brand" : "bg-transparent");
-const segmentText = (selected: boolean) =>
-  cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-foreground");
 
 const FieldError = ({ message }: { message?: string }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
@@ -78,9 +73,9 @@ type AddTransactionSheetProps = { onClose: () => void; onConvert: (prefill: Bill
 
 export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetProps) => {
   const { form, onSubmit, createTransaction, submitError } = useAddTransactionForm(onClose);
-  const [kind, amountCents, date, mode, every, count] = useWatch({
+  const [kind, amountCents, date, mode, every, count, cardId] = useWatch({
     control: form.control,
-    name: ["kind", "amountCents", "date", "mode", "every", "count"],
+    name: ["kind", "amountCents", "date", "mode", "every", "count", "cardId"],
   });
   const [customCount, setCustomCount] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -92,10 +87,7 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
   const month = useMonth(date.slice(0, 7));
   const settings = useSettings();
 
-  const visibleCategories = (categories.data ?? []).filter(
-    (category) =>
-      category.kind === kind && category.parent_id == null && !category.is_card_group && !category.is_savings,
-  );
+  const visibleCategories = topCategories(categories.data ?? [], kind);
 
   const changeKind = (choice: string | undefined) => {
     if (!choice) return;
@@ -103,6 +95,7 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
     form.setValue("kind", nextKind);
     // ponytail: chips list only the current kind; any kind change makes the chosen category stale
     form.setValue("categoryId", "");
+    form.setValue("cardId", "");
     if (nextKind === "income" && mode === "installments") form.setValue("mode", "none");
   };
 
@@ -152,7 +145,9 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
   );
 
   const dayRow = month.data?.days.find((candidate) => candidate.date === date);
-  const signedCents = kind === "income" ? firstCents : -firstCents;
+  // A card spend lands on its fatura's due date, never on this day's balance (D28).
+  const spentCents = cardId ? 0 : firstCents;
+  const signedCents = kind === "income" ? firstCents : -spentCents;
   const balance = dayRow ? fromCents(cents(dayRow.projected_balance) + signedCents) : null;
   const tier = balance && settings.data ? tierOf(balance, settings.data) : null;
 
@@ -189,7 +184,7 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
         }}
       >
         <SheetHeader title="Lançar" onClose={onClose} />
-        <ToggleGroup type="single" value={kind} onValueChange={changeKind} className={SEGMENT.group}>
+        <ToggleGroup type="single" value={kind} onValueChange={changeKind} className={SEGMENT_GROUP}>
           {KIND_OPTIONS.map((option) => (
             <ToggleGroupItem key={option.kind} value={option.kind} className={segmentItem(kind === option.kind)}>
               <Text numberOfLines={1} className={segmentText(kind === option.kind)}>
@@ -232,11 +227,18 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
             control={form.control}
             name="categoryId"
             render={({ field }) => (
-              <CategoryChips categories={visibleCategories} selectedId={field.value} onSelect={field.onChange} />
+              <CategoryPicker
+                categories={categories.data ?? []}
+                kind={kind}
+                selectedId={field.value}
+                onSelect={field.onChange}
+              />
             )}
           />
           <FieldError message={errors.categoryId?.message} />
         </View>
+
+        {kind === "daily" ? <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} /> : null}
 
         <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
 
