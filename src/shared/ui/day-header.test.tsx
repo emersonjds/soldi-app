@@ -13,6 +13,11 @@ describe("DayHeader", () => {
     expect(screen.getByTestId("day-header")).toHaveStyle({ backgroundColor: palette.background });
   });
 
+  it("paints the surface it sits on when given one", async () => {
+    await render(<DayHeader label="sáb, 7 nov" bg="muted" />, { wrapper: createWrapper() });
+    expect(screen.getByTestId("day-header")).toHaveStyle({ backgroundColor: palette.muted });
+  });
+
   it("shows no pill without a tier", async () => {
     await render(<DayHeader label="sáb, 7 nov" />, { wrapper: createWrapper() });
     expect(screen.getByRole("header", { name: "sáb, 7 nov" })).toBeOnTheScreen();
