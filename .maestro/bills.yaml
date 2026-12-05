@@ -30,6 +30,8 @@ name: Contas fixas
 - assertVisible: R\$.180,00
 - takeScreenshot: pagar-conta
 - tapOn: Fechar
+# A tap while the sheet still slides away is dropped.
+- waitForAnimationToEnd
 - tapOn: Nova conta fixa
 - assertVisible: Nova conta fixa
 - tapOn:
@@ -45,10 +47,7 @@ name: Contas fixas
 - tapOn:
     id: bill-due-day
 - inputText: "15"
-# The number pad has no return key: a tap on plain text dismisses it.
-- tapOn: Paga sozinha no dia do vencimento.
-- scrollUntilVisible:
-    element: Salvar
+# Salvar sits pinned above the number pad, no scrolling.
 - tapOn: Salvar
 - assertVisible: Editar Internet
 # Fixed bill: one tap pays, the pill flips to Pago and back.
@@ -56,4 +55,45 @@ name: Contas fixas
 - assertVisible: "Pago, Internet: não paguei"
 - tapOn: "Pago, Internet: não paguei"
 - assertVisible: Pagar Internet
+# SOLM-64: the month's summary and the Ativas/Pausadas filter.
+- assertVisible: "pagas de R\\$.*"
+- assertVisible: "Falta R\\$.*"
+- tapOn: Pausadas
+- assertVisible: Nenhuma conta pausada.
+- tapOn: Todas
+# SOLM-61: this month's own amount, from the edit sheet's "Só em <mês>".
+- tapOn: Editar Internet
+- assertVisible: "Só em .*"
+- tapOn: Mudar o valor deste mês
+- assertVisible: "Internet em .*"
+- tapOn: "1"
+- assertVisible: R\$.999,01
+- tapOn: "Salvar para .*"
+- assertVisible: "Valor de .* ajustado"
+- assertVisible: R\$.999,01
+# Skip the month: the row reads Pulada, Desfazer charges it again.
+- tapOn: Editar Internet
+- tapOn:
+    id: skip-month
+- assertVisible: Pulada
+- tapOn: Desfazer
+- assertVisible: Pagar Internet
+# Pay a fixed bill with another amount: the bill keeps its own.
+- tapOn: Editar Internet
+- tapOn: Pagar outro valor
+- assertVisible: Pagar Internet
+- tapOn: Apagar
+- assertVisible: R\$.99,90
+- tapOn:
+    id: pay-amount-submit
+- assertVisible: "Pago, Internet: não paguei"
+# SOLM-62: Excluir behind an undo toast.
+- tapOn: Editar Internet
+- scrollUntilVisible:
+    element: Excluir esta conta fixa
+- tapOn: Excluir esta conta fixa
+- assertVisible: Conta fixa excluída
+- assertNotVisible: Editar Internet
+- tapOn: Desfazer
+- assertVisible: Editar Internet
 - takeScreenshot: bills

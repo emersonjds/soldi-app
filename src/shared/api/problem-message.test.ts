@@ -39,6 +39,11 @@ describe("problemMessage", () => {
     expect(problemMessage(error, FALLBACK)).toBe("Resgate fica sempre na categoria Resgate.");
   });
 
+  it("says a bill cannot end before its paid months", () => {
+    const error = new ApiError(422, "Invalid input", [{ field: "last_month", message: "must keep the paid months" }]);
+    expect(problemMessage(error, FALLBACK)).toBe("Não dá para encerrar antes dos meses já pagos.");
+  });
+
   it.each([
     ["an unknown rule", rule("brand-new-rule")],
     ["a rule named like an object key", rule("__proto__")],

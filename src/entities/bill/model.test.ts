@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { setPending } from "@/shared/ui/undo-toast";
 
 import {
   payDateOf,
@@ -11,6 +12,7 @@ import {
   useDeleteBill,
   useFatura,
   usePayBill,
+  useSetBillMonth,
   useUnpayBill,
   useUpdateBill,
 } from "./model";
@@ -119,6 +121,16 @@ describe("useBills", () => {
 
     await waitFor(() => expect(result.current.data).toEqual([internet]));
     expect(get).toHaveBeenCalledWith("/api/bills", { params: { query: { include_inactive: true } } });
+  });
+
+  it("leaves out a bill whose delete waits on its undo toast", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: [internet], error: undefined, response: new Response() });
+    setPending(["bill-1"], true);
+
+    const { result } = await renderHook(() => useBills(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.data).toEqual([]));
+    setPending(["bill-1"], false);
   });
 });
 
@@ -371,5 +383,112 @@ describe("useUnpayBill", () => {
     });
 
     expect(rowsOf(queryClient)).toEqual(paidMonth.bills_of_month);
+  });
+});
+
+describe("useSetBillMonth", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const renderSetMonth = async (onError = jest.fn()) => {
+    const queryClient = seededClient();
+    const { result } = await renderHook(() => useSetBillMonth({ billId: "bill-1", month: "2026-11" }, onError), {
+      wrapper: createWrapper(queryClient),
+    });
+    return { queryClient, result, onError };
+  };
+
+  const noContent = { data: undefined, error: undefined, response: new Response(null, { status: 204 }) };
+
+  it("puts the month's own amount and shows it adjusted at once, other months untouched", async () => {
+    const put = jest.spyOn(api, "PUT").mockReturnValue(new Promise(() => undefined));
+    const { queryClient, result } = await renderSetMonth();
+
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-11", amount: "150.00", skipped: false });
+    });
+
+    await waitFor(() => expect(rowsOf(queryClient)?.[0]).toMatchObject({ amount: "150.00", adjusted: true }));
+    expect(put).toHaveBeenCalledWith("/api/bills/{id}/months/{month}", {
+      params: { path: { id: "bill-1", month: "2026-11" } },
+      body: { amount: "150.00", skipped: false },
+    });
+    expect(rowsOf(queryClient)?.[1]).toEqual(otherRow);
+    expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
+  });
+
+  it("skips the month: the row reads skipped, no longer overdue, at once", async () => {
+    const put = jest.spyOn(api, "PUT").mockReturnValue(new Promise(() => undefined));
+    const { queryClient, result } = await renderSetMonth();
+
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-11", amount: null, skipped: true });
+    });
+
+    await waitFor(() =>
+      expect(rowsOf(queryClient)?.[0]).toMatchObject({ skipped: true, overdue: false, lands_on: null }),
+    );
+    expect(put).toHaveBeenCalledWith("/api/bills/{id}/months/{month}", {
+      params: { path: { id: "bill-1", month: "2026-11" } },
+      body: { amount: null, skipped: true },
+    });
+  });
+
+  it("deletes the month's own state to go back to the bill's normal amount", async () => {
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const { queryClient, result } = await renderSetMonth();
+    queryClient.setQueryData(["month", "2026-11"], {
+      ...month,
+      bills_of_month: [{ ...internetRow, amount: "150.00", adjusted: true }],
+    });
+
+    await act(() =>
+      result.current.mutateAsync({
+        billId: "bill-1",
+        month: "2026-11",
+        amount: null,
+        skipped: false,
+        normal: "120.00",
+      }),
+    );
+
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}/months/{month}", {
+      params: { path: { id: "bill-1", month: "2026-11" } },
+    });
+    expect(rowsOf(queryClient)?.[0]).toMatchObject({ amount: "120.00", adjusted: false, skipped: false });
+  });
+
+  it("sends Desfazer only once the change it undoes has settled", async () => {
+    let settle: (reply: typeof noContent) => void = () => undefined;
+    const put = jest.spyOn(api, "PUT").mockReturnValue(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const { result } = await renderSetMonth();
+
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-11", amount: null, skipped: true });
+      result.current.mutate({ billId: "bill-1", month: "2026-11", amount: null, skipped: false });
+    });
+
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
+    await act(async () => settle(noContent));
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+  });
+
+  it("puts the row back and hands the refusal to onError", async () => {
+    jest.spyOn(api, "PUT").mockResolvedValue(conflict);
+    const { queryClient, result, onError } = await renderSetMonth();
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({ billId: "bill-1", month: "2026-11", amount: null, skipped: true })
+        .catch(() => undefined);
+    });
+
+    expect(rowsOf(queryClient)).toEqual(month.bills_of_month);
+    expect(onError).toHaveBeenCalled();
   });
 });

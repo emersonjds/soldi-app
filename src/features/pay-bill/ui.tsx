@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 import { type BillOfMonth, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
+import { problemMessage } from "@/shared/api/problem-message";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
@@ -39,7 +40,12 @@ const pillOf = (row: BillOfMonth, name: string, solid: boolean) => {
 export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; name: string; solid?: boolean }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
-  if (row.skipped) return null;
+  if (row.skipped)
+    return (
+      <View className="rounded-full bg-muted px-3 py-1">
+        <Text className="text-label-sm font-semibold text-muted-foreground">Pulada</Text>
+      </View>
+    );
 
   const busy = pay.isPending || unpay.isPending;
   const pill = pillOf(row, name, solid);
@@ -96,8 +102,9 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
       <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
       <View className="gap-2">
         {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
-        {pay.error ? <Text className="text-destructive">{PAY_FAILED}</Text> : null}
+        {pay.error ? <Text className="text-destructive">{problemMessage(pay.error, PAY_FAILED)}</Text> : null}
         <Button
+          testID="pay-amount-submit"
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
           disabled={pay.isPending}
           onPress={submit}
@@ -112,16 +119,16 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
 type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 
-/** The form-sheet route's body: the bill's row of `month` from the month query, only while it asks an amount. */
+/** The form-sheet route's body: the bill's unpaid row of `month`; a fixed bill comes here to pay another amount. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
-  const row = monthQuery.data?.bills_of_month.find(
+  const found = monthQuery.data?.bills_of_month.find(
     (candidate) =>
-      candidate.bill_id === billId &&
-      candidate.due_date.startsWith(month) &&
-      candidate.variable &&
-      !candidate.paid &&
-      !candidate.skipped,
+      candidate.bill_id === billId && candidate.due_date.startsWith(month) && !candidate.paid && !candidate.skipped,
   );
+  // Held once found: paying flips the row to paid at once, and the sheet must stay until the server answers.
+  const [held, setHeld] = useState<BillOfMonth>();
+  if (found && !held) setHeld(found);
+  const row = held ?? found;
   return row ? <PayAmountSheet row={row} onClose={onClose} /> : <BillLookup query={monthQuery} onClose={onClose} />;
 };
