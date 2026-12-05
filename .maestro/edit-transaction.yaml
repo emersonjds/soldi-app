@@ -25,9 +25,19 @@ name: Editar lançamento
 - scrollUntilVisible:
     element:
       id: transaction-row
+# Newest first: the seeded Netflix series (15/11) sits above the R$ 42,50 entry (10/11).
 - tapOn:
     id: transaction-row
     index: 0
+- assertVisible: Parte de uma série de 12
+- assertVisible: Toda a série
+- tapOn: Mais um mês
+- assertVisible: "\\+1× R\\$.39,90 · até nov 2027"
+- takeScreenshot: edit-transaction-series
+- tapOn: Fechar
+- tapOn:
+    id: transaction-row
+    index: 1
 - assertVisible: Editar lançamento
 - assertVisible: R\$.42,50
 - takeScreenshot: edit-transaction-sheet
@@ -38,15 +48,15 @@ name: Editar lançamento
     element: Salvar
 - tapOn: Salvar
 - assertVisible: Lançamento salvo
-- assertVisible: 42 reais e 59 centavos
+- assertVisible: ".*42 reais e 59 centavos.*"
 - tapOn:
     id: transaction-row
-    index: 0
+    index: 1
 - assertVisible: Editar lançamento
 - scrollUntilVisible:
     element: Excluir
 - tapOn: Excluir
 - assertVisible: Lançamento excluído
 - tapOn: Desfazer
-- assertVisible: 42 reais e 59 centavos
+- assertVisible: ".*42 reais e 59 centavos.*"
 - takeScreenshot: edit-transaction
