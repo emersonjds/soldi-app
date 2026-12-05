@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useCSSVariable } from "uniwind";
 
 import { AppProviders } from "@/widgets/app-shell/app-providers";
 import { PrivacyCover } from "@/widgets/app-shell/privacy-cover";
@@ -14,20 +15,26 @@ const FORM_SHEET = {
   sheetCornerRadius: 24,
 };
 
-const NATIVE_HEADER = { headerShown: true, headerTitleStyle: { fontFamily: "Inter_600SemiBold", fontSize: 18 } };
-
 export default function RootLayout() {
+  const [card] = useCSSVariable(["--color-card"]);
+  const nativeHeader = {
+    headerShown: true,
+    headerTransparent: false,
+    headerStyle: { backgroundColor: String(card) },
+    headerBackButtonDisplayMode: "minimal" as const,
+    headerTitleStyle: { fontFamily: "Inter_600SemiBold", fontSize: 18 },
+  };
   return (
     <>
       <AppProviders>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="add-transaction" options={FORM_SHEET} />
-          <Stack.Screen name="bills" options={{ ...NATIVE_HEADER, title: "Contas fixas" }} />
+          <Stack.Screen name="bills" options={{ ...nativeHeader, title: "Contas fixas" }} />
           <Stack.Screen name="bills/new" options={FORM_SHEET} />
           <Stack.Screen name="bills/[id]/edit" options={FORM_SHEET} />
           <Stack.Screen name="bills/[id]/pay" options={FORM_SHEET} />
-          <Stack.Screen name="transactions" options={{ ...NATIVE_HEADER, title: "Lançamentos" }} />
+          <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
         </Stack>
       </AppProviders>
       <PrivacyCover />
