@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 
-import { type BillOfMonth, usePayBill, useUnpayBill } from "@/entities/bill/model";
+import { type BillOfMonth, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { cents, fromCents } from "@/shared/lib/tier";
@@ -23,7 +23,11 @@ const TONES = {
   paid: { pillClass: "bg-income-soft", textClass: "text-tier-green-foreground" },
 } as const;
 
-const paymentOf = (row: BillOfMonth) => ({ billId: row.bill_id, month: row.due_date.slice(0, 7) });
+const paymentOf = (row: BillOfMonth) => ({
+  billId: row.bill_id,
+  month: row.due_date.slice(0, 7),
+  date: payDateOf(row),
+});
 
 const pillOf = (row: BillOfMonth, name: string, solid: boolean) => {
   if (row.paid) return { label: `Pago, ${name}${row.variable ? "" : ": não paguei"}`, text: "✓ Pago", ...TONES.paid };

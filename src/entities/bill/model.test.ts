@@ -4,6 +4,7 @@ import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import {
+  payDateOf,
   useBills,
   useCards,
   useCreateBill,
@@ -88,6 +89,23 @@ const seededClient = () => {
 
 const rowsOf = (queryClient: ReturnType<typeof createTestQueryClient>, monthKey = "2026-11") =>
   queryClient.getQueryData<Schemas["MonthView"]>(["month", monthKey])?.bills_of_month;
+
+describe("payDateOf", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 11, 5, 12) }));
+  afterEach(() => jest.useRealTimers());
+
+  it("dates a Vencido row carried from an earlier month on its due date", () => {
+    expect(payDateOf(internetRow)).toBe("2026-11-10");
+  });
+
+  it("dates a row of a later month on its due date", () => {
+    expect(payDateOf({ ...internetRow, due_date: "2027-01-10" })).toBe("2027-01-10");
+  });
+
+  it("dates a row of the current month today", () => {
+    expect(payDateOf({ ...internetRow, due_date: "2026-12-20" })).toBe("2026-12-05");
+  });
+});
 
 describe("useBills", () => {
   afterEach(() => jest.restoreAllMocks());
