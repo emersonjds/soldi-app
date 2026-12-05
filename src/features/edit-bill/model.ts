@@ -124,7 +124,8 @@ export const useEditBillForm = (bill: Bill | undefined, onDone: () => void, pref
   };
 
   const pending = form.formState.isSubmitting || createBill.isPending || updateBill.isPending;
-  const submitError = createBill.isError || updateBill.isError ? SAVE_FAILED : null;
+  const saveError = createBill.error ?? updateBill.error;
+  const submitError = saveError ? problemMessage(saveError, SAVE_FAILED) : null;
 
   return { form, onSubmit, setActive, onDelete, pending, submitError };
 };
