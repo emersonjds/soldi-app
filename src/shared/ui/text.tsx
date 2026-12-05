@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils";
 
 const textVariants = cva(
   cn(
-    "text-foreground text-base",
+    "text-foreground text-base font-normal",
     Platform.select({
       web: "select-text",
     }),
