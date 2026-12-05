@@ -105,9 +105,12 @@ const mockPostSuccess = () =>
 const renderSheet = async (readyText = "Mercado") => {
   const queryClient = createTestQueryClient();
   const onClose = jest.fn();
-  await render(<AddTransactionSheet onClose={onClose} />, { wrapper: createWrapper(queryClient) });
+  const onConvert = jest.fn();
+  await render(<AddTransactionSheet onClose={onClose} onConvert={onConvert} />, {
+    wrapper: createWrapper(queryClient),
+  });
   await screen.findByText(readyText);
-  return { onClose, queryClient, user: userEvent.setup() };
+  return { onClose, onConvert, queryClient, user: userEvent.setup() };
 };
 
 const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: string[]) => {
@@ -317,5 +320,111 @@ describe("AddTransactionSheet", () => {
     expect(screen.getByText("Nenhuma categoria de Conta ainda.")).toBeOnTheScreen();
     await user.press(screen.getByText("Entrada"));
     expect(screen.queryByText(/Nenhuma categoria/)).not.toBeOnTheScreen();
+  });
+
+  it("repeats with a frequency and a count, and says where the series ends", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    expect(screen.queryByText("Mensal")).not.toBeOnTheScreen();
+    await typeAmount(user, "3", "9", "9", "0");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByLabelText("Repetir"));
+    for (const chip of ["Mensal", "Semanal", "Anual", "Diária", "2x", "3x", "6x", "12x", "Outro"]) {
+      expect(screen.getByText(chip)).toBeOnTheScreen();
+    }
+    await user.press(screen.getByText("Semanal"));
+    await user.press(screen.getByText("12x"));
+    expect(screen.getByText(/^12× R\$\s39,90 · até \d{1,2} \w{3} \d{4}$/)).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: {
+        amount: "39.90",
+        category_id: "id-Mercado",
+        kind: "daily",
+        date: TODAY,
+        note: null,
+        repeat_months: 12,
+        repeat_every: "week",
+      },
+    });
+  });
+
+  it("keeps Repetir and Parcelar exclusive and previews the first parcel of the total", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await typeAmount(user, "1", "0", "00", "0");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByLabelText("Repetir"));
+    await user.press(screen.getByLabelText("Parcelar"));
+    expect(screen.queryByText("Mensal")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("3x"));
+
+    expect(screen.getByText(/^3× R\$\s33,33 \(última R\$\s33,34\)$/)).toBeOnTheScreen();
+    expect(screen.getByText(/fica R\$\s966,67/)).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Repetir"));
+    expect(screen.getByText("Mensal")).toBeOnTheScreen();
+    expect(screen.queryByText(/última/)).not.toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Parcelar"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "100.00", category_id: "id-Mercado", kind: "daily", date: TODAY, note: null, installments: 3 },
+    });
+  });
+
+  it("counts past the chips on the stepper under Outro, within 2 to 60", async () => {
+    mockGet();
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByLabelText("Repetir"));
+    expect(screen.queryByLabelText("Mais um")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Outro"));
+    await user.press(screen.getByLabelText("Mais um"));
+    await user.press(screen.getByLabelText("Mais um"));
+    expect(screen.getByTestId("series-count")).toHaveTextContent("4");
+    expect(screen.getByText(/^4× /)).toBeOnTheScreen();
+    for (let press = 0; press < 3; press += 1) await user.press(screen.getByLabelText("Menos um"));
+    expect(screen.getByTestId("series-count")).toHaveTextContent("2");
+    await user.press(screen.getByText("6x"));
+    expect(screen.queryByTestId("series-count")).not.toBeOnTheScreen();
+  });
+
+  it("offers Parcelar off Entrada only and drops it on a switch to Entrada", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await user.press(screen.getByLabelText("Parcelar"));
+    await user.press(screen.getByText("Entrada"));
+    expect(screen.queryByLabelText("Parcelar")).not.toBeOnTheScreen();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Salário"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Salário", kind: "income", date: TODAY, note: null },
+    });
+  });
+
+  it("turns a Conta into a conta fixa with its amount and category", async () => {
+    mockGet();
+    const { user, onConvert } = await renderSheet();
+
+    expect(screen.queryByLabelText("Transformar em conta fixa")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Conta"));
+    await typeAmount(user, "3", "9", "9", "0");
+    await user.press(screen.getByText("Aluguel"));
+    expect(screen.getByText("Prefere uma conta fixa?")).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Transformar em conta fixa"));
+
+    expect(onConvert).toHaveBeenCalledWith({ amount: "39.90", categoryId: "id-Aluguel" });
   });
 });

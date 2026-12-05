@@ -20,19 +20,25 @@ export type EditBillValues = z.infer<typeof editBillSchema>;
 
 export const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
-const defaultsOf = (bill?: Bill): EditBillValues => ({
+/** Lançar's "Transformar em conta fixa" hands over its amount and category. */
+export type BillPrefill = { amount?: string; categoryId?: string };
+
+const defaultsOf = (bill?: Bill, prefill?: BillPrefill): EditBillValues => ({
   name: bill?.name ?? "",
-  amountCents: bill?.amount ? cents(bill.amount) : 0,
+  amountCents: cents(bill?.amount || prefill?.amount || "0"),
   dueDay: bill ? String(bill.due_day) : "",
-  categoryId: bill?.category_id ?? "",
+  categoryId: bill?.category_id ?? prefill?.categoryId ?? "",
   variable: bill?.variable ?? false,
 });
 
-export const useEditBillForm = (bill: Bill | undefined, onDone: () => void) => {
+export const useEditBillForm = (bill: Bill | undefined, onDone: () => void, prefill?: BillPrefill) => {
   const createBill = useCreateBill();
   const updateBill = useUpdateBill();
   const saving = useRef(false);
-  const form = useForm<EditBillValues>({ resolver: zodResolver(editBillSchema), defaultValues: defaultsOf(bill) });
+  const form = useForm<EditBillValues>({
+    resolver: zodResolver(editBillSchema),
+    defaultValues: defaultsOf(bill, prefill),
+  });
 
   const onSubmit = () =>
     form.handleSubmit(async (values) => {
