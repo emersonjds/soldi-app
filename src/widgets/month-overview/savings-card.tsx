@@ -13,12 +13,12 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 const CofrinhoLine = ({ cofrinho }: { cofrinho: Schemas["Cofrinho"] }) => (
   <YStack gap={4}>
-    <Text fontSize={14} lineHeight={20} fontWeight="600" color="foreground">
+    <Text fontSize={14} lineHeight="20px" fontWeight="600" color="foreground">
       {cofrinho.name}
     </Text>
     {cofrinho.progress_pct ? <ProgressBar value={cofrinho.progress_pct} /> : null}
     {cofrinho.target ? (
-      <Text fontSize={13} lineHeight={18} color="mutedForeground">
+      <Text fontSize={13} lineHeight="18px" color="mutedForeground">
         <Money amount={cofrinho.balance} /> de <Money amount={cofrinho.target} />
         {cofrinho.progress_pct ? ` · ${formatPct(cofrinho.progress_pct)}` : ""}
       </Text>
@@ -45,7 +45,7 @@ export const SavingsCard = ({ month }: { month: string }) => {
     <Card onPress={() => router.push("/(tabs)/savings")}>
       <SectionHeader title="Economia" />
       <XStack items="center" justify="space-between">
-        <Text fontSize={14} lineHeight={20} color="mutedForeground">
+        <Text fontSize={14} lineHeight="20px" color="mutedForeground">
           Guardado
         </Text>
         <Money amount={cofrinhosQuery.data.total_saved} />

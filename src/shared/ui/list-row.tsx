@@ -29,7 +29,7 @@ export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, te
     bg={tint ? "expenseSoft" : "transparent"}
     icon={<CategoryIcon size={40} icon={icon} color={color} />}
     title={
-      <Text numberOfLines={2} fontSize={16} lineHeight={24} color={muted ? "mutedForeground" : "foreground"}>
+      <Text numberOfLines={2} fontSize={16} lineHeight="24px" color={muted ? "mutedForeground" : "foreground"}>
         {title}
       </Text>
     }
@@ -37,7 +37,7 @@ export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, te
       caption ? (
         <XStack items="center" gap={4}>
           {tint ? <Clock testID="overdue-clock" size={12} color={getTokens().color.expenseText.val} /> : null}
-          <Text fontSize={12} lineHeight={16} color={tint ? "expenseText" : "mutedForeground"}>
+          <Text fontSize={12} lineHeight="16px" color={tint ? "expenseText" : "mutedForeground"}>
             {caption}
           </Text>
         </XStack>

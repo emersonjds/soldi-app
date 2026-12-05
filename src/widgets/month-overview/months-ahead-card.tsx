@@ -27,7 +27,7 @@ const Tile = ({ tile, critical, onPress }: { tile: MonthAhead; critical: boolean
     borderColor={critical ? "tierRed" : "border"}
   >
     <XStack items="center" justify="space-between">
-      <Text fontSize={13} lineHeight={18} fontWeight="600" color="foreground">
+      <Text fontSize={13} lineHeight="18px" fontWeight="600" color="foreground">
         {monthShort(tile.month)}
       </Text>
       {critical ? <TriangleAlert testID="critical-icon" size={14} color={getTokens().color.tierRed.val} /> : null}

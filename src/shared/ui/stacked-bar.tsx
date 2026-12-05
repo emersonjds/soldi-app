@@ -43,13 +43,13 @@ export const StackedBar = ({ segments }: { segments: StackedSegment[] }) => {
           <YStack key={segment.label} testID={`legend-${segment.label}`} flex={1} minW={96} gap={2}>
             <XStack items="center" gap={6}>
               <View w={10} h={10} rounded="full" bg={TONE[segment.tone]} borderWidth={1} borderColor="border" />
-              <Text fontSize={12} lineHeight={16} color="mutedForeground">
+              <Text fontSize={12} lineHeight="16px" color="mutedForeground">
                 {segment.label}
               </Text>
             </XStack>
             <XStack items="baseline" gap={4} flexWrap="wrap">
               <Money amount={segment.amount} />
-              <Text fontSize={12} lineHeight={16} color="mutedForeground" fontVariant={["tabular-nums"]}>
+              <Text fontSize={12} lineHeight="16px" color="mutedForeground" fontVariant={["tabular-nums"]}>
                 {`· ${wholeShare(segment.value, base)}%`}
               </Text>
             </XStack>

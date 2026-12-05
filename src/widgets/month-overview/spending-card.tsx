@@ -41,7 +41,7 @@ export const SpendingCard = ({ month }: { month: string }) => {
             accessibilityRole="link"
             hitSlop={12}
             fontSize={14}
-            lineHeight={20}
+            lineHeight="20px"
             fontWeight="600"
             color="brand"
             onPress={() => router.push("/(tabs)/spending")}
@@ -59,7 +59,7 @@ export const SpendingCard = ({ month }: { month: string }) => {
             trailing={
               <XStack items="center" gap={8}>
                 <Money amount={share.amount} />
-                <Text fontSize={12} lineHeight={16} color="mutedForeground">
+                <Text fontSize={12} lineHeight="16px" color="mutedForeground">
                   {formatPct(share.pct)}
                 </Text>
               </XStack>

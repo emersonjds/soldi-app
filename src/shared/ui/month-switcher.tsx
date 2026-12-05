@@ -39,7 +39,7 @@ export const MonthSwitcher = ({ month, onChange }: { month: string; onChange: (m
         minH={44}
         items="center"
       >
-        <Text fontSize={20} lineHeight={28} fontWeight="600" color="foreground">
+        <Text fontSize={20} lineHeight="28px" fontWeight="600" color="foreground">
           {monthLong(month)}
         </Text>
       </XStack>
