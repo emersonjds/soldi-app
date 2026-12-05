@@ -59,4 +59,12 @@ describe("AmountKeypad", () => {
     expect(screen.queryByText("184")).not.toBeOnTheScreen();
     expect(screen.getByText("184", { includeHiddenElements: true })).toBeOnTheScreen();
   });
+
+  it("keeps the reais on one line, shrinking to fit", async () => {
+    await render(<KeypadHarness />, { wrapper: createWrapper() });
+    await type("1", "2", "3", "4", "5", "6", "7", "8", "9", "00");
+    const reais = screen.getByText("12.345.678", { includeHiddenElements: true });
+    expect(reais).toHaveProp("numberOfLines", 1);
+    expect(reais).toHaveProp("adjustsFontSizeToFit", true);
+  });
 });
