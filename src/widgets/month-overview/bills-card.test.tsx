@@ -67,13 +67,19 @@ describe("BillsCard", () => {
     expect(screen.getByRole("button", { name: "Pagar Seguro Auto, vencida" })).toHaveTextContent("Vencido");
   });
 
-  it("shows the fatura amount only, with no pay pill", async () => {
+  it("shows the fatura amount with no pay pill, and opens the fatura of its due month", async () => {
     mockMonth(monthViewFixture);
-    await renderCard();
+    const user = await renderCard();
 
     expect(await screen.findByText("Fatura · vence dia 23/11")).toBeOnTheScreen();
     expect(screen.getByText("R$ 1.562,94")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: /Nubank/ })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Pagar Nubank/ })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Ver fatura Nubank" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/cards/[id]",
+      params: { id: "bill-nubank", month: "2026-11" },
+    });
   });
 
   it("marks an unpaid variable bill as an estimate and asks its amount before paying", async () => {

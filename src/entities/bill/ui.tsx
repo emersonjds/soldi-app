@@ -1,8 +1,36 @@
-import { Receipt } from "lucide-react-native";
+import { Check, Clock, Lock, LockOpen, Receipt } from "lucide-react-native";
 import { ActivityIndicator, View } from "react-native";
 
+import { cn } from "@/shared/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
+import { Icon } from "@/shared/ui/icon";
+import { Text } from "@/shared/ui/text";
+
+import type { FaturaStatus } from "./fatura";
+
+const STATUS_TONE = {
+  Aberta: { icon: LockOpen, badge: "bg-tier-yellow-soft", text: "text-tier-yellow-foreground" },
+  Fechada: { icon: Lock, badge: "bg-tier-light-red-soft", text: "text-tier-light-red-foreground" },
+  Paga: { icon: Check, badge: "bg-tier-green-soft", text: "text-tier-green-foreground" },
+  Vencida: { icon: Clock, badge: "bg-expense-soft", text: "text-expense-text" },
+} as const satisfies Record<FaturaStatus, unknown>;
+
+/** Always icon + word, never color alone. */
+export const FaturaStatusPill = ({ status }: { status: FaturaStatus }) => {
+  const tone = STATUS_TONE[status];
+  return (
+    <Badge
+      accessible
+      accessibilityLabel={`Fatura ${status.toLowerCase()}`}
+      className={cn("border-transparent px-2.5 py-1", tone.badge)}
+    >
+      <Icon as={tone.icon} size={12} className={tone.text} />
+      <Text className={cn("text-label-sm font-semibold", tone.text)}>{status}</Text>
+    </Badge>
+  );
+};
 
 type BillLookupProps = {
   query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
