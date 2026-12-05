@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { resetSelectedMonth } from "@/entities/month/@x/session";
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
 
@@ -39,10 +40,11 @@ export const useSignIn = () => {
   });
 };
 
-/** Nothing of the previous account survives: cache, picked month, then Entrar. */
+/** Nothing of the previous account survives: cache, picked month, the screens stacked above the tabs, then Entrar. */
 const leave = (queryClient: QueryClient) => {
   queryClient.clear();
   resetSelectedMonth();
+  if (router.canDismiss()) router.dismissAll();
   router.replace("/(auth)/sign-in");
 };
 
@@ -73,18 +75,26 @@ export const useChangePassword = () =>
     mutationFn: async (body: Schemas["ChangePassword"]) => okOrThrow(await api.POST("/api/me/password", { body })),
   });
 
-/** App Store rule: deletion in the app. A retry after a lost 204 finds the session gone (401), so that is done too. */
+/** App Store rule: deletion in the app. Only a 204 deletes; a 401 means the session died first (password changed elsewhere). */
 export const useDeleteAccount = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (password: string) => {
       const result = await api.DELETE("/api/me", { body: { password } });
-      if (result.response.status === 401 || result.response.status === 404) return;
+      if (result.response.status === 401) return { deleted: false };
       okOrThrow(result);
+      return { deleted: true };
     },
-    onSuccess: async () => {
-      await sessionCookieStore.forget();
+    onSuccess: async ({ deleted }) => {
+      await (deleted ? sessionCookieStore.forget() : sessionCookieStore.clear());
       leave(queryClient);
+      useToastStore
+        .getState()
+        .show(
+          deleted
+            ? { message: "Conta excluída" }
+            : { message: "Sua sessão expirou. Entre de novo para excluir a conta.", tone: "error" },
+        );
     },
   });
 };

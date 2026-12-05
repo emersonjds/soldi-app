@@ -11,7 +11,7 @@ jest.mock("expo-secure-store", () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false } }));
 
 const deleteAnswers = (status: number, type?: string) =>
   jest.spyOn(api, "DELETE").mockResolvedValue({

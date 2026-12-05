@@ -5,11 +5,12 @@ import * as SecureStore from "expo-secure-store";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
 import { useChangePassword, useDeleteAccount, useSession, useSignIn, useSignOut, useUpdateName } from "./model";
 
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -221,9 +222,10 @@ describe("useDeleteAccount", () => {
       response: responseOf(status),
     });
 
-  // 401: a retry after a lost 204 finds the session already gone with the account.
-  it.each([204, 401, 404])("forgets both cookies, the cache and lands on sign-in after a %s", async (status) => {
-    const remove = deleteAnswers(status);
+  beforeEach(() => useToastStore.setState({ toast: null }));
+
+  it("forgets both cookies and the cache, drops the stack and lands on sign-in saying Conta excluída after a 204", async () => {
+    const remove = deleteAnswers(204);
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(["session"], user);
     const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper(queryClient) });
@@ -234,7 +236,27 @@ describe("useDeleteAccount", () => {
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
     expect(queryClient.getQueryData(["session"])).toBeUndefined();
+    expect(router.dismissAll).toHaveBeenCalledTimes(1);
     expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+    expect(useToastStore.getState().toast?.message).toBe("Conta excluída");
+  });
+
+  it("signs out without reporting the account deleted when the session is already gone (401)", async () => {
+    deleteAnswers(401);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["session"], user);
+    const { result } = await renderHook(() => useDeleteAccount(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("my-password"));
+
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+    expect(mockedStore.deleteItemAsync).not.toHaveBeenCalledWith("soldi-device-cookie");
+    expect(queryClient.getQueryData(["session"])).toBeUndefined();
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+    expect(useToastStore.getState().toast).toEqual({
+      message: "Sua sessão expirou. Entre de novo para excluir a conta.",
+      tone: "error",
+    });
   });
 
   it("keeps the account and the session when the password is wrong", async () => {
