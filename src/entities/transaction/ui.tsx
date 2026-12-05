@@ -45,7 +45,12 @@ export const TransactionRow = ({ transaction, onPress }: TransactionRowProps) =>
   );
   if (!onPress) return row;
   return (
-    <Pressable accessibilityRole="button" className="active:bg-muted" onPress={() => onPress(transaction)}>
+    <Pressable
+      testID="transaction-row"
+      accessibilityRole="button"
+      className="active:bg-muted"
+      onPress={() => onPress(transaction)}
+    >
       {row}
     </Pressable>
   );
