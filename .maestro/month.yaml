@@ -41,9 +41,11 @@ name: Month
 - tapOn:
     id: tab-settings
 - assertVisible: "Ajustes"
+# Maestro counts Sair as visible while it sits under the tab bar, where its tap lands on Mês; centering lifts it clear.
 - scrollUntilVisible:
     element:
       id: sign-out
+    centerElement: true
 - tapOn:
     id: sign-out
 # iOS confirms in an action sheet whose destructive option is also "Sair".
