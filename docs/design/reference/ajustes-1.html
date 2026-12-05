@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Soldi — Ajustes</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#835332",
+            "on-secondary-fixed": "#311300",
+            "on-secondary-container": "#794b2b",
+            "on-primary-fixed": "#00201b",
+            "on-primary-fixed-variant": "#005045",
+            "on-tertiary-container": "#fff2da",
+            "on-secondary": "#ffffff",
+            "background": "#f7f9ff",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-surface": "#181c21",
+            "inverse-surface": "#2d3136",
+            "surface-dim": "#d7dae1",
+            "tertiary-fixed": "#ffdf95",
+            "tertiary-fixed-dim": "#e1c37c",
+            "inverse-primary": "#8fd4c4",
+            "surface-container-low": "#f1f4fa",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "primary": "#166155",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#357a6d",
+            "surface": "#f7f9ff",
+            "secondary-fixed-dim": "#f8b991",
+            "surface-container-highest": "#e0e2e9",
+            "outline-variant": "#bec9c5",
+            "on-primary-container": "#c3fff0",
+            "on-secondary-fixed-variant": "#673c1d",
+            "surface-tint": "#21695d",
+            "primary-fixed-dim": "#8fd4c4",
+            "secondary-container": "#febf96",
+            "tertiary": "#6a5418",
+            "secondary-fixed": "#ffdcc7",
+            "surface-container": "#ebeef5",
+            "on-error": "#ffffff",
+            "surface-bright": "#f7f9ff",
+            "on-background": "#181c21",
+            "surface-variant": "#e0e2e9",
+            "error-container": "#ffdad6",
+            "surface-container-high": "#e5e8ef",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#abf0e0",
+            "on-surface-variant": "#3f4946",
+            "tertiary-container": "#846c2e",
+            "outline": "#6f7976",
+            "inverse-on-surface": "#eef1f8",
+            "on-tertiary-fixed": "#251a00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "gutter-mobile": "0.75rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "margin-mobile": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "display-currency": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "caption": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "display-cents": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .pt-safe {
+      padding-top: max(env(safe-area-inset-top), 16px);
+    }
+    .pb-safe {
+      padding-bottom: max(env(safe-area-inset-bottom), 10px);
+    }
+    .soldi-card {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<div class="w-full max-w-[430px] mx-auto flex-1 flex flex-col pb-28">
+<!-- TopAppBar -->
+<header class="bg-surface flex justify-between items-center w-full px-margin-mobile pt-safe pb-4">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Ajustes</h1>
+</header>
+<!-- Main Content -->
+<main class="px-margin-mobile space-y-5 flex-1">
+<!-- Section: Organização -->
+<section>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Organização</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl soldi-card overflow-hidden divide-y divide-outline-variant/40">
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="receipt_long">receipt_long</span>
+<span class="font-body-lg text-body-lg text-on-surface">Contas fixas</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="credit_card">credit_card</span>
+<span class="font-body-lg text-body-lg text-on-surface">Cartões</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="category">category</span>
+<span class="font-body-lg text-body-lg text-on-surface">Categorias</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Section: Termômetro -->
+<section>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Termômetro</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl soldi-card overflow-hidden">
+<button class="w-full min-h-[56px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<div class="flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Faixas e saldo inicial</span>
+<span class="font-caption text-caption text-on-surface-variant mt-0.5">Crítico abaixo de R$ -500,00</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Section: Aparência -->
+<section>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Aparência</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl soldi-card p-4">
+<div class="font-body-lg text-body-lg text-on-surface mb-3">Cor do app</div>
+<div aria-label="Cor do app" class="flex items-center justify-between gap-2" id="swatch-group" role="radiogroup">
+<button aria-checked="true" class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center ring-2 ring-offset-2 ring-primary-container transition-transform active:scale-95" data-swatch="0" role="radio" type="button">
+<span class="material-symbols-outlined text-on-primary text-[18px]" data-icon="check">check</span>
+</button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-secondary flex items-center justify-center transition-transform active:scale-95" data-swatch="1" role="radio" type="button"></button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-tertiary flex items-center justify-center transition-transform active:scale-95" data-swatch="2" role="radio" type="button"></button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center transition-transform active:scale-95" data-swatch="3" role="radio" type="button"></button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-tertiary-container flex items-center justify-center transition-transform active:scale-95" data-swatch="4" role="radio" type="button"></button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-on-secondary-fixed-variant flex items-center justify-center transition-transform active:scale-95" data-swatch="5" role="radio" type="button"></button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-inverse-surface flex items-center justify-center transition-transform active:scale-95" data-swatch="6" role="radio" type="button"></button>
+<button aria-checked="false" class="w-8 h-8 rounded-full bg-on-primary-fixed-variant flex items-center justify-center transition-transform active:scale-95" data-swatch="7" role="radio" type="button"></button>
+</div>
+</div>
+</section>
+<!-- Section: Dados -->
+<section>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Dados</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl soldi-card overflow-hidden">
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-error-container/30 active:scale-[0.99] transition-all duration-150" type="button">
+<span class="font-body-lg text-body-lg text-error font-medium">Apagar lançamentos</span>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Section: Ajuda -->
+<section>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Ajuda</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl soldi-card overflow-hidden">
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<span class="font-body-lg text-body-lg text-on-surface">Tour de boas-vindas</span>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Section: Conta -->
+<section>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Conta</h2>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-2xl soldi-card overflow-hidden">
+<button class="w-full min-h-[56px] px-4 py-3 flex items-center justify-between text-left hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<div class="flex flex-col">
+<span class="font-body-lg text-body-lg text-on-surface">Minha conta</span>
+<span class="font-caption text-caption text-on-surface-variant mt-0.5">emerson@email.com</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- Plain Red Action & Footer -->
+<div class="pt-2 pb-4 space-y-4">
+<button class="w-full min-h-[44px] px-2 flex items-center justify-start font-body-lg text-body-lg text-error font-medium hover:opacity-80 active:scale-[0.99] transition-all" type="button">
+          Sair
+        </button>
+<p class="text-center font-caption text-caption text-on-surface-variant">Versão 1.4.0</p>
+</div>
+</main>
+</div>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 bg-surface-container-lowest shadow-sm pb-safe">
+<div class="max-w-[430px] mx-auto flex justify-around items-center px-2 pt-2">
+<!-- Mês -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-low active:scale-95 transition-all duration-150 rounded-xl" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="calendar_month">calendar_month</span>
+<span class="font-label-sm text-label-sm mt-0.5">Mês</span>
+</button>
+<!-- Para onde vai -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-low active:scale-95 transition-all duration-150 rounded-xl" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="pie_chart">pie_chart</span>
+<span class="font-label-sm text-label-sm mt-0.5">Para onde vai</span>
+</button>
+<!-- Center Raised "+" Button (56pt / 56px, no label) -->
+<button aria-label="Adicionar" class="w-14 h-14 -mt-5 rounded-full bg-primary-container text-on-primary shadow-md flex items-center justify-center hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[28px]" data-icon="add">add</span>
+</button>
+<!-- Economia -->
+<button class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-low active:scale-95 transition-all duration-150 rounded-xl" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="savings">savings</span>
+<span class="font-label-sm text-label-sm mt-0.5">Economia</span>
+</button>
+<!-- Ajustes (Active) -->
+<button class="flex flex-col items-center justify-center bg-primary-fixed text-primary-container rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings" data-weight="fill" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-label-sm text-label-sm mt-0.5">Ajustes</span>
+</button>
+</div>
+</nav>
+<script>
+    const swatches = document.querySelectorAll('#swatch-group button');
+    swatches.forEach(btn => {
+      btn.addEventListener('click', () => {
+        swatches.forEach(s => {
+          s.setAttribute('aria-checked', 'false');
+          s.classList.remove('ring-2', 'ring-offset-2', 'ring-primary-container');
+          s.innerHTML = '';
+        });
+        btn.setAttribute('aria-checked', 'true');
+        btn.classList.add('ring-2', 'ring-offset-2', 'ring-primary-container');
+        btn.innerHTML = '<span class="material-symbols-outlined text-on-primary text-[18px]" data-icon="check">check</span>';
+      });
+    });
+  </script>
+</body></html>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Categorias - Soldi</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d7dae1",
+            "secondary": "#835332",
+            "on-background": "#181c21",
+            "surface-container-highest": "#e0e2e9",
+            "surface-variant": "#e0e2e9",
+            "outline-variant": "#bec9c5",
+            "outline": "#6f7976",
+            "surface": "#f7f9ff",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e5e8ef",
+            "on-secondary-fixed": "#311300",
+            "surface-container": "#ebeef5",
+            "on-tertiary-container": "#fff2da",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#ffdf95",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7f9ff",
+            "on-tertiary-fixed": "#251a00",
+            "on-surface-variant": "#3f4946",
+            "on-surface": "#181c21",
+            "tertiary-container": "#846c2e",
+            "secondary-container": "#febf96",
+            "primary-fixed": "#abf0e0",
+            "secondary-fixed": "#ffdcc7",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed-dim": "#e1c37c",
+            "on-secondary-container": "#794b2b",
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#357a6d",
+            "on-primary-fixed-variant": "#005045",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#f8b991",
+            "on-primary-fixed": "#00201b",
+            "inverse-on-surface": "#eef1f8",
+            "primary-fixed-dim": "#8fd4c4",
+            "background": "#f7f9ff",
+            "inverse-surface": "#2d3136",
+            "error-container": "#ffdad6",
+            "primary": "#166155",
+            "inverse-primary": "#8fd4c4",
+            "surface-container-low": "#f1f4fa",
+            "on-secondary-fixed-variant": "#673c1d",
+            "on-primary-container": "#c3fff0",
+            "surface-tint": "#21695d",
+            "tertiary": "#6a5418"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "margin-mobile": "1.25rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "gutter-mobile": "0.75rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "headline-md": ["Inter"],
+            "caption": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "display-currency": ["Inter"],
+            "body-md": ["Inter"],
+            "display-cents": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .soldi-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E6E7EA;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+    .soldi-divider {
+      height: 1px;
+      background-color: #E6E7EA;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col relative">
+<!-- TopAppBar (Native iOS Pushed Screen Style) -->
+<header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+<div class="flex items-center justify-between h-14 px-2">
+<button class="flex items-center min-w-[44px] min-h-[44px] px-2 text-primary-container active:scale-95 transition-transform duration-150" onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[24px] -ml-1">chevron_left</span>
+<span class="font-body-lg text-body-lg font-medium -ml-0.5">Ajustes</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight absolute left-1/2 -translate-x-1/2">
+          Categorias
+        </h1>
+<button aria-label="Adicionar categoria" class="flex items-center justify-center w-[44px] h-[44px] text-primary-container rounded-full hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[26px]">add</span>
+</button>
+</div>
+</header>
+<!-- Scrollable Content -->
+<main class="flex-1 px-4 pt-3 pb-[calc(3rem+env(safe-area-inset-bottom))] flex flex-col gap-5">
+<!-- Section 1: Entrada -->
+<section class="flex flex-col gap-2">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider px-1">
+          Entrada
+        </h2>
+<div class="soldi-card overflow-hidden">
+<!-- Row 1: Salário -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #16A34A;">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Salário</span>
+<span class="font-caption text-caption text-on-surface-variant">2 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Salário" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<div class="soldi-divider ml-[68px]"></div>
+<!-- Row 2: Freela -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #0D9488;">
+<span class="material-symbols-outlined text-[20px]">laptop_mac</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Freela</span>
+<span class="font-caption text-caption text-on-surface-variant">0 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Freela" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Section 2: Conta -->
+<section class="flex flex-col gap-2">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider px-1">
+          Conta
+        </h2>
+<div class="soldi-card overflow-hidden">
+<!-- Row 1: Moradia -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #D97706;">
+<span class="material-symbols-outlined text-[20px]">home</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Moradia</span>
+<span class="font-caption text-caption text-on-surface-variant">3 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Moradia" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<div class="soldi-divider ml-[68px]"></div>
+<!-- Row 2: Assinaturas -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #7C3AED;">
+<span class="material-symbols-outlined text-[20px]">repeat</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Assinaturas</span>
+<span class="font-caption text-caption text-on-surface-variant">8 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Assinaturas" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Section 3: Diário -->
+<section class="flex flex-col gap-2">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider px-1">
+          Diário
+        </h2>
+<div class="soldi-card overflow-hidden">
+<!-- Row 1: Mercado (Parent) -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 pt-2.5 pb-1.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Mercado</span>
+<span class="font-caption text-caption text-on-surface-variant">14 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Mercado" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- Indented Subcategories connected by thin vertical 1.5px #E6E7EA line -->
+<div class="relative pl-9 pb-2">
+<!-- Vertical connector line aligned under parent icon center (16px padding + 20px half-icon = 36px) -->
+<div class="absolute left-[35px] top-0 bottom-4 w-[1.5px]" style="background-color: #E6E7EA;"></div>
+<!-- Subcategory 1: Hortifruti -->
+<div class="flex items-center justify-between min-h-[56px] pl-4 pr-1.5 py-1.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">eco</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Hortifruti</span>
+<span class="font-caption text-caption text-on-surface-variant">5 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Hortifruti" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<!-- Subcategory 2: Padaria -->
+<div class="flex items-center justify-between min-h-[56px] pl-4 pr-1.5 py-1.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">bakery_dining</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Padaria</span>
+<span class="font-caption text-caption text-on-surface-variant">6 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Padaria" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+<div class="soldi-divider ml-[68px]"></div>
+<!-- Row 2: Restaurantes -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #B45309;">
+<span class="material-symbols-outlined text-[20px]">restaurant</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Restaurantes</span>
+<span class="font-caption text-caption text-on-surface-variant">9 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Restaurantes" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<div class="soldi-divider ml-[68px]"></div>
+<!-- Row 3: Transporte -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #0284C7;">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Transporte</span>
+<span class="font-caption text-caption text-on-surface-variant">11 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Transporte" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Section 4: Economia -->
+<section class="flex flex-col gap-2">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider px-1">
+          Economia
+        </h2>
+<div class="soldi-card overflow-hidden">
+<!-- Row 1: Reserva -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">savings</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Reserva</span>
+<span class="font-caption text-caption text-on-surface-variant">4 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Reserva" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+<div class="soldi-divider ml-[68px]"></div>
+<!-- Row 2: Viagem -->
+<div class="flex items-center justify-between min-h-[64px] pl-4 pr-1.5 py-2.5 hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150 cursor-pointer">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full flex items-center justify-center text-on-primary shrink-0" style="background-color: #C2410C;">
+<span class="material-symbols-outlined text-[20px]">flight</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Viagem</span>
+<span class="font-caption text-caption text-on-surface-variant">2 lançamentos</span>
+</div>
+</div>
+<button aria-label="Opções para Viagem" class="w-[44px] h-[44px] flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>
