@@ -27,4 +27,11 @@ name: Cartões
 - assertVisible: 312 reais e 40 centavos
 - assertVisible: Vence dia 15/12 · fecha dia 08/12
 - assertVisible: "Fone.*"
+- takeScreenshot: fatura
+# One tap pays, the status flips to Paga and the toast offers Desfazer, which reopens it.
+- tapOn: Pagar fatura
+# "Fatura paga" is both the toast and the status pill.
+- assertVisible: Fatura paga
 - takeScreenshot: cards
+- tapOn: Desfazer
+- assertVisible: "Fatura aberta"
