@@ -887,6 +887,18 @@ describe("editar lançamento route", () => {
     expect(await screen.findByText("Editar lançamento")).toBeOnTheScreen();
   });
 
+  it.each(["/transaction/tx-12?month=2026-1", "/transaction/tx-12?month=nov", "/transaction/tx-12"])(
+    "says %s is not found without asking the server",
+    async (url) => {
+      const getSpy = mockApi({ "/api/transactions": transactionsMockFixture });
+
+      await renderRouter(appRoutes, { initialUrl: url });
+
+      expect(await screen.findByText("Lançamento não encontrado")).toBeOnTheScreen();
+      expect(getSpy).not.toHaveBeenCalledWith("/api/transactions", expect.anything());
+    },
+  );
+
   it("keeps a deep link to Editar lançamento behind the lock screen", async () => {
     useLockStore.getState().lock();
     promptResolvesTo(false);
