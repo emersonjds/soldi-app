@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Soldi - Projeção</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#c3fff0",
+            "primary-container": "#357a6d",
+            "secondary-fixed-dim": "#f8b991",
+            "surface-bright": "#f7f9ff",
+            "surface-dim": "#d7dae1",
+            "secondary": "#835332",
+            "surface-container-high": "#e5e8ef",
+            "surface-container-highest": "#e0e2e9",
+            "on-secondary-fixed": "#311300",
+            "surface-variant": "#e0e2e9",
+            "on-surface-variant": "#3f4946",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#abf0e0",
+            "primary": "#166155",
+            "surface-container": "#ebeef5",
+            "on-secondary-fixed-variant": "#673c1d",
+            "surface-container-low": "#f1f4fa",
+            "on-tertiary-fixed": "#251a00",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#794b2b",
+            "inverse-primary": "#8fd4c4",
+            "secondary-fixed": "#ffdcc7",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#00201b",
+            "secondary-container": "#febf96",
+            "inverse-on-surface": "#eef1f8",
+            "on-surface": "#181c21",
+            "tertiary-fixed-dim": "#e1c37c",
+            "tertiary-container": "#846c2e",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#ffdf95",
+            "on-tertiary-container": "#fff2da",
+            "on-primary-fixed-variant": "#005045",
+            "tertiary": "#6a5418",
+            "on-error": "#ffffff",
+            "surface": "#f7f9ff",
+            "on-tertiary-fixed-variant": "#584407",
+            "error": "#ba1a1a",
+            "surface-tint": "#21695d",
+            "background": "#f7f9ff",
+            "outline": "#6f7976",
+            "on-background": "#181c21",
+            "inverse-surface": "#2d3136",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "outline-variant": "#bec9c5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter-mobile": "0.75rem",
+            "margin-mobile": "1.25rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "display-currency-mobile": ["Inter"],
+            "label-sm": ["Inter"],
+            "caption": ["Inter"],
+            "body-lg": ["Inter"],
+            "display-currency": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-cents": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+    .pt-safe {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col items-center justify-center">
+<!-- Mobile Portrait Container (390x844) -->
+<main class="w-full max-w-[390px] min-h-[844px] h-screen max-h-[844px] bg-surface flex flex-col justify-between px-margin-mobile pt-safe pb-safe relative overflow-hidden">
+<!-- Top Area -->
+<header class="w-full flex items-center justify-end pt-space-sm">
+<button class="min-h-[44px] min-w-[44px] px-space-sm flex items-center justify-center text-on-surface-variant font-label-md text-label-md rounded-xl hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+        Pular
+      </button>
+</header>
+<!-- Center Area: Illustration + Copy -->
+<section class="flex-1 flex flex-col items-center justify-center w-full my-auto py-space-lg">
+<!-- Flat-line Illustration Card -->
+<div class="w-full bg-surface-container-lowest rounded-2xl border border-outline-variant/40 ambient-card-shadow p-space-lg mb-space-xl">
+<!-- Mini Header inside Card -->
+<div class="flex items-center justify-between mb-space-md">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Saldo diário</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+            Alerta
+          </span>
+</div>
+<!-- Mini Line Chart SVG -->
+<div class="relative w-full h-44 flex items-center justify-center">
+<svg aria-label="Gráfico de saldo diário com projeção abaixo de zero" class="w-full h-full overflow-visible" fill="none" viewbox="0 0 300 150" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<lineargradient id="tealArea" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#357A6D" stop-opacity="0.16"></stop>
+<stop offset="100%" stop-color="#357A6D" stop-opacity="0.0"></stop>
+</lineargradient>
+<lineargradient id="redArea" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#C94A4A" stop-opacity="0.0"></stop>
+<stop offset="100%" stop-color="#C94A4A" stop-opacity="0.18"></stop>
+</lineargradient>
+<clippath id="aboveZero">
+<rect height="86" width="300" x="0" y="0"></rect>
+</clippath>
+<clippath id="belowZero">
+<rect height="64" width="300" x="0" y="86"></rect>
+</clippath>
+</defs>
+<!-- Subtle horizontal grid lines -->
+<line stroke="#E6E7EA" stroke-width="1" x1="8" x2="292" y1="28" y2="28"></line>
+<line stroke="#E6E7EA" stroke-width="1" x1="8" x2="292" y1="57" y2="57"></line>
+<line stroke="#E6E7EA" stroke-width="1" x1="8" x2="292" y1="115" y2="115"></line>
+<!-- Dashed Zero Line -->
+<line stroke="#9AA1AB" stroke-dasharray="5 5" stroke-width="1.5" x1="8" x2="292" y1="86" y2="86"></line>
+<text fill="#5F6670" font-family="Inter, sans-serif" font-size="10" font-weight="600" x="10" y="80">R$ 0</text>
+<!-- Area fills -->
+<path clip-path="url(#aboveZero)" d="M 16 42 C 52 38, 72 52, 104 48 C 132 44, 152 68, 174 86 L 16 86 Z" fill="url(#tealArea)"></path>
+<path clip-path="url(#belowZero)" d="M 174 86 C 194 106, 206 126, 224 126 C 242 126, 254 102, 268 86 Z" fill="url(#redArea)"></path>
+<!-- Smooth Line Above Zero (Brand Teal #357A6D) -->
+<path clip-path="url(#aboveZero)" d="M 16 42 C 52 38, 72 52, 104 48 C 132 44, 152 68, 174 86" stroke="#357A6D" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+<path clip-path="url(#aboveZero)" d="M 268 86 C 276 76, 282 68, 290 64" stroke="#357A6D" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+<!-- Smooth Line Below Zero (Red #C94A4A) -->
+<path clip-path="url(#belowZero)" d="M 174 86 C 194 106, 206 126, 224 126 C 242 126, 254 102, 268 86" stroke="#C94A4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"></path>
+<!-- Zero crossing dots -->
+<circle cx="174" cy="86" fill="#FFFFFF" r="3.5" stroke="#357A6D" stroke-width="2"></circle>
+<circle cx="268" cy="86" fill="#FFFFFF" r="3.5" stroke="#357A6D" stroke-width="2"></circle>
+<!-- Lowest dip point highlight -->
+<circle cx="224" cy="126" fill="#C94A4A" fill-opacity="0.14" r="10"></circle>
+<circle cx="224" cy="126" fill="#C94A4A" r="4.5" stroke="#FFFFFF" stroke-width="2"></circle>
+<!-- Warning Triangle Marker above/near lowest dip point -->
+<g transform="translate(212, 95)">
+<rect fill="#FFFFFF" height="26" rx="8" stroke="#FBE7E7" stroke-width="1" width="28" x="-2" y="-2"></rect>
+<path d="M12 3.5L21 18.5H3L12 3.5Z" fill="#FBE7E7" stroke="#C94A4A" stroke-linejoin="round" stroke-width="1.75"></path>
+<line stroke="#C94A4A" stroke-linecap="round" stroke-width="1.75" x1="12" x2="12" y1="9.5" y2="13.5"></line>
+<circle cx="12" cy="16" fill="#C94A4A" r="0.9"></circle>
+</g>
+</svg>
+</div>
+<!-- Subtle X-axis days -->
+<div class="flex items-center justify-between px-2 pt-space-xs text-on-surface-variant font-caption text-caption opacity-75">
+<span>Hoje</span>
+<span>Dia 10</span>
+<span class="text-error font-semibold">Dia 18</span>
+<span>Dia 25</span>
+</div>
+</div>
+<!-- Content below illustration -->
+<div class="text-center px-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-space-sm">
+          Projeção
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-[300px] mx-auto">
+          Se um dia vai ficar no vermelho, você fica sabendo antes.
+        </p>
+</div>
+</section>
+<!-- Bottom Area: Page Dots + Primary CTA -->
+<footer class="w-full flex flex-col items-center gap-space-lg pb-space-sm">
+<!-- Four Page Dots (3rd active) -->
+<div aria-label="Progresso do tour" class="flex items-center justify-center gap-2" role="tablist">
+<span class="w-2 h-2 rounded-full bg-surface-container-high transition-all duration-200"></span>
+<span class="w-2 h-2 rounded-full bg-surface-container-high transition-all duration-200"></span>
+<span aria-current="step" class="w-6 h-2 rounded-full bg-primary-container transition-all duration-200"></span>
+<span class="w-2 h-2 rounded-full bg-surface-container-high transition-all duration-200"></span>
+</div>
+<!-- Full-width Primary Button -->
+<button class="w-full h-12 bg-primary-container text-on-primary font-label-md text-label-md rounded-xl flex items-center justify-center hover:bg-primary active:scale-[0.98] transition-all duration-150" type="button">
+        Próximo
+      </button>
+</footer>
+</main>
+</body></html>
