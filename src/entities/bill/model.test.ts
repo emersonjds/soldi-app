@@ -110,7 +110,7 @@ describe("useCreateBill / useUpdateBill", () => {
     await act(() => result.current.mutateAsync(body));
 
     expect(post).toHaveBeenCalledWith("/api/bills", { body });
-    for (const key of ["bills", "month", "transactions", "forecast", "report", "cofrinhos"])
+    for (const key of ["bills", "month", "transactions", "transaction-count", "forecast", "report", "cofrinhos"])
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
   });
 
@@ -215,7 +215,7 @@ describe("usePayBill", () => {
 
     await waitFor(() => expect(result.current.error).toMatchObject({ status: 409 }));
     expect(rowsOf(queryClient)).toEqual([internetRow, otherRow]);
-    for (const key of ["bills", "month", "transactions", "forecast", "report", "cofrinhos"])
+    for (const key of ["bills", "month", "transactions", "transaction-count", "forecast", "report", "cofrinhos"])
       expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
   });
 });
