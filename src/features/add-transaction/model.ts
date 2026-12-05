@@ -59,6 +59,7 @@ const addTransactionSchema = z
     mode: z.enum(["none", "repeat", "installments"]),
     every: everySchema,
     count: z.number().int().min(2).max(60),
+    cardId: z.string(),
   })
   .refine((values) => values.mode !== "installments" || installmentCents(values.amountCents, values.count).each > 0, {
     path: ["amountCents"],
@@ -88,6 +89,7 @@ export const useAddTransactionForm = (onDone: () => void) => {
       mode: "none",
       every: "month",
       count: 2,
+      cardId: "",
     },
   });
 
@@ -105,6 +107,8 @@ export const useAddTransactionForm = (onDone: () => void) => {
           ...(values.mode === "repeat" && { repeat_months: values.count, repeat_every: values.every }),
           // The API splits `amount` as the total (R9).
           ...(values.mode === "installments" && { installments: values.count }),
+          // A card holds Diário spends only (D28).
+          ...(values.kind === "daily" && values.cardId && { card_id: values.cardId }),
         })
         .then(
           () => {

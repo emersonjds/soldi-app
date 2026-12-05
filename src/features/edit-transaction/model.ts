@@ -23,6 +23,7 @@ const editTransactionSchema = z.object({
   note: z.string().max(500),
   scope: z.enum(["this", "following", "all"]),
   months: z.number().int(),
+  cardId: z.string(),
 });
 
 export type EditTransactionValues = z.infer<typeof editTransactionSchema>;
@@ -85,6 +86,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
       note: transaction.note ?? "",
       scope: "this",
       months: transaction.series?.total ?? 0,
+      cardId: transaction.card_id ?? "",
     },
   });
 
@@ -95,6 +97,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
       const scope = scopeLocked(transaction, values.date) ? "this" : values.scope;
       const resized = transaction.series != null && values.months !== transaction.series.total;
       const moved = scope !== "this" && values.date !== transaction.date;
+      const cardId = values.cardId || null;
       await updateTransaction
         .mutateAsync({
           id: transaction.id,
@@ -104,6 +107,8 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
           date: values.date,
           note: values.note || null,
           ...(resized && { repeat_months: values.months }),
+          // Absent keeps the stored card; `null` takes it off.
+          ...(cardId !== (transaction.card_id ?? null) && { card_id: cardId }),
         })
         .then(
           () => {

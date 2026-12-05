@@ -51,9 +51,22 @@ const problem = (status: number) => ({
   response: new Response(null, { status }),
 });
 
+const roxinho: Schemas["Bill"] = {
+  id: "card-roxinho",
+  category_id: "id-Cartões",
+  name: "Roxinho",
+  due_day: 10,
+  closing_day: 3,
+  active: true,
+  variable: true,
+};
+
+let bills: Schemas["Bill"][] = [];
+
 const mockGet = (rows: Schemas["Transaction"][] | Error | "pending" = [groceries]) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
     if (path === "/api/categories") return ok(categories);
+    if (path === "/api/bills") return ok(bills);
     if (rows === "pending") return new Promise(() => undefined);
     if (rows instanceof Error) return Promise.reject(rows);
     return ok(rows);
@@ -73,7 +86,10 @@ const renderSheet = async (transaction = groceries, readyText = "Lazer") => {
 
 const pendingIds = () => [...useToastStore.getState().pendingIds];
 
-beforeEach(() => useToastStore.setState({ toast: null, pendingIds: new Set() }));
+beforeEach(() => {
+  bills = [];
+  useToastStore.setState({ toast: null, pendingIds: new Set() });
+});
 afterEach(() => jest.restoreAllMocks());
 
 describe("EditTransactionSheet", () => {
@@ -223,6 +239,50 @@ describe("EditTransactionSheet", () => {
     await renderSheet({ ...groceries, cofrinho_id: "cofrinho-viagem" }, "Mercado");
 
     expect(screen.queryByText("Lazer")).not.toBeOnTheScreen();
+  });
+
+  it("moves a Diário entry onto a card", async () => {
+    bills = [roxinho];
+    const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(groceries));
+    const { onClose, user } = await renderSheet();
+
+    await user.press(await screen.findByText("Roxinho"));
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patchSpy).toHaveBeenCalledWith(
+      "/api/transactions/{id}",
+      expect.objectContaining({ body: expect.objectContaining({ card_id: "card-roxinho" }) }),
+    );
+  });
+
+  it("takes the card off with null and leaves an unchanged card out", async () => {
+    bills = [roxinho];
+    const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(groceries));
+    const { onClose, user } = await renderSheet({ ...groceries, card_id: "card-roxinho" });
+
+    expect(await screen.findByRole("radio", { name: "Roxinho" })).toBeChecked();
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    const unchanged = { amount: "184.31", category_id: "id-Mercado", date: TODAY, note: "Pão de Açúcar" };
+    expect(patchSpy).toHaveBeenNthCalledWith(1, "/api/transactions/{id}", expect.objectContaining({ body: unchanged }));
+
+    await user.press(screen.getByText("Saldo"));
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+    expect(patchSpy).toHaveBeenNthCalledWith(
+      2,
+      "/api/transactions/{id}",
+      expect.objectContaining({ body: { ...unchanged, card_id: null } }),
+    );
+  });
+
+  it("offers no card on a Saída entry", async () => {
+    bills = [roxinho];
+    await renderSheet({ ...groceries, kind: "bill" }, "Editar lançamento");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(screen.queryByText("Pagar com")).not.toBeOnTheScreen();
   });
 });
 

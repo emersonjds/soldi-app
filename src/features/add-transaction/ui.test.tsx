@@ -89,11 +89,27 @@ const transaction: Schemas["Transaction"] = {
 
 const ok = <Data,>(data: Data) => Promise.resolve({ data, error: undefined, response: new Response() });
 
-const mockGet = ({ monthPending = false, categoryList = categories, categoriesFail = false } = {}) =>
+const roxinho: Schemas["Bill"] = {
+  id: "card-roxinho",
+  category_id: "id-Nubank",
+  name: "Roxinho",
+  due_day: 10,
+  closing_day: 3,
+  active: true,
+  variable: true,
+};
+
+const mockGet = ({
+  monthPending = false,
+  categoryList = categories,
+  categoriesFail = false,
+  bills = [] as Schemas["Bill"][],
+} = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
     if (path === "/api/categories")
       return categoriesFail ? Promise.reject(new TypeError("Network request failed")) : ok(categoryList);
     if (path === "/api/settings") return ok(settings);
+    if (path === "/api/bills") return ok(bills);
     return monthPending ? new Promise(() => undefined) : ok(month);
   });
 
@@ -225,6 +241,68 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByText("Entrada"));
     expect(await screen.findByText(/fica R\$\s1\.500,00/)).toBeOnTheScreen();
     expect(screen.getByText("Confortável")).toBeOnTheScreen();
+  });
+
+  it("posts a Diário spend on a card and leaves the day's balance to the fatura", async () => {
+    mockGet({ bills: [roxinho] });
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+    const dayLabel = `${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)}`;
+
+    await typeAmount(user, "5", "0", "0", "00");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(await screen.findByText("Roxinho"));
+
+    expect(await screen.findByText(new RegExp(`Saldo em ${dayLabel} fica R\\$\\s1\\.000,00`))).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: {
+        amount: "500.00",
+        category_id: "id-Mercado",
+        kind: "daily",
+        date: TODAY,
+        note: null,
+        card_id: "card-roxinho",
+      },
+    });
+  });
+
+  it("offers Pagar com on Diário only and drops the card on another kind", async () => {
+    mockGet({ bills: [roxinho] });
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await user.press(await screen.findByText("Roxinho"));
+    await user.press(screen.getByText("Conta"));
+    expect(screen.queryByText("Pagar com")).not.toBeOnTheScreen();
+
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Aluguel"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Aluguel", kind: "bill", date: TODAY, note: null },
+    });
+  });
+
+  it("posts a subcategory picked under Ver todas", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await typeAmount(user, "5");
+    await user.press(screen.getByRole("link", { name: "Ver todas" }));
+    await user.press(screen.getByRole("button", { name: "Feira" }));
+    expect(screen.getByText("Mercado › Feira")).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: expect.objectContaining({ category_id: "id-Feira" }),
+    });
   });
 
   it("hides the preview while the month is loading", async () => {
