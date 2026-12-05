@@ -42,8 +42,7 @@ export const BillsCard = ({ month }: { month: string }) => {
 
   const rows = [...monthQuery.data.bills_of_month].sort((left, right) => left.due_date.localeCompare(right.due_date));
   if (rows.length === 0) return null;
-  // ponytail: "a pagar" = not paid and not yet due, the only reading that gives the frame's "3 a pagar".
-  const toPay = rows.filter((row) => !row.paid && !row.overdue).length;
+  const toPay = rows.filter((row) => !row.paid).length;
 
   return (
     <Card>
