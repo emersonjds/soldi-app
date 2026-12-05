@@ -143,7 +143,9 @@ describe("BillList", () => {
     mockApi({ bills: [internet], month: monthOf([rowOf(internet, { paid: true, amount: "133.40" })]) });
     await renderList();
 
-    expect(await screen.findByText(/^R\$\s133,40$/)).toBeOnTheScreen();
+    // The row and the summary's paid total.
+    expect(await screen.findAllByText(/^R\$\s133,40$/)).toHaveLength(2);
+    expect(screen.queryByText(/^≈/)).not.toBeOnTheScreen();
   });
 
   it("shows a spinner while the bills load", async () => {
@@ -218,6 +220,87 @@ describe("BillList", () => {
       pathname: "/bills/[id]/pay",
       params: { id: "bill-Internet", month: currentMonth },
     });
+  });
+
+  it("sums the month's rows in cents: paid of total, the share paid and what is left, skipped rows out", async () => {
+    mockApi({
+      month: monthOf([
+        rowOf(rent, { paid: true }),
+        rowOf(internet, { amount: "0.10", overdue: true }),
+        rowOf(streaming, { amount: "0.20" }),
+        rowOf(gym, { skipped: true }),
+      ]),
+    });
+    await renderList();
+
+    expect(await screen.findByText(/^pagas de R\$\s1\.500,30$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText("1.500 reais")).toBeOnTheScreen();
+    expect(screen.getByText("Pago (100%)")).toBeOnTheScreen();
+    expect(screen.getByText(/^Falta R\$\s0,30$/)).toBeOnTheScreen();
+    expect(screen.getByText("Próximo vencimento: Internet, dia 10")).toBeOnTheScreen();
+  });
+
+  it("leaves out the next due line when nothing is owed", async () => {
+    mockApi({
+      bills: [rent, internet],
+      month: monthOf([rowOf(rent, { paid: true, amount: "1.00" }), rowOf(internet, { amount: "7.00", skipped: true })]),
+    });
+    await renderList();
+
+    expect(await screen.findByText("Pago (100%)")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Próximo vencimento/)).not.toBeOnTheScreen();
+  });
+
+  it("rounds 12.5% down to the even 12%", async () => {
+    mockApi({
+      bills: [rent, internet],
+      month: monthOf([rowOf(rent, { paid: true, amount: "1.00" }), rowOf(internet, { amount: "7.00" })]),
+    });
+    await renderList();
+
+    expect(await screen.findByText("Pago (12%)")).toBeOnTheScreen();
+    expect(screen.getByText(/^Falta R\$\s7,00$/)).toBeOnTheScreen();
+  });
+
+  it("shows no summary when the month has no rows", async () => {
+    mockApi({ month: monthOf([]) });
+    await renderList();
+
+    await screen.findByText("Aluguel");
+    expect(screen.queryByText(/^pagas de/)).not.toBeOnTheScreen();
+  });
+
+  it("filters the list by Ativas and Pausadas", async () => {
+    mockApi();
+    const user = await renderList();
+
+    await screen.findByText("Aluguel");
+    await user.press(screen.getByRole("button", { name: "Pausadas" }));
+    expect(screen.getByText("Academia")).toBeOnTheScreen();
+    expect(screen.queryByText("Aluguel")).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Ativas" }));
+    expect(screen.getByText("Aluguel")).toBeOnTheScreen();
+    expect(screen.queryByText("Academia")).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Todas" }));
+    expect(screen.getByText("Academia")).toBeOnTheScreen();
+  });
+
+  it("says so when no bill is paused", async () => {
+    mockApi({ bills: [rent] });
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Pausadas" }));
+    expect(screen.getByText("Nenhuma conta pausada.")).toBeOnTheScreen();
+  });
+
+  it("says so when no bill is active", async () => {
+    mockApi({ bills: [gym] });
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: "Ativas" }));
+    expect(screen.getByText("Nenhuma conta ativa.")).toBeOnTheScreen();
   });
 
   it("refetches bills and month on pull to refresh", async () => {
