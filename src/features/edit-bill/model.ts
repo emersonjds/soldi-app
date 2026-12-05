@@ -20,8 +20,21 @@ export type EditBillValues = z.infer<typeof editBillSchema>;
 
 export const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
+const firstParam = (value: unknown) => (Array.isArray(value) ? value[0] : value);
+
+const routeParam = (valid: z.ZodType<string>) => z.preprocess(firstParam, valid.optional()).catch(undefined);
+
+const billPrefillSchema = z.object({
+  amount: routeParam(z.string().regex(/^\d+\.\d{2}$/)),
+  categoryId: routeParam(z.guid()),
+});
+
 /** Lançar's "Transformar em conta fixa" hands over its amount and category. */
 export type BillPrefill = { amount?: string; categoryId?: string };
+
+/** Route params are user-editable deep links: anything off-shape is dropped, never thrown. */
+export const parseBillPrefill = (params: Record<string, string | string[] | undefined>): BillPrefill =>
+  billPrefillSchema.parse(params);
 
 const defaultsOf = (bill?: Bill, prefill?: BillPrefill): EditBillValues => ({
   name: bill?.name ?? "",
