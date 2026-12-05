@@ -21,7 +21,8 @@ const backToSignIn = () => router.dismissTo("/sign-in");
 export const SignUpForm = () => {
   const { form, onSubmit, signUp } = useSignUpForm();
   const { errors } = form.formState;
-  const emailTaken = signUp.error instanceof ApiError && signUp.error.status === 409;
+  const serverError = Object.keys(errors).length > 0 ? null : signUp.error;
+  const emailTaken = serverError instanceof ApiError && serverError.status === 409;
 
   return (
     <View className="flex-1 gap-4">
@@ -68,7 +69,10 @@ export const SignUpForm = () => {
               submitBehavior="submit"
               onSubmitEditing={() => form.setFocus("password")}
               value={field.value}
-              onChangeText={field.onChange}
+              onChangeText={(email) => {
+                signUp.reset();
+                field.onChange(email);
+              }}
               onBlur={field.onBlur}
             />
             {emailTaken ? (
@@ -94,7 +98,6 @@ export const SignUpForm = () => {
               testID="sign-up-password"
               autoComplete="new-password"
               textContentType="newPassword"
-              maxLength={128}
               returnKeyType="go"
               onSubmitEditing={() => onSubmit()}
               value={field.value}
@@ -111,8 +114,8 @@ export const SignUpForm = () => {
       />
 
       <View className="mt-auto gap-4 pt-6">
-        {signUp.error && !emailTaken ? (
-          <FieldError message={problemMessage(signUp.error, "Não foi possível criar a conta. Tente de novo.")} />
+        {serverError && !emailTaken ? (
+          <FieldError message={problemMessage(serverError, "Não foi possível criar a conta. Tente de novo.")} />
         ) : null}
         <Button
           size="lg"
