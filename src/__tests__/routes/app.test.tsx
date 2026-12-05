@@ -723,6 +723,19 @@ describe("bill sheet routes", () => {
     expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
   });
 
+  it.each([
+    { kind: "fixed", row: { ...water, variable: false } },
+    { kind: "paid", row: { ...water, paid: true } },
+    { kind: "skipped", row: { ...water, skipped: true } },
+  ])("refuses a deep link to pay a $kind bill", async ({ row }) => {
+    mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [row] } });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+
+    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+    expect(screen.queryByText("Pagar Água")).not.toBeOnTheScreen();
+  });
+
   it.each(["/bills/new", "/bills/bill-rent/edit", "/bills/bill-water/pay?month=2026-11"])(
     "keeps a deep link to %s behind the lock screen",
     async (initialUrl) => {
