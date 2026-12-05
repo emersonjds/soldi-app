@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import type { Bill, BillOfMonth } from "@/entities/bill/model";
@@ -166,5 +166,17 @@ describe("CardList", () => {
     await user.press(screen.getByText("Tentar de novo"));
 
     expect(await screen.findByText("R$ 1.562,94")).toBeOnTheScreen();
+  });
+
+  it("refetches the cards and the month on pull to refresh", async () => {
+    const get = mockApi();
+    await renderList();
+    await screen.findByText("R$ 1.562,94");
+    get.mockClear();
+
+    await fireEvent(screen.getByTestId("card-list"), "refresh");
+
+    expect(get).toHaveBeenCalledWith("/api/bills", expect.anything());
+    expect(get).toHaveBeenCalledWith("/api/months/{month}", expect.anything());
   });
 });
