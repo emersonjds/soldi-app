@@ -142,3 +142,38 @@ export const useUnpayBill = () => {
     onSettled: () => refresh(client),
   });
 };
+
+/** D56: what one month of a bill holds of its own; `{ amount: null, skipped: false }` is the bill's normal month. */
+export type MonthState = { amount: string | null; skipped: boolean };
+
+export const monthStateOf = (row: BillOfMonth): MonthState => ({
+  amount: row.adjusted ? row.amount : null,
+  skipped: row.skipped,
+});
+
+/** `normal`: the bill's own amount, shown at once when the month goes back to it. */
+export type MonthChange = Payment & MonthState & { normal?: string };
+
+/** `onError` lives on the hook: the change fires as the sheet that asked for it closes. Only `month` changes. */
+export const useSetBillMonth = (onError: (error: Error) => void) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ billId, month, amount, skipped }: MonthChange) => {
+      const params = { path: { id: billId, month } };
+      if (amount === null && !skipped) return okOrThrow(await api.DELETE("/api/bills/{id}/months/{month}", { params }));
+      return okOrThrow(await api.PUT("/api/bills/{id}/months/{month}", { params, body: { amount, skipped } }));
+    },
+    onMutate: (change) =>
+      patchRow(client, change, (row) => ({
+        amount: change.amount ?? change.normal ?? row.amount,
+        adjusted: change.amount !== null,
+        skipped: change.skipped,
+        ...(change.skipped && { lands_on: null, overdue: false }),
+      })),
+    onError: (error, _change, rollback) => {
+      rollback?.();
+      onError(error);
+    },
+    onSettled: () => refresh(client),
+  });
+};

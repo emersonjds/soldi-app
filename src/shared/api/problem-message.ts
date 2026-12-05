@@ -12,6 +12,8 @@ const RULE_COPY = new Map(
     quota: "A conta chegou ao limite de 50.000 lançamentos.",
     "series-shared-month": "Dois lançamentos da série caem no mesmo mês. Exclua um antes de mover a série.",
     "bill-already-paid": "Essa conta já foi paga neste mês.",
+    "month-outside-bill": "Este mês não tem esta conta.",
+    "bill-ended": "Essa conta terminou antes deste mês.",
     "already-repeated": "Esse lançamento já se repete.",
     "repeat-not-allowed-on-bill-payment": "Pagamento de conta fixa não se repete.",
     "repeat-not-allowed-on-cofrinho-withdrawal": "Resgate não se repete.",

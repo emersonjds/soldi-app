@@ -6,7 +6,7 @@ import { Alert } from "react-native";
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
-import { BillPayPill, PayAmountSheet } from "./ui";
+import { BillPayPill, PayAmountSheet, PayBillById } from "./ui";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
@@ -198,9 +198,11 @@ describe("BillPayPill", () => {
     expect(screen.getByRole("button", { name: "Pago, Internet: não paguei" })).toBeOnTheScreen();
   });
 
-  it("shows nothing for a skipped month", async () => {
+  it("reads Pulada for a skipped month, with nothing to press", async () => {
     await renderPill({ skipped: true });
 
+    expect(screen.getByText("Pulada")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Internet pulada neste mês")).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -291,5 +293,30 @@ describe("PayAmountSheet", () => {
     await user.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("PayBillById", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const renderById = async (row: Partial<Schemas["BillOfMonth"]>) => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [{ ...internetRow, ...row }] });
+    await render(<PayBillById billId="bill-1" month="2026-11" onClose={jest.fn()} />, {
+      wrapper: createWrapper(queryClient),
+    });
+  };
+
+  it("asks another amount for a fixed bill too", async () => {
+    await renderById({});
+
+    expect(screen.getByText("Pagar Internet")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 120,00")).toBeOnTheScreen();
+  });
+
+  it("asks nothing for a paid or skipped month", async () => {
+    await renderById({ skipped: true });
+
+    expect(screen.queryByText("Pagar Internet")).not.toBeOnTheScreen();
   });
 });

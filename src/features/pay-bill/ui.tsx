@@ -39,7 +39,12 @@ const pillOf = (row: BillOfMonth, name: string, solid: boolean) => {
 export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; name: string; solid?: boolean }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
-  if (row.skipped) return null;
+  if (row.skipped)
+    return (
+      <View accessible accessibilityLabel={`${name} pulada neste mês`} className="rounded-full bg-muted px-3 py-1">
+        <Text className="text-label-sm font-semibold text-muted-foreground">Pulada</Text>
+      </View>
+    );
 
   const busy = pay.isPending || unpay.isPending;
   const pill = pillOf(row, name, solid);
@@ -112,16 +117,12 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
 type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 
-/** The form-sheet route's body: the bill's row of `month` from the month query, only while it asks an amount. */
+/** The form-sheet route's body: the bill's unpaid row of `month`; a fixed bill comes here to pay another amount. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
   const row = monthQuery.data?.bills_of_month.find(
     (candidate) =>
-      candidate.bill_id === billId &&
-      candidate.due_date.startsWith(month) &&
-      candidate.variable &&
-      !candidate.paid &&
-      !candidate.skipped,
+      candidate.bill_id === billId && candidate.due_date.startsWith(month) && !candidate.paid && !candidate.skipped,
   );
   return row ? <PayAmountSheet row={row} onClose={onClose} /> : <BillLookup query={monthQuery} onClose={onClose} />;
 };
