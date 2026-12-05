@@ -9,9 +9,9 @@ Soldi App is the native companion to [Soldi](https://getsoldi.app) — it consum
 ## Run locally
 
 ```sh
-npm install
-npm run gen:api     # regenerate src/shared/api/schema.d.ts from openapi.json
-npm start           # Expo dev server; press i/a for iOS/Android simulator
+bun install
+bun run gen:api     # regenerate src/shared/api/schema.d.ts from openapi.json
+bun start           # Expo dev server; press i/a for iOS/Android simulator
 ```
 
 Point the app at a local Soldi backend with `EXPO_PUBLIC_API_URL` (defaults to `http://localhost:8080`, matching `soldi`'s `scripts/dev.sh`).
@@ -33,9 +33,9 @@ Imports only flow downward: `app → widgets → features → entities → share
 TypeScript strict, Biome (format and lint, `biome.json`; shared `.editorconfig`), Jest + `jest-expo` + `@testing-library/react-native` (coverage gate at 90% on all four metrics). Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
 
 ```sh
-npm run typecheck
-npm run lint
-npm test -- --coverage
+bun run typecheck
+bun run lint
+bun run test -- --coverage
 ```
 
 ## License
