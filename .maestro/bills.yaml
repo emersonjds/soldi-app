@@ -23,12 +23,12 @@ name: Contas fixas
 # A row reads as its edit button, "Editar <nome>".
 - assertVisible: Editar Aluguel
 - assertVisible: Editar Luz
-- takeScreenshot: .maestro/screenshots/contas-fixas
+- takeScreenshot: contas-fixas
 # Variable bill: Pagar asks the real amount first.
 - tapOn: Pagar Luz
 - assertVisible: Fechar
 - assertVisible: R\$.180,00
-- takeScreenshot: .maestro/screenshots/pagar-conta
+- takeScreenshot: pagar-conta
 - tapOn: Fechar
 - tapOn: Nova conta fixa
 - assertVisible: Nova conta fixa
@@ -41,7 +41,7 @@ name: Contas fixas
 - tapOn: "0"
 - assertVisible: R\$.99,90
 - tapOn: ${E2E_BILL_CATEGORY}
-- takeScreenshot: .maestro/screenshots/nova-conta-fixa
+- takeScreenshot: nova-conta-fixa
 - tapOn:
     id: bill-due-day
 - inputText: "15"
@@ -56,4 +56,4 @@ name: Contas fixas
 - assertVisible: "Pago, Internet: não paguei"
 - tapOn: "Pago, Internet: não paguei"
 - assertVisible: Pagar Internet
-- takeScreenshot: .maestro/screenshots/bills
+- takeScreenshot: bills
