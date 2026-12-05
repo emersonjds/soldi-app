@@ -1,4 +1,39 @@
-import { addMonths, previousDay, todayISO } from "./date";
+import { addMonths, dayLabel, monthName, monthShort, previousDay, todayISO } from "./date";
+
+describe("monthName", () => {
+  it("names the month alone in Portuguese", () => {
+    expect([monthName("2026-11"), monthName("2027-01"), monthName("2026-03")]).toEqual([
+      "novembro",
+      "janeiro",
+      "março",
+    ]);
+  });
+});
+
+describe("monthShort", () => {
+  it("abbreviates the month with its year", () => {
+    expect([monthShort("2026-11"), monthShort("2027-03")]).toEqual(["nov 2026", "mar 2027"]);
+  });
+});
+
+describe("dayLabel", () => {
+  it("says Hoje and Ontem for the last two days", () => {
+    expect(dayLabel("2026-11-10", "2026-11-10")).toBe("Hoje, 10 nov");
+    expect(dayLabel("2026-11-09", "2026-11-10")).toBe("Ontem, 9 nov");
+  });
+
+  it("says the short weekday for any other day", () => {
+    expect([dayLabel("2026-11-06", "2026-11-10"), dayLabel("2026-11-07", "2026-11-10")]).toEqual([
+      "sex, 6 nov",
+      "sáb, 7 nov",
+    ]);
+    expect(dayLabel("2026-11-12", "2026-11-10")).toBe("qui, 12 nov");
+  });
+
+  it("says Ontem across a month boundary", () => {
+    expect(dayLabel("2026-10-31", "2026-11-01")).toBe("Ontem, 31 out");
+  });
+});
 
 describe("todayISO", () => {
   afterEach(() => jest.useRealTimers());

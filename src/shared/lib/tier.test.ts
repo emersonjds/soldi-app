@@ -1,4 +1,19 @@
-import { cents, fromCents, TIER_LABEL, TIER_ORDER, tierOf } from "./tier";
+import { cents, fromCents, nextTierDown, TIER_LABEL, TIER_ORDER, tierOf } from "./tier";
+
+describe("nextTierDown", () => {
+  const bounds = { tier_red: "-500.00", tier_zero: "0.00", tier_yellow: "1000.00", tier_green: "2000.00" };
+
+  it("names the bound and tier a balance falls into one step down", () => {
+    expect(nextTierDown("green", bounds)).toEqual({ below: "2000.00", tier: "light_green" });
+    expect(nextTierDown("light_green", bounds)).toEqual({ below: "1000.00", tier: "yellow" });
+    expect(nextTierDown("yellow", bounds)).toEqual({ below: "0.00", tier: "light_red" });
+    expect(nextTierDown("light_red", bounds)).toEqual({ below: "-500.00", tier: "red" });
+  });
+
+  it("has nothing below red", () => {
+    expect(nextTierDown("red", bounds)).toBeNull();
+  });
+});
 
 describe("tier", () => {
   it("names the five tiers from worst to best as the sheet does", () => {
