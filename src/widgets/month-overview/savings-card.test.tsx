@@ -42,6 +42,9 @@ describe("SavingsCard", () => {
     expect(screen.getByText("Viagem")).toBeOnTheScreen();
     expect(screen.getByText(/^R\$\s1\.450,00 de R\$\s5\.000,00 · 29%$/)).toBeOnTheScreen();
     expect(screen.queryByText("Notebook")).not.toBeOnTheScreen();
+    const [emergencyProgress, tripProgress] = screen.getAllByRole("progressbar");
+    expect(emergencyProgress).toHaveAccessibilityValue({ now: 32, max: 100 });
+    expect(tripProgress).toHaveAccessibilityValue({ now: 29, max: 100 });
   });
 
   it("shows only the balance of a cofrinho with no target", async () => {
