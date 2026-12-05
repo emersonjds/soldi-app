@@ -35,7 +35,7 @@ export const ThermometerCard = ({ month }: { month: string }) => {
     <Card>
       <SectionHeader title={TITLE} />
       <ThermometerStrip tier={tier} />
-      <Text fontSize={14} lineHeight={20} color="foreground">
+      <Text fontSize={14} lineHeight="20px" color="foreground">
         {`Hoje você está em ${TIER_LABEL[tier]}.${next ? ` Abaixo de ${formatBRL(next.below)} vira ${TIER_LABEL[next.tier]}.` : ""}`}
       </Text>
     </Card>

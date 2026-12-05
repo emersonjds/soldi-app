@@ -41,7 +41,7 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false }: C
       rounded="full"
       bg={tone.bg}
     >
-      <Text fontSize={12} lineHeight={16} fontWeight="600" color={tone.fg}>
+      <Text fontSize={12} lineHeight="16px" fontWeight="600" color={tone.fg}>
         {link ? `${label} ›` : label}
       </Text>
       {variant === "removable" ? <X size={14} color={getTokens().color.mutedForeground.val} /> : null}

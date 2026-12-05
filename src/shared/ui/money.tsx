@@ -46,10 +46,10 @@ export const Money = ({ amount, size = "row", tone = "neutral" }: { amount: stri
   const decimalComma = formatted.lastIndexOf(",");
   return (
     <XStack accessible accessibilityLabel={label} items="flex-start">
-      <Text {...text} fontSize={44} lineHeight={52} letterSpacing={-0.88}>
+      <Text {...text} fontSize={44} lineHeight="52px" letterSpacing={-0.88}>
         {formatted.slice(0, decimalComma)}
       </Text>
-      <Text {...text} fontSize={24} lineHeight={32}>
+      <Text {...text} fontSize={24} lineHeight="32px">
         {formatted.slice(decimalComma)}
       </Text>
     </XStack>

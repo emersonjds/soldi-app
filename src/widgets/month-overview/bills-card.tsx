@@ -54,7 +54,7 @@ export const BillsCard = ({ month }: { month: string }) => {
             accessibilityRole="link"
             hitSlop={12}
             fontSize={14}
-            lineHeight={20}
+            lineHeight="20px"
             fontWeight="600"
             color="brand"
             onPress={() => router.push("/bills")}

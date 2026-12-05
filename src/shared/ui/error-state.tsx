@@ -14,7 +14,7 @@ export const ErrorState = ({ error, onRetry, variant = "full-screen" }: ErrorSta
   if (variant === "card-inline") {
     return (
       <XStack items="center" gap={8} flexWrap="wrap">
-        <Text fontSize={14} lineHeight={20} color="mutedForeground">
+        <Text fontSize={14} lineHeight="20px" color="mutedForeground">
           Não deu para carregar esta parte.
         </Text>
         <Text accessibilityRole="link" onPress={onRetry} hitSlop={12} fontSize={14} fontWeight="600" color="brand">

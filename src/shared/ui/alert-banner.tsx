@@ -18,7 +18,7 @@ export const AlertBanner = ({ text, linkLabel, onLinkPress }: AlertBannerProps) 
     py={8}
   >
     <TriangleAlert testID="alert-icon" size={16} color={getTokens().color.expenseText.val} />
-    <Text flex={1} fontSize={14} lineHeight={20} color="expenseText">
+    <Text flex={1} fontSize={14} lineHeight="20px" color="expenseText">
       {text}
     </Text>
     <Text
@@ -27,7 +27,7 @@ export const AlertBanner = ({ text, linkLabel, onLinkPress }: AlertBannerProps) 
       onPress={onLinkPress}
       hitSlop={12}
       fontSize={14}
-      lineHeight={20}
+      lineHeight="20px"
       fontWeight="600"
       color="expenseText"
     >

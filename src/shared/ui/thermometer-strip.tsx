@@ -12,7 +12,7 @@ export const ThermometerStrip = ({ tier }: { tier: Tier }) => (
       return (
         <YStack key={segment} testID={`thermometer-${segment}`} flex={1} items="center" gap={4}>
           {current ? (
-            <Text fontSize={11} lineHeight={14} fontWeight="700" color="foreground">
+            <Text fontSize={11} lineHeight="14px" fontWeight="700" color="foreground">
               Hoje
             </Text>
           ) : null}
@@ -25,7 +25,7 @@ export const ThermometerStrip = ({ tier }: { tier: Tier }) => (
           />
           <Text
             fontSize={11}
-            lineHeight={14}
+            lineHeight="14px"
             fontWeight={current ? "700" : "400"}
             color={current ? "foreground" : "mutedForeground"}
             numberOfLines={1}

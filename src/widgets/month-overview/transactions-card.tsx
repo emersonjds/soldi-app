@@ -64,7 +64,7 @@ export const TransactionsCard = ({ month }: { month: string }) => {
         accessibilityRole="link"
         hitSlop={12}
         fontSize={14}
-        lineHeight={20}
+        lineHeight="20px"
         fontWeight="600"
         color="brand"
         onPress={() => router.push("/transactions")}

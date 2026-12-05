@@ -29,7 +29,7 @@ export const TierPill = ({ tier, size = "default" }: { tier: Tier; size?: "defau
       <View testID="tier-dot" w={compact ? 6 : 8} h={compact ? 6 : 8} rounded="full" bg={TIER_TOKEN[tier]} />
       <Text
         fontSize={compact ? 11 : 12}
-        lineHeight={compact ? 14 : 16}
+        lineHeight={compact ? "14px" : "16px"}
         fontWeight="600"
         color={`${TIER_TOKEN[tier]}Foreground` as const}
       >

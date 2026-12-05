@@ -13,11 +13,11 @@ export const SectionHeader = ({
 }) => (
   <XStack items="center" justify="space-between" gap={8}>
     <YStack flex={1}>
-      <Text accessibilityRole="header" fontSize={16} lineHeight={24} fontWeight="600" color="foreground">
+      <Text accessibilityRole="header" fontSize={16} lineHeight="24px" fontWeight="600" color="foreground">
         {title}
       </Text>
       {caption ? (
-        <Text fontSize={11} lineHeight={14} fontWeight="500" color={"mutedForeground"}>
+        <Text fontSize={11} lineHeight="14px" fontWeight="500" color={"mutedForeground"}>
           {caption}
         </Text>
       ) : null}

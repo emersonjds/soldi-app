@@ -21,7 +21,7 @@ const Figure = ({ icon, label, children }: { icon: ReactNode; label: string; chi
   <YStack flex={1} gap={4}>
     <XStack items="center" gap={4}>
       {icon}
-      <Text fontSize={12} lineHeight={16} color="mutedForeground">
+      <Text fontSize={12} lineHeight="16px" color="mutedForeground">
         {label}
       </Text>
     </XStack>
@@ -56,7 +56,7 @@ export const HeroCard = ({ month }: { month: string }) => {
   return (
     <YStack gap={12}>
       <Card>
-        <Text fontSize={14} lineHeight={20} color="mutedForeground">
+        <Text fontSize={14} lineHeight="20px" color="mutedForeground">
           {month < todayISO().slice(0, 7) ? "Fechou o mês com" : "Saldo hoje"}
         </Text>
         <Money amount={view.balance_today} size="hero" />
@@ -73,7 +73,7 @@ export const HeroCard = ({ month }: { month: string }) => {
           <Figure icon={<Trend size={16} color={color.mutedForeground.val} />} label="Projetado">
             <Money amount={view.projected_balance} />
             <TierPill tier={view.projected_tier} size="compact" />
-            <Text fontSize={11} lineHeight={14} color="mutedForeground">
+            <Text fontSize={11} lineHeight="14px" color="mutedForeground">
               no fim do mês
             </Text>
           </Figure>
@@ -87,7 +87,7 @@ export const HeroCard = ({ month }: { month: string }) => {
         ) : null}
         {split ? (
           <YStack gap={8}>
-            <Text fontSize={14} lineHeight={20} fontWeight="600" color="foreground">
+            <Text fontSize={14} lineHeight="20px" fontWeight="600" color="foreground">
               Para onde foi a entrada
             </Text>
             <StackedBar segments={split.segments} />
