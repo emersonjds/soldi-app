@@ -55,6 +55,7 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
           name="name"
           render={({ field }) => (
             <Input
+              testID="bill-name"
               accessibilityLabel="Nome"
               value={field.value}
               onChangeText={field.onChange}
@@ -111,6 +112,7 @@ export const EditBillSheet = ({ bill, onClose }: { bill?: Bill; onClose: () => v
           name="dueDay"
           render={({ field }) => (
             <Input
+              testID="bill-due-day"
               accessibilityLabel="Dia do vencimento"
               value={field.value}
               onChangeText={field.onChange}
