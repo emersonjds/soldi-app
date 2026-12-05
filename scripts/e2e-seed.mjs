@@ -21,7 +21,7 @@ if (!(await reachable(`${API}/api/health`))) {
   fail(`soldi-api is not answering at ${API}/api/health. Start it first (docs/e2e.md).`);
 }
 if (!(await reachable(`${METRO}/status`))) {
-  fail(`Metro is not answering at ${METRO}. Start it with \`npx expo start\` (docs/e2e.md).`);
+  fail(`Metro is not answering at ${METRO}. Start it with \`bunx expo start\` (docs/e2e.md).`);
 }
 
 let cookie = "";

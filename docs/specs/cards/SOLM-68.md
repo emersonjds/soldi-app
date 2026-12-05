@@ -120,4 +120,4 @@ SOLM-33 (edit, swipe, undo), SOLM-34 (Posso comprar, `isFlat`/`withDraft`), SOLM
 
 ## Gate (§3.6) and review
 
-`npm run typecheck` · `npm run lint` · `npm test -- --coverage` (≥ 90% four metrics) · `npx expo-doctor`. `qa` (diff > 150 lines, money derivations); `pixel` on Mês at 375 and 428, light (new kit components), including the 390×844 above-the-fold check.
+`bun run typecheck` · `bun run lint` · `bun run test -- --coverage` (≥ 90% four metrics) · `bunx expo-doctor`. `qa` (diff > 150 lines, money derivations); `pixel` on Mês at 375 and 428, light (new kit components), including the 390×844 above-the-fold check.
