@@ -21,4 +21,10 @@ describe("TabAddButton", () => {
     expect(router.push).toHaveBeenCalledWith("/add-transaction");
     expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
   });
+
+  it("keeps a 48 px touch target", async () => {
+    await render(<TabAddButton />, { wrapper: createWrapper() });
+
+    expect(screen.getByRole("button", { name: "Lançar" })).toHaveProp("className", expect.stringContaining("size-12"));
+  });
 });

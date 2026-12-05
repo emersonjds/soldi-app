@@ -37,6 +37,7 @@ describe("Money", () => {
     await render(<Money amount="6361.60" tone="income" />, { wrapper: createWrapper() });
     const money = screen.getByLabelText("mais 6.361 reais e 60 centavos");
     expect(money).toHaveTextContent("+R$ 6.361,60");
+    expect(money).toHaveProp("className", expect.stringContaining("text-income-text"));
   });
 
   it("shows expense and muted amounts", async () => {
@@ -47,8 +48,12 @@ describe("Money", () => {
       </>,
       { wrapper: createWrapper() },
     );
-    expect(screen.getByLabelText("149 reais e 90 centavos")).toHaveTextContent("R$ 149,90");
-    expect(screen.getByLabelText("20 reais")).toHaveTextContent("R$ 20,00");
+    const expense = screen.getByLabelText("149 reais e 90 centavos");
+    const muted = screen.getByLabelText("20 reais");
+    expect(expense).toHaveTextContent("R$ 149,90");
+    expect(expense).toHaveProp("className", expect.stringContaining("text-expense-text"));
+    expect(muted).toHaveTextContent("R$ 20,00");
+    expect(muted).toHaveProp("className", expect.stringContaining("text-muted-foreground"));
   });
 
   it("splits the hero amount into reais and raised cents", async () => {
