@@ -7,7 +7,7 @@ import type { DraftRow, MonthAhead } from "@/entities/forecast/months-ahead";
 import { useSettings } from "@/entities/settings/model";
 import { monthName, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
-import { cents, fromCents, TIER_LABEL } from "@/shared/lib/tier";
+import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
@@ -21,7 +21,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { draftRows, parcelasHelper, simulate } from "./model";
+import { draftRows, parcelasHelper, simulate, verdict } from "./model";
 
 const MAX_PARCELAS = 12;
 
@@ -70,34 +70,33 @@ const ParcelasStepper = ({ amountCents, count, onChange }: StepperProps) => (
   </Card>
 );
 
-const Verdict = ({ firstRed, tightest }: ReturnType<typeof simulate>) => {
-  if (firstRed)
-    return (
-      <View accessibilityLiveRegion="polite" className="flex-row items-center gap-3 bg-tier-red-soft p-4">
-        <Icon as={TriangleAlert} size={24} className="text-tier-red" />
-        <Text className="flex-1 text-body-md font-semibold text-tier-red-foreground">
-          {`Em ${monthName(firstRed.month)} você fica no vermelho: ${formatBRL(firstRed.low)}`}
-        </Text>
-      </View>
-    );
-  return (
-    <View accessibilityLiveRegion="polite" className="flex-row items-center gap-3 bg-tier-green-soft p-4">
+type VerdictProps = NonNullable<ReturnType<typeof verdict>>;
+
+/** web's budget verdict: red when a month in the purchase's window turns red, green otherwise; notes under the title. */
+const Verdict = ({ first, title, notes }: VerdictProps) => (
+  <View
+    accessibilityLiveRegion="polite"
+    className={cn("flex-row items-center gap-3 p-4", first ? "bg-tier-red-soft" : "bg-tier-green-soft")}
+  >
+    {first ? (
+      <Icon as={TriangleAlert} size={24} className="text-tier-red" />
+    ) : (
       <View className="size-9 items-center justify-center rounded-full bg-brand">
         <Icon as={Check} size={20} className="text-brand-foreground" />
       </View>
-      <View className="flex-1 gap-0.5">
-        <Text className="text-body-md font-semibold text-foreground">Cabe no seu mês</Text>
-        {tightest ? (
-          <Text className="text-body-md text-muted-foreground">
-            O mês mais apertado fica em{" "}
-            <Text className="text-body-md font-semibold text-foreground">{formatBRL(tightest.low)}</Text>
-            {` (${TIER_LABEL[tightest.lowest]})`}
-          </Text>
-        ) : null}
-      </View>
+    )}
+    <View className="flex-1 gap-0.5">
+      <Text className={cn("text-body-md font-semibold", first ? "text-tier-red-foreground" : "text-foreground")}>
+        {title}
+      </Text>
+      {notes.map((note) => (
+        <Text key={note} className="text-body-md text-muted-foreground">
+          {note}
+        </Text>
+      ))}
     </View>
-  );
-};
+  </View>
+);
 
 /** The purchase over the 12-month forecast; reads only, nothing is written (D16). */
 const Result = ({ rows }: { rows: DraftRow[] }) => {
@@ -119,9 +118,9 @@ const Result = ({ rows }: { rows: DraftRow[] }) => {
     );
   if (!forecastQuery.data || !settingsQuery.data) return <Skeleton className="h-64" />;
 
-  const result = simulate(forecastQuery.data, rows, settingsQuery.data);
-  const { before, after, firstRed, tightest } = result;
-  if (!tightest)
+  const { before, after, tightest } = simulate(forecastQuery.data, rows, settingsQuery.data);
+  const budget = verdict(forecastQuery.data, rows, settingsQuery.data);
+  if (!tightest || !budget)
     return (
       <Card>
         <EmptyState
@@ -132,17 +131,17 @@ const Result = ({ rows }: { rows: DraftRow[] }) => {
         />
       </Card>
     );
-  const markedMonth = firstRed ?? tightest;
+  const markedMonth = budget.first ?? tightest.month;
 
   return (
     <Card className="gap-0 overflow-hidden p-0">
-      <Verdict {...result} />
+      <Verdict {...budget} />
       <View className="border-t border-border p-4">
         <MiniLineChart
           labels={after.map((month) => shortMonth(month.month))}
           muted={{ label: "Sem a compra", values: before.map(centsOf) }}
           brand={{ label: "Com a compra", values: after.map(centsOf) }}
-          marked={{ index: after.indexOf(markedMonth), alert: Boolean(firstRed) }}
+          marked={{ index: after.findIndex((month) => month.month === markedMonth), alert: Boolean(budget.first) }}
         />
       </View>
     </Card>

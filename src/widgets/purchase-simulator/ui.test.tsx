@@ -75,7 +75,7 @@ describe("PurchaseSimulator", () => {
     expect(simular()).toBeDisabled();
     await typeAmount(user, "5");
     expect(simular()).toBeEnabled();
-    expect(screen.queryByText("Cabe no seu mês")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Cabe no orçamento: nenhum mês fica no vermelho.")).not.toBeOnTheScreen();
   });
 
   it("fits R$ 1.000,00 em 10× and writes nothing", async () => {
@@ -90,8 +90,7 @@ describe("PurchaseSimulator", () => {
     expect(screen.getByText(/^10× R\$\s100,00$/)).toBeOnTheScreen();
     await user.press(simular());
 
-    expect(await screen.findByText("Cabe no seu mês")).toBeOnTheScreen();
-    expect(screen.getByText(/O mês mais apertado fica em R\$\s820,00 \(Apertado\)/)).toBeOnTheScreen();
+    expect(await screen.findByText("Cabe no orçamento: nenhum mês fica no vermelho.")).toBeOnTheScreen();
     expect(screen.getByText("Sem a compra")).toBeOnTheScreen();
     expect(screen.getByText("Com a compra")).toBeOnTheScreen();
     expect(screen.getByText("fev")).toBeOnTheScreen();
@@ -104,12 +103,33 @@ describe("PurchaseSimulator", () => {
 
     await typeAmount(user, "4", "0", "0", "0", "0", "0");
     await user.press(simular());
-    expect(await screen.findByText(/Em dezembro você fica no vermelho: -R\$\s1\.000,00/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Em Dezembro você fica no vermelho: -R\$\s1\.000,00/)).toBeOnTheScreen();
     expect(screen.getByTestId("chart-alert-icon", { includeHiddenElements: true })).toBeTruthy();
 
     await user.press(screen.getByLabelText("Alterar valor"));
     await user.press(screen.getByLabelText("Apagar"));
-    expect(await screen.findByText("Cabe no seu mês")).toBeOnTheScreen();
+    expect(await screen.findByText("Cabe no orçamento: nenhum mês fica no vermelho.")).toBeOnTheScreen();
+  });
+
+  it("names a month already red without the purchase apart, never as a new red month", async () => {
+    mockApi(
+      forecastFixture("2026-12-05", "2026-12-05", "2027-11-30", [
+        ["2026-12-05", "3000.00"],
+        ["2027-02-15", "-100.00"],
+        ["2027-02-25", "3000.00"],
+      ]),
+    );
+    const user = await renderSimulator();
+
+    await typeAmount(user, "3", "0", "0", "0");
+    await user.press(screen.getByText("Parcelado"));
+    await user.press(screen.getByLabelText("Mais uma parcela"));
+    await user.press(simular());
+
+    expect(await screen.findByText("Cabe no orçamento: nenhum mês fica no vermelho.")).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^Fevereiro já estava no vermelho sem a compra; com ela, o menor saldo vai a -R\$\s130,00\.$/),
+    ).toBeOnTheScreen();
   });
 
   it("shows the last parcela when the split leaves a remainder and clamps the stepper", async () => {
@@ -134,13 +154,13 @@ describe("PurchaseSimulator", () => {
 
     await typeAmount(user, "4", "0", "0", "0", "0", "0");
     await user.press(simular());
-    expect(await screen.findByText(/Em dezembro/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Em Dezembro/)).toBeOnTheScreen();
     expect(screen.queryByText("Ontem")).not.toBeOnTheScreen();
 
     await user.press(screen.getByText("Escolher data"));
     await user.press(screen.getByLabelText("Confirmar data 5/10"));
     expect(await screen.findByText("20/02")).toBeOnTheScreen();
-    expect(await screen.findByText(/Em fevereiro você fica no vermelho: -R\$\s2\.880,00/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Em Fevereiro você fica no vermelho: -R\$\s2\.880,00/)).toBeOnTheScreen();
   });
 
   it("shows the standard error in the result area and retries", async () => {

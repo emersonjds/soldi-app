@@ -1,6 +1,6 @@
 import { forecastFixture, WEB_BOUNDS } from "@/entities/forecast/fixtures";
 
-import { draftRows, parcelasHelper, simulate } from "./model";
+import { draftRows, parcelasHelper, simulate, verdict } from "./model";
 
 /** R$ 3.000,00 all year, fevereiro dipping to R$ 1.120,00 from the 15th to the 24th. */
 const DIP = forecastFixture("2026-12-05", "2026-12-05", "2027-11-30", [
@@ -39,7 +39,6 @@ describe("simulate", () => {
   it("fits R$ 1.000,00 em 10×: the tightest month after it is fevereiro at R$ 820,00 Apertado", () => {
     const result = simulate(DIP, draftRows({ amountCents: 100_000, date: "2026-12-05", count: 10 }), WEB_BOUNDS);
 
-    expect(result.firstRed).toBeUndefined();
     expect(result.tightest).toEqual({ month: "2027-02", lowest: "yellow", low: "820.00", redDays: 0 });
     expect(result.before.map((month) => month.month)).toHaveLength(12);
     expect(result.before[2].low).toBe("1120.00");
@@ -59,13 +58,7 @@ describe("simulate", () => {
     ]);
   });
 
-  it("names the first month a purchase à vista takes below zero and its lowest balance", () => {
-    const result = simulate(DIP, draftRows({ amountCents: 400_000, date: "2026-12-05", count: 1 }), WEB_BOUNDS);
-
-    expect(result.firstRed).toMatchObject({ month: "2026-12", low: "-1000.00", lowest: "red" });
-  });
-
-  it("does not call a month already below zero without the purchase a new red month", () => {
+  it("keeps the tightest month when it was already below zero without the purchase", () => {
     const alreadyRed = forecastFixture("2026-12-05", "2026-12-05", "2027-11-30", [
       ["2026-12-05", "3000.00"],
       ["2027-02-15", "-100.00"],
@@ -73,7 +66,6 @@ describe("simulate", () => {
     ]);
     const result = simulate(alreadyRed, draftRows({ amountCents: 5_000, date: "2026-12-05", count: 1 }), WEB_BOUNDS);
 
-    expect(result.firstRed).toBeUndefined();
     expect(result.tightest).toMatchObject({ month: "2027-02", low: "-150.00", lowest: "light_red" });
   });
 
@@ -88,6 +80,70 @@ describe("simulate", () => {
     const result = simulate({ today: "2026-12-05", days: [] }, [], WEB_BOUNDS);
 
     expect(result.tightest).toBeNull();
-    expect(result.firstRed).toBeUndefined();
+  });
+});
+
+/** web's projection forecast: R$ 3.000,00 from 10/11, março dipping to `march` from the 15th to the 24th. */
+const march = (low: string) =>
+  forecastFixture("2026-11-10", "2026-11-10", "2027-10-31", [
+    ["2026-11-10", "3000.00"],
+    ["2027-03-15", low],
+    ["2027-03-25", "3000.00"],
+  ]);
+
+describe("verdict", () => {
+  it.each([
+    {
+      case: "6× R$ 2.400,00 over a março at R$ 1.500,00: março turns red",
+      forecast: march("1500.00"),
+      purchase: { amountCents: 240_000, date: "2026-11-10", count: 6 },
+      first: "2027-03",
+      title: /^Em Março você fica no vermelho: -R\$\s500,00$/,
+      notes: [],
+    },
+    {
+      case: "10× R$ 2.400,00 fits",
+      forecast: march("1500.00"),
+      purchase: { amountCents: 240_000, date: "2026-11-10", count: 10 },
+      first: null,
+      title: /^Cabe no orçamento: nenhum mês fica no vermelho\.$/,
+      notes: [],
+    },
+    {
+      case: "à vista today: a month it turns red after the last parcela's is outside the verdict",
+      forecast: march("200.00"),
+      purchase: { amountCents: 50_000, date: "2026-11-10", count: 1 },
+      first: null,
+      title: /^Cabe no orçamento: nenhum mês fica no vermelho\.$/,
+      notes: [],
+    },
+    {
+      case: "6× R$ 2.400,00 over a março already at -R$ 100,00: no new red month, março named apart",
+      forecast: march("-100.00"),
+      purchase: { amountCents: 240_000, date: "2026-11-10", count: 6 },
+      first: null,
+      title: /^Cabe no orçamento: nenhum mês fica no vermelho\.$/,
+      notes: [/^Março já estava no vermelho sem a compra; com ela, o menor saldo vai a -R\$\s2\.100,00\.$/],
+    },
+    {
+      case: "12× from dezembro past the forecast: fits until its last month",
+      forecast: march("1500.00"),
+      purchase: { amountCents: 120_000, date: "2026-12-10", count: 12 },
+      first: null,
+      title: /^Até Outubro\/2027, nenhum mês fica no vermelho\.$/,
+      notes: [/^As parcelas depois de Outubro\/2027 ficam fora da projeção\.$/],
+    },
+  ])("$case", ({ forecast, purchase, first, title, notes }) => {
+    const result = verdict(forecast, draftRows(purchase), WEB_BOUNDS);
+
+    expect(result?.first).toBe(first);
+    expect(result?.title).toMatch(title);
+    expect(result?.notes).toEqual(notes.map((note) => expect.stringMatching(note)));
+  });
+
+  it("is null when no day of the forecast falls from today's month to the last parcela's", () => {
+    const late = forecastFixture("2026-11-10", "2027-01-15", "2027-10-31", [["2027-01-15", "3000.00"]]);
+
+    expect(verdict(late, draftRows({ amountCents: 1_000, date: "2026-11-10", count: 1 }), WEB_BOUNDS)).toBeNull();
   });
 });
