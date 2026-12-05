@@ -24,11 +24,15 @@ name: Month
     commands:
       - tapOn: Mês anterior
 - assertVisible: novembro de 2026
-- assertVisible: Saldo hoje
-- assertVisible: R\$.1\.457,50
+# Past the seed month the hero reads "Fechou o mês com".
+- assertVisible: (Saldo hoje|Fechou o mês com)
+# Money reads its amount in words to VoiceOver, which is what Maestro matches.
+- assertVisible: 1.457 reais e 50 centavos
 - tapOn: Próximo mês
 - assertVisible: dezembro de 2026
 - tapOn: Mês anterior
 - assertVisible: novembro de 2026
+- takeScreenshot: .maestro/screenshots/month
+- tapOn: "Ajustes, tab.*"
 - tapOn: Sair
 - assertVisible: Entrar
