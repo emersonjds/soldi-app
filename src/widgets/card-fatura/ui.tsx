@@ -1,5 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import { router, Stack } from "expo-router";
+import { Pencil } from "lucide-react-native";
 import { View } from "react-native";
 
 import { faturaDates, faturaStatus } from "@/entities/bill/fatura";
@@ -8,12 +9,15 @@ import { FaturaStatusPill } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { groupByDay } from "@/entities/transaction/day-groups";
 import { TransactionRow } from "@/entities/transaction/ui";
+import { PayFaturaButton } from "@/features/pay-fatura/ui";
 import type { Schemas } from "@/shared/api/client";
 import { addMonths, dayLabel, dayMonth, monthName, todayISO } from "@/shared/lib/date";
 import { cents } from "@/shared/lib/tier";
+import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { DayHeader } from "@/shared/ui/day-header";
 import { ErrorState } from "@/shared/ui/error-state";
+import { Icon } from "@/shared/ui/icon";
 import { Money } from "@/shared/ui/money";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
@@ -102,8 +106,30 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title: card?.name ?? "Fatura" }} />
+      <Stack.Screen
+        options={{
+          title: card?.name ?? "Fatura",
+          headerRight: card
+            ? () => (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  accessibilityLabel="Editar cartão"
+                  className="h-11 w-11"
+                  onPress={() => router.push({ pathname: "/cards/[id]/edit", params: { id: card.id } })}
+                >
+                  <Icon as={Pencil} size={20} className="text-foreground" />
+                </Button>
+              )
+            : undefined,
+        }}
+      />
       {body()}
+      {row && fatura.data ? (
+        <View className="border-t border-border bg-background px-4 pt-3 pb-8">
+          <PayFaturaButton row={row} total={fatura.data.total} />
+        </View>
+      ) : null}
     </View>
   );
 };

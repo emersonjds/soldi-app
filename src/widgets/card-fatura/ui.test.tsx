@@ -1,5 +1,6 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { router } from "expo-router";
+import type { ReactNode } from "react";
 
 import type { Bill, BillOfMonth } from "@/entities/bill/model";
 import { api, type Schemas } from "@/shared/api/client";
@@ -7,7 +8,15 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { CardFatura } from "./ui";
 
-jest.mock("expo-router", () => ({ router: { push: jest.fn() }, Stack: { Screen: () => null } }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn() },
+  // The header's right button, rendered inline so a test can press it.
+  Stack: { Screen: ({ options }: { options: { headerRight?: () => ReactNode } }) => options.headerRight?.() ?? null },
+}));
+jest.mock("expo-haptics", () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
+}));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -162,11 +171,28 @@ describe("CardFatura", () => {
     expect(await screen.findByLabelText("Fatura paga")).toBeOnTheScreen();
   });
 
-  it("says when the card has no compras this month", async () => {
+  it("says when the card has no compras this month, with nothing to pay", async () => {
     mockApi({ fatura: { ...fatura, total: "0.00", entries: [] }, month: monthOf([]) });
     await renderFatura();
 
     expect(await screen.findByText("Nenhuma compra neste cartão em novembro.")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Pagar fatura" })).not.toBeOnTheScreen();
+  });
+
+  it("pins Pagar fatura under the compras", async () => {
+    mockApi();
+    await renderFatura();
+
+    expect(await screen.findByRole("button", { name: "Pagar fatura" })).toBeEnabled();
+  });
+
+  it("edits the card from the header", async () => {
+    mockApi();
+    const user = await renderFatura();
+
+    await user.press(await screen.findByRole("button", { name: "Editar cartão" }));
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/cards/[id]/edit", params: { id: "card-nubank" } });
   });
 
   it("shows offline with a retry when the fatura fails to load", async () => {
