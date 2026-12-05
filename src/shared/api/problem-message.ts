@@ -16,6 +16,16 @@ const RULE_COPY = new Map(
     "repeat-not-allowed-on-bill-payment": "Pagamento de conta fixa não se repete.",
     "repeat-not-allowed-on-cofrinho-withdrawal": "Resgate não se repete.",
     "rate-limited": "Muitas tentativas. Espere um pouco e tente de novo.",
+    "cofrinho-not-empty": "Esvazie o cofrinho antes de excluir.",
+    "cofrinho-has-bill": "Uma conta fixa usa este cofrinho.",
+    "category-has-entries": "Tem lançamentos: não dá para mover para Economia.",
+    "cofrinho-stays": "Um cofrinho fica sempre em Economia.",
+    "nested-subcategory": "Uma subcategoria não pode ter subcategorias.",
+    "kind-locked": "Essa categoria não muda de tipo.",
+    "category-has-bills": "Uma conta fixa usa esta categoria: ela não vira Diário.",
+    "category-has-card-entries": "Tem compras no cartão nesta categoria: ela fica em Diário.",
+    "color-taken": "Outra categoria deste tipo já usa essa cor.",
+    "palette-full": "As 24 cores já estão em uso neste tipo.",
   }),
 );
 

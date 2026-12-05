@@ -45,6 +45,9 @@ export default function RootLayout() {
           <Stack.Screen name="add-transaction" options={FORM_SHEET} />
           <Stack.Screen name="bills" options={{ ...nativeHeader, title: "Contas fixas" }} />
           <Stack.Screen name="cards" options={{ ...nativeHeader, title: "Cartões" }} />
+          <Stack.Screen name="categories" options={{ ...nativeHeader, title: "Categorias" }} />
+          <Stack.Screen name="categories/new" options={FORM_SHEET} />
+          <Stack.Screen name="categories/[id]/edit" options={FORM_SHEET} />
           <Stack.Screen name="cards/[id]/index" options={{ ...nativeHeader, title: "Fatura" }} />
           <Stack.Screen name="cards/new" options={FORM_SHEET} />
           <Stack.Screen name="cards/[id]/edit" options={FORM_SHEET} />

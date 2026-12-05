@@ -24,6 +24,17 @@ export const useToastStore = create<ToastState>()((set, get) => ({
   },
 }));
 
+/** Hides (`pending`) or shows again rows of every list that filters by `pendingIds`. */
+export const setPending = (ids: string[], pending: boolean) =>
+  useToastStore.setState(({ pendingIds }) => {
+    const next = new Set(pendingIds);
+    for (const id of ids) {
+      if (pending) next.add(id);
+      else next.delete(id);
+    }
+    return { pendingIds: next };
+  });
+
 /** Pinned above the tab bar on the root screen; it outlives the form sheet that asked for it. */
 export const ToastHost = () => {
   const toast = useToastStore((state) => state.toast);

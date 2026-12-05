@@ -1,7 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
-import { useToastStore } from "@/shared/ui/undo-toast";
+import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
 /** `month` is `YYYY-MM`; `categoryId` narrows the list to one category. Rows pending a delete stay out. */
 export const useTransactions = (month: string, categoryId?: string) => {
@@ -42,16 +42,6 @@ export const useUpdateTransaction = () => {
     onSuccess: () => void refreshLedger(queryClient),
   });
 };
-
-const setPending = (ids: string[], pending: boolean) =>
-  useToastStore.setState(({ pendingIds }) => {
-    const next = new Set(pendingIds);
-    for (const id of ids) {
-      if (pending) next.add(id);
-      else next.delete(id);
-    }
-    return { pendingIds: next };
-  });
 
 /** `hidden`: the ids `hideTransactions` returned, shown again once the server answered. */
 type Deletion = Target & { hidden: string[] };

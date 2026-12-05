@@ -6,6 +6,7 @@ import {
   CreditCard,
   type LucideIcon,
   ReceiptText,
+  Tags,
   Thermometer,
   Trash2,
   UserRound,
@@ -49,7 +50,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </View>
 );
 
-// ponytail: Categorias and Cor do app join when their screens ship (SOLM-38).
+// ponytail: Cor do app joins when its screen ships.
 /** Ajustes: grouped rows to each settings screen, Sair and the app version. */
 export const SettingsMenu = () => {
   const session = useSession();
@@ -63,6 +64,7 @@ export const SettingsMenu = () => {
         <Section title="Organização">
           <MenuRow icon={ReceiptText} title="Contas fixas" onPress={() => router.push("/bills")} />
           <MenuRow icon={CreditCard} title="Cartões" onPress={() => router.push("/cards")} />
+          <MenuRow icon={Tags} title="Categorias" onPress={() => router.push("/categories")} />
         </Section>
         <Section title="Termômetro">
           <MenuRow
