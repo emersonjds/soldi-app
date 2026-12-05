@@ -1,10 +1,6 @@
-import { ApiError, api, apiBaseUrl, dataOrThrow, okOrThrow } from "./client";
+import * as SecureStore from "expo-secure-store";
 
-jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn().mockResolvedValue("soldi_session=abc123"),
-  setItemAsync: jest.fn(),
-  deleteItemAsync: jest.fn(),
-}));
+import { ApiError, api, apiBaseUrl, dataOrThrow, okOrThrow } from "./client";
 
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -74,7 +70,12 @@ describe("api", () => {
 
   // iOS's native cookie jar would add the same cookie to the stored one, joined by a comma the API rejects
   // with 401, which clears the stored session and sends a relaunch to Entrar instead of the lock screen.
-  it("sends only the stored session cookie, never the native cookie jar's", async () => {
+  it("sends only the stored session and device cookies, never the native cookie jar's", async () => {
+    const stored: Record<string, string> = {
+      "soldi-session-cookie": "soldi_session=abc123",
+      "soldi-device-cookie": "soldi_device=dev1",
+    };
+    jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => stored[key] ?? null);
     const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
 
     await api.GET("/api/auth/me");
@@ -82,5 +83,6 @@ describe("api", () => {
     const [request] = fetchSpy.mock.calls[0];
     expect(request).toBeInstanceOf(Request);
     expect(request).toHaveProperty("credentials", "omit");
+    expect((request as Request).headers.get("cookie")).toBe("soldi_session=abc123; soldi_device=dev1");
   });
 });
