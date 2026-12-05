@@ -7,9 +7,9 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { type Bill, type BillOfMonth, useBills } from "@/entities/bill/model";
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
+import { useSelectedMonth } from "@/entities/month/selected-month";
 import { BillPayPill } from "@/features/pay-bill/ui";
 import type { Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -84,9 +84,9 @@ const BillRow = ({ item: { bill, row, category }, first, last }: BillRowProps) =
 };
 
 export const BillList = () => {
-  const currentMonth = todayISO().slice(0, 7);
+  const selectedMonth = useSelectedMonth((state) => state.month);
   const bills = useBills();
-  const month = useMonth(currentMonth);
+  const month = useMonth(selectedMonth);
   const categories = useCategories();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -99,7 +99,7 @@ export const BillList = () => {
   // Rows carried from an earlier month (D17) belong to Mês, not here.
   const items: BillItem[] = [...(bills.data ?? [])].sort(byActiveThenDueDay).map((bill) => ({
     bill,
-    row: month.data?.bills_of_month.find((row) => row.bill_id === bill.id && row.due_date.startsWith(currentMonth)),
+    row: month.data?.bills_of_month.find((row) => row.bill_id === bill.id && row.due_date.startsWith(selectedMonth)),
     category: categories.data?.find((candidate) => candidate.id === bill.category_id),
   }));
 
