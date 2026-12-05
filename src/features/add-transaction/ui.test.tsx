@@ -1,6 +1,6 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Platform, ScrollView } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
@@ -120,12 +120,13 @@ const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: str
 describe("AddTransactionSheet", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("orders amount, categories, date, keypad and Salvar top to bottom", async () => {
+  it("orders amount, categories and date, with the keypad and Salvar pinned under them", async () => {
     mockGet();
     await renderSheet();
 
+    // The pinned footer comes first in the tree and shows last: its column runs bottom to top.
     const landmarks = screen.getAllByText(/^(R\$|Categoria|Hoje|1|Salvar)$/, { includeHiddenElements: true });
-    expect(landmarks.map((node) => node.props.children)).toEqual(["R$", "Categoria", "Hoje", "1", "Salvar"]);
+    expect(landmarks.map((node) => node.props.children)).toEqual(["1", "Salvar", "R$", "Categoria", "Hoje"]);
   });
 
   it("shows only top-level everyday categories of the selected kind", async () => {
@@ -377,6 +378,23 @@ describe("AddTransactionSheet", () => {
     expect(post).toHaveBeenCalledWith("/api/transactions", {
       body: { amount: "100.00", category_id: "id-Mercado", kind: "daily", date: TODAY, note: null, installments: 3 },
     });
+  });
+
+  it("scrolls Repetir's options into view above the pinned keypad once, when it turns on", async () => {
+    mockGet();
+    // react-native's jest preset mocks every ScrollView instance method as one shared jest.fn.
+    const scrollToEnd = jest.mocked(ScrollView.prototype.scrollToEnd);
+    scrollToEnd.mockClear();
+    const { user } = await renderSheet();
+    const scroll = screen.getByTestId("lancar-scroll");
+
+    await fireEvent(scroll, "contentSizeChange", 390, 900);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await user.press(screen.getByLabelText("Repetir"));
+    await fireEvent(scroll, "contentSizeChange", 390, 1000);
+    await fireEvent(scroll, "contentSizeChange", 390, 1100);
+
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
   });
 
   it("counts past the chips on the stepper under Outro, within 2 to 60", async () => {
