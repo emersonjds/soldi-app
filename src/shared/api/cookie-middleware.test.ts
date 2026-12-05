@@ -31,6 +31,12 @@ describe("sessionCookieStore", () => {
     expect(mockedStore.setItemAsync).toHaveBeenCalledWith("soldi-device-cookie", "__Host-soldi_device=dev1");
   });
 
+  it("deletes the stored session when the API expires it instead of storing an empty pair", async () => {
+    await sessionCookieStore.save("__Host-soldi_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    expect(mockedStore.setItemAsync).not.toHaveBeenCalled();
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
+  });
+
   it("clears only the session cookie, keeping the trusted-device marker", async () => {
     await sessionCookieStore.clear();
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");

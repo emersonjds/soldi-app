@@ -23,8 +23,11 @@ export const sessionCookieStore = {
 
   async save(setCookieHeader: string): Promise<void> {
     for (const cookiePair of pairsOf(setCookieHeader)) {
-      const key = cookiePair.split("=")[0].endsWith("soldi_device") ? DEVICE_COOKIE_KEY : SESSION_COOKIE_KEY;
-      await SecureStore.setItemAsync(key, cookiePair);
+      const [name, value] = cookiePair.split("=");
+      const key = name.endsWith("soldi_device") ? DEVICE_COOKIE_KEY : SESSION_COOKIE_KEY;
+      // Sign-out, password change and account deletion expire the session with an empty value.
+      if (value) await SecureStore.setItemAsync(key, cookiePair);
+      else await SecureStore.deleteItemAsync(key);
     }
   },
 
