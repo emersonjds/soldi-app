@@ -39,15 +39,28 @@ This generates `ios/` (git-ignored, regenerated from `app.json`), installs the d
 bun run e2e
 ```
 
-It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed.mjs`: sign-up, onboarding with R$ 1.500,00 on 2026-11-01, one Diário expense of R$ 42,50 on 2026-11-10), then runs every flow in `.maestro/` with `E2E_EMAIL` and `E2E_PASSWORD`. Each run creates a new user, so it can repeat.
+It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed.mjs`: sign-up, onboarding with R$ 1.500,00 on 2026-11-01, one Diário expense of R$ 42,50 on 2026-11-10), then runs every flow in `.maestro/` through `scripts/device-check.sh` (a fresh user per flow) with `E2E_EMAIL` and `E2E_PASSWORD`. Each run creates a new user, so it can repeat.
 
 Run a single flow: `maestro test .maestro/month.yaml $(node scripts/e2e-seed.mjs)`.
+
+## Device check
+
+One flow on the booted simulator, with its screenshot kept, for checking a card on the device:
+
+```sh
+bash scripts/device-check.sh sign-in
+```
+
+- The dev client is built once (step 2); after that, start Metro from the card's worktree (`bunx expo start --dev-client`) so the simulator runs that card's code.
+- It fails fast without a booted simulator, seeds a fresh user (`scripts/e2e-seed.mjs`), runs `.maestro/<flow>.yaml` and prints `PASS <flow> <png>` or `FAIL <flow>: <failed step>`, exiting non-zero on failure.
+- Every flow ends with `takeScreenshot: <flow>`. Maestro writes it under `~/.maestro/tests/<run>/`; the script copies the newest `<flow>.png` to `.maestro/screenshots/` (git-ignored).
 
 ## Flows
 
 - `.maestro/sign-in.yaml`: wrong password shows the error, right password lands on Mês.
 - `.maestro/month.yaml`: Mês reaches novembro de 2026 with the seeded balance, moves to dezembro and back, and Sair returns to sign-in.
 - `.maestro/lancar.yaml`: Lançar types an amount, picks the seeded category and saves back to Mês.
+- `.maestro/relaunch-lock.yaml`: signs in, enrolls Face ID, relaunches with the stored session, meets the Face ID prompt, matches and lands on Mês. Run it through `scripts/device-check.sh`, which serves the Face ID calls.
 - `.maestro/bills.yaml`: Contas fixas from Mês "Ver todas" with the seeded Aluguel (fixed) and Luz (variable); Luz's Pagar opens the amount sheet; Nova conta fixa creates Internet, whose Pagar flips to Pago and back.
 
 Every UI card adds `.maestro/<feature>.yaml`. Assert on visible text and accessibility labels (or a `testID` when there is no text), never on screenshots. Flows start with `clearKeychain` and `launchApp: clearState: true`: the session cookie lives in the keychain, and without a stored session the Face ID gate does not show.
@@ -61,3 +74,5 @@ xcrun simctl spawn booted notifyutil -s com.apple.BiometricKit.enrollmentChanged
 xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit.enrollmentChanged
 xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit_Sim.fingerTouch.match
 ```
+
+Maestro has no Face ID command, but its `http.get` runs on the host: `scripts/device-check.sh` serves `http://localhost:8099/enroll` (the first two commands) and `/match` (the third), and a flow calls them with `evalScript: ${http.get('http://localhost:8099/match')}`. The prompt covers the lock screen, so assert `Face ID`, not "O Soldi está bloqueado".

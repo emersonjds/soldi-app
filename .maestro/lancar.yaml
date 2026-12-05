@@ -20,10 +20,10 @@ name: Lançar
 - assertVisible: Fechar
 - tapOn: "5"
 - assertVisible: R\$.0,05
-- takeScreenshot: .maestro/screenshots/lancar-sheet
+- takeScreenshot: lancar-sheet
 - tapOn: ${E2E_CATEGORY}
 - scrollUntilVisible:
     element: Salvar
 - tapOn: Salvar
 - assertVisible: Saldo hoje
-- takeScreenshot: .maestro/screenshots/lancar
+- takeScreenshot: lancar
