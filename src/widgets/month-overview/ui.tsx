@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 
@@ -36,7 +37,7 @@ export const MonthOverview = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <ScreenHeader title={firstName ? `Olá, ${firstName}` : "Olá"} />
+      <ScreenHeader title={firstName ? `Olá, ${firstName}` : "Olá"} onAvatarPress={() => router.push("/account")} />
       <ScrollView
         ref={scrollRef}
         testID="month-scroll"

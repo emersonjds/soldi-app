@@ -7,7 +7,7 @@ import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import { useLockStore } from "./lock";
-import { useSession, useSignIn, useSignOut } from "./model";
+import { useChangePassword, useSession, useSignIn, useSignOut, useUpdateName } from "./model";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
@@ -160,5 +160,53 @@ describe("useSignOut", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in"));
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
     expect(queryClient.getQueryData(["session"])).toBeUndefined();
+  });
+});
+
+describe("useUpdateName", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("saves the name and puts the answer in the session cache", async () => {
+    const renamed = { ...user, name: "Ana Paula" };
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: renamed, error: undefined, response: responseOf(200) });
+    const queryClient = createTestQueryClient();
+    const { result } = await renderHook(() => useUpdateName(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync("Ana Paula"));
+
+    expect(patch).toHaveBeenCalledWith("/api/me", { body: { name: "Ana Paula" } });
+    expect(queryClient.getQueryData(["session"])).toEqual(renamed);
+  });
+});
+
+describe("useChangePassword", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("sends the current and the new password", async () => {
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const { result } = await renderHook(() => useChangePassword(), { wrapper: createWrapper() });
+
+    await act(() => result.current.mutateAsync({ current_password: "old-secret", new_password: "new-secret" }));
+
+    expect(post).toHaveBeenCalledWith("/api/me/password", {
+      body: { current_password: "old-secret", new_password: "new-secret" },
+    });
+  });
+
+  it("fails with the problem when the current password is wrong", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: undefined,
+      error: { type: "urn:soldi:error:wrong-password", detail: "The current password is wrong." },
+      response: responseOf(422),
+    });
+    const { result } = await renderHook(() => useChangePassword(), { wrapper: createWrapper() });
+
+    await expect(
+      result.current.mutateAsync({ current_password: "x", new_password: "new-secret" }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });

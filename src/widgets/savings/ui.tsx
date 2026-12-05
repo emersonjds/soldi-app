@@ -193,7 +193,7 @@ export const SavingsScreen = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
-      <ScreenHeader title="Economia" />
+      <ScreenHeader title="Economia" onAvatarPress={() => router.push("/account")} />
       <ScrollView
         testID="savings-scroll"
         contentContainerClassName="grow gap-3 px-4 pb-6"

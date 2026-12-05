@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
+import { router as navigation } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { AppState, type AppStateStatus } from "react-native";
@@ -12,6 +13,8 @@ import MonthScreen from "@/app/(tabs)/month";
 import SavingsScreen from "@/app/(tabs)/savings";
 import SettingsScreen from "@/app/(tabs)/settings";
 import SpendingScreen from "@/app/(tabs)/spending";
+import AccountRoute from "@/app/account";
+import ChangePasswordScreen from "@/app/account/change-password";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
 import EditBillScreen from "@/app/bills/[id]/edit";
@@ -156,6 +159,8 @@ const appRoutes = {
   "(tabs)/add": AddTab,
   "(tabs)/savings": SavingsScreen,
   "(tabs)/settings": SettingsScreen,
+  account: AccountRoute,
+  "account/change-password": ChangePasswordScreen,
   "add-transaction": AddTransactionScreen,
   bills: BillsScreen,
   "bills/new": NewBillScreen,
@@ -656,6 +661,49 @@ describe("termômetro route", () => {
 
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByText("Crítico abaixo de")).not.toBeOnTheScreen();
+  });
+});
+
+describe("minha conta routes", () => {
+  beforeEach(() => jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["Mês", "/month"],
+    ["Para onde vai", "/spending"],
+    ["Economia", "/savings"],
+  ])("opens Minha conta from the avatar on %s and goes back to it", async (_tab, path) => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: path });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
+
+    expect(router.getPathname()).toBe("/account");
+    expect(await screen.findByRole("button", { name: "Nome, Ana" })).toBeOnTheScreen();
+    await act(() => navigation.back());
+    expect(router.getPathname()).toBe(path);
+  });
+
+  it("opens Alterar senha from the Senha row", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/account" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Senha" }));
+
+    expect(router.getPathname()).toBe("/account/change-password");
+    expect(screen.getByLabelText("Senha atual")).toBeOnTheScreen();
+  });
+
+  it.each(["/account", "/account/change-password"])("keeps a deep link to %s behind the lock screen", async (path) => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: path });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText("ana@example.com")).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText("Senha atual")).not.toBeOnTheScreen();
   });
 });
 

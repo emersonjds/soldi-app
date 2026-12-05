@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
 import { resetSelectedMonth } from "@/entities/month/@x/session";
-import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
+import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
 
 import { useLockStore } from "./lock";
@@ -53,3 +53,17 @@ export const useSignOut = () => {
     },
   });
 };
+
+export const useUpdateName = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => dataOrThrow(await api.PATCH("/api/me", { body: { name } })),
+    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+  });
+};
+
+/** The server keeps this session and signs out every other one. */
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: async (body: Schemas["ChangePassword"]) => okOrThrow(await api.POST("/api/me/password", { body })),
+  });
