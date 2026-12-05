@@ -162,112 +162,110 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
   const helper = dateHelper(transaction, date, scope);
   const locked = scopeLocked(transaction, date);
 
-  // react-native-screens stretches a form sheet's scroll view over the whole sheet: header and Salvar live inside it.
+  // react-native-screens resizes the first ScrollView it finds in a form sheet to the whole sheet (SOLM-82): the keypad
+  // and Salvar come first, pinned under the form by flex-col-reverse, same as Lançar.
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="gap-4 p-4 pb-8"
-      keyboardShouldPersistTaps="handled"
-    >
-      <SheetHeader title="Editar lançamento" onClose={onClose} />
-
-      {series ? (
-        <View className="gap-2 rounded-2xl border border-border bg-muted p-4">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="flex-1 text-label-md font-semibold text-foreground">
-              {series.open_ended ? "Parte de uma série" : `Parte de uma série de ${series.total}`}
-            </Text>
-            <Badge variant="outline" className="bg-card">
-              <Text>{seriesBadge(series)}</Text>
-            </Badge>
-          </View>
-          <ScopeRadios series={series} value={locked ? "this" : scope} onChange={setScope} locked={locked} />
-          {!series.open_ended && series.every === "month" ? (
-            <SeriesStepper
-              series={series}
-              months={months}
-              amountCents={amountCents}
-              onChange={(count) => form.setValue("months", count)}
-            />
-          ) : null}
-        </View>
-      ) : null}
-
-      <View className="gap-1 border-b border-border pb-3">
-        <AmountDisplay amountCents={amountCents} />
-        <FieldError message={errors.amountCents?.message} />
-      </View>
-
-      <View className="gap-1">
-        <SectionLabel>Categoria</SectionLabel>
-        {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
-        {categories.isError ? (
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
-            <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
-              <Text>Tentar de novo</Text>
-            </Button>
-          </View>
-        ) : null}
+    <View collapsable={false} className="flex-1 flex-col-reverse bg-background">
+      <View className="gap-2 border-t border-border bg-background p-4 pb-8">
         <Controller
           control={form.control}
-          name="categoryId"
-          render={({ field }) =>
-            // A cofrinho's deposit or resgate keeps its category (server rule).
-            transaction.cofrinho_id ? (
-              <CategoryChips categories={[transaction.category]} selectedId={field.value} onSelect={field.onChange} />
-            ) : (
-              <CategoryPicker
-                categories={categories.data ?? []}
-                kind={transaction.kind}
-                selectedId={field.value}
-                onSelect={field.onChange}
-              />
-            )
-          }
+          name="amountCents"
+          render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
         />
-        <FieldError message={errors.categoryId?.message} />
-      </View>
-
-      {transaction.kind === "daily" ? (
-        <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} />
-      ) : null}
-
-      <View className="gap-1">
-        <SectionLabel>Data</SectionLabel>
-        <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
-        {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
-      </View>
-
-      <View className="gap-1">
-        <SectionLabel>Observação</SectionLabel>
-        <Controller
-          control={form.control}
-          name="note"
-          render={({ field }) => (
-            <Input
-              value={field.value}
-              onChangeText={field.onChange}
-              accessibilityLabel="Observação"
-              maxLength={500}
-              className="h-12 rounded-xl"
-            />
-          )}
-        />
-      </View>
-
-      <Controller
-        control={form.control}
-        name="amountCents"
-        render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
-      />
-
-      <View className="gap-1">
         <FieldError message={submitError} />
         <Button className="h-13 rounded-[14px] bg-brand active:bg-brand-hover" disabled={pending} onPress={onSubmit}>
           {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
           <Text className="text-base leading-6 font-semibold text-brand-foreground">Salvar</Text>
         </Button>
+      </View>
+      <ScrollView className="flex-1" contentContainerClassName="gap-4 p-4 pb-8" keyboardShouldPersistTaps="handled">
+        <SheetHeader title="Editar lançamento" onClose={onClose} />
+
+        {series ? (
+          <View className="gap-2 rounded-2xl border border-border bg-muted p-4">
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="flex-1 text-label-md font-semibold text-foreground">
+                {series.open_ended ? "Parte de uma série" : `Parte de uma série de ${series.total}`}
+              </Text>
+              <Badge variant="outline" className="bg-card">
+                <Text>{seriesBadge(series)}</Text>
+              </Badge>
+            </View>
+            <ScopeRadios series={series} value={locked ? "this" : scope} onChange={setScope} locked={locked} />
+            {!series.open_ended && series.every === "month" ? (
+              <SeriesStepper
+                series={series}
+                months={months}
+                amountCents={amountCents}
+                onChange={(count) => form.setValue("months", count)}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
+        <View className="gap-1 border-b border-border pb-3">
+          <AmountDisplay amountCents={amountCents} />
+          <FieldError message={errors.amountCents?.message} />
+        </View>
+
+        <View className="gap-1">
+          <SectionLabel>Categoria</SectionLabel>
+          {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
+          {categories.isError ? (
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
+              <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
+                <Text>Tentar de novo</Text>
+              </Button>
+            </View>
+          ) : null}
+          <Controller
+            control={form.control}
+            name="categoryId"
+            render={({ field }) =>
+              // A cofrinho's deposit or resgate keeps its category (server rule).
+              transaction.cofrinho_id ? (
+                <CategoryChips categories={[transaction.category]} selectedId={field.value} onSelect={field.onChange} />
+              ) : (
+                <CategoryPicker
+                  categories={categories.data ?? []}
+                  kind={transaction.kind}
+                  selectedId={field.value}
+                  onSelect={field.onChange}
+                />
+              )
+            }
+          />
+          <FieldError message={errors.categoryId?.message} />
+        </View>
+
+        {transaction.kind === "daily" ? (
+          <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} />
+        ) : null}
+
+        <View className="gap-1">
+          <SectionLabel>Data</SectionLabel>
+          <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
+          {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
+        </View>
+
+        <View className="gap-1">
+          <SectionLabel>Observação</SectionLabel>
+          <Controller
+            control={form.control}
+            name="note"
+            render={({ field }) => (
+              <Input
+                value={field.value}
+                onChangeText={field.onChange}
+                accessibilityLabel="Observação"
+                maxLength={500}
+                className="h-12 rounded-xl"
+              />
+            )}
+          />
+        </View>
+
         <Button
           variant="ghost"
           className="h-11"
@@ -276,8 +274,8 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
         >
           <Text className="text-base leading-6 font-semibold text-destructive">Excluir</Text>
         </Button>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
