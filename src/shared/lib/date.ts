@@ -64,7 +64,7 @@ export const previousDay = (date: string) => {
 };
 
 /** `2027-02` → `28`. */
-const lastDay = (month: string) =>
+export const lastDay = (month: string) =>
   new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 
 /** The `count - 1` monthly dates after `date`, a day past a month's end on its last day; ported from web. */

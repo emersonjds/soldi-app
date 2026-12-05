@@ -3,6 +3,7 @@ import { act, render, screen, userEvent, waitFor } from "@testing-library/react-
 import type { Bill } from "@/entities/bill/model";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { EditBillSheet } from "./ui";
 
@@ -57,13 +58,11 @@ const refusal = {
 };
 
 const mockCategories = (fail = false) =>
-  jest
-    .spyOn(api, "GET")
-    .mockImplementation(() =>
-      fail
-        ? Promise.reject(new TypeError("Network request failed"))
-        : Promise.resolve({ data: categories, error: undefined, response: new Response() }),
-    );
+  jest.spyOn(api, "GET").mockImplementation((path) => {
+    if (fail) return Promise.reject(new TypeError("Network request failed"));
+    const data = path === "/api/months/{month}" ? { bills_of_month: [] } : categories;
+    return Promise.resolve({ data, error: undefined, response: new Response() });
+  });
 
 const renderSheet = async (bill?: Bill, readyText = "Aluguel") => {
   const onClose = jest.fn();
@@ -193,6 +192,19 @@ describe("EditBillSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says a bill cannot end before its paid months", async () => {
+    mockCategories();
+    jest.spyOn(api, "PATCH").mockResolvedValue({
+      ...refusal,
+      error: { ...refusal.error, errors: [{ field: "last_month", message: "must keep the paid months" }] },
+    });
+    const { user } = await renderSheet(rent);
+
+    await user.press(screen.getByText("Salvar"));
+
+    expect(await screen.findByText("Não dá para encerrar antes dos meses já pagos.")).toBeOnTheScreen();
+  });
+
   it("asks inside the sheet before pausing and sends only active false, once", async () => {
     mockCategories();
     let answerPatch: () => void = () => undefined;
@@ -249,6 +261,150 @@ describe("EditBillSheet", () => {
     await renderSheet({ ...rent, installments: 10, last_month: "2027-06" });
 
     expect(screen.queryByText("Pausar conta")).not.toBeOnTheScreen();
+  });
+
+  it("creates a parcelada bill: Parcelas and Parcela atual set its last month", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
+    mockCategories();
+    const post = jest.spyOn(api, "POST").mockReturnValue(reply(rent));
+    const { user, onClose } = await renderSheet();
+
+    await user.type(screen.getByLabelText("Nome"), "Notebook");
+    await typeAmount(user, "3", "0", "0", "0", "0");
+    await user.type(screen.getByLabelText("Dia do vencimento"), "20");
+    await user.press(screen.getByText("Internet"));
+    await user.press(screen.getByLabelText("É parcelada"));
+    expect(screen.getByTestId("bill-installments")).toHaveTextContent("12");
+    await user.press(screen.getByRole("button", { name: "Menos parcelas" }));
+    await user.press(screen.getByRole("button", { name: "Menos parcelas" }));
+    await user.press(screen.getByRole("button", { name: "Próxima parcela" }));
+    await user.press(screen.getByRole("button", { name: "Próxima parcela" }));
+    expect(screen.getByText("Parcela 3 de 10 · até jun 2027")).toBeOnTheScreen();
+    expect(screen.queryByText("Pausar conta")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/bills", {
+      body: {
+        name: "Notebook",
+        amount: "300.00",
+        due_day: 20,
+        category_id: "id-Internet",
+        installments: 10,
+        last_month: "2027-06-01",
+      },
+    });
+    jest.useRealTimers();
+  });
+
+  it("keeps Parcela atual within Parcelas", async () => {
+    mockCategories();
+    const { user } = await renderSheet({ ...rent, installments: 2, last_month: "2099-01-01" });
+
+    expect(screen.getByLabelText("É parcelada")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Próxima parcela" }));
+    await user.press(screen.getByRole("button", { name: "Próxima parcela" }));
+
+    expect(screen.getByTestId("bill-current")).toHaveTextContent("2");
+  });
+
+  it("leaves a parcelada's plan alone when only its name changes", async () => {
+    mockCategories();
+    const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply(rent));
+    const { user, onClose } = await renderSheet({ ...rent, installments: 10, last_month: "2027-06-01" });
+
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patch).toHaveBeenCalledWith(
+      ...patchOf({ name: "Aluguel", amount: "1234.56", due_day: 5, category_id: "id-Aluguel" }),
+    );
+  });
+
+  it("turns a parcelada into a conta fixa by dropping its plan", async () => {
+    mockCategories();
+    const patch = jest.spyOn(api, "PATCH").mockReturnValue(reply(rent));
+    const { user, onClose } = await renderSheet({ ...rent, installments: 10, last_month: "2027-06-01" });
+
+    await user.press(screen.getByLabelText("É parcelada"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patch).toHaveBeenCalledWith(
+      ...patchOf({
+        name: "Aluguel",
+        amount: "1234.56",
+        due_day: 5,
+        category_id: "id-Aluguel",
+        installments: null,
+        last_month: null,
+      }),
+    );
+  });
+
+  it("asks a due day before working out the last parcela", async () => {
+    mockCategories();
+    const post = jest.spyOn(api, "POST");
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByLabelText("É parcelada"));
+
+    expect(screen.queryByText(/até/)).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("excludes the bill behind an undo toast, deleting it only when the toast goes", async () => {
+    mockCategories();
+    const remove = jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const { user, onClose } = await renderSheet(rent);
+
+    expect(screen.queryByText("Excluir esta conta fixa")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Excluir esta conta fixa" }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(useToastStore.getState().pendingIds.has("bill-1")).toBe(true);
+    expect(useToastStore.getState().toast?.message).toBe("Conta fixa excluída");
+    expect(remove).not.toHaveBeenCalled();
+
+    await act(async () => useToastStore.getState().toast?.onExpire?.());
+
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}", { params: { path: { id: "bill-1" } } });
+    await waitFor(() => expect(useToastStore.getState().pendingIds.has("bill-1")).toBe(false));
+    useToastStore.setState({ toast: null });
+  });
+
+  it("brings the bill back on Desfazer without deleting it", async () => {
+    mockCategories();
+    const remove = jest.spyOn(api, "DELETE");
+    const { user } = await renderSheet(rent);
+
+    await user.press(screen.getByRole("button", { name: "Excluir esta conta fixa" }));
+    await act(async () => useToastStore.getState().toast?.onUndo?.());
+
+    expect(useToastStore.getState().pendingIds.has("bill-1")).toBe(false);
+    expect(remove).not.toHaveBeenCalled();
+    useToastStore.setState({ toast: null });
+  });
+
+  it("says so and brings the bill back when the delete fails", async () => {
+    mockCategories();
+    jest.spyOn(api, "DELETE").mockResolvedValue(refusal);
+    const { user } = await renderSheet(rent);
+
+    await user.press(screen.getByRole("button", { name: "Excluir esta conta fixa" }));
+    await act(async () => useToastStore.getState().toast?.onExpire?.());
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toast).toMatchObject({
+        message: "Não foi possível excluir a conta fixa.",
+        tone: "error",
+      }),
+    );
+    expect(useToastStore.getState().pendingIds.has("bill-1")).toBe(false);
+    useToastStore.setState({ toast: null });
   });
 
   it("types Nome and Dia do vencimento at 16 px", async () => {

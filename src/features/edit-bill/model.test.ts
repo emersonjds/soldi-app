@@ -33,6 +33,9 @@ describe("useEditBillForm", () => {
       dueDay: "5",
       categoryId: "id-Aluguel",
       variable: false,
+      parcelado: false,
+      installments: 12,
+      current: 1,
     });
   });
 

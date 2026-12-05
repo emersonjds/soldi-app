@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { monthViewFixture } from "@/entities/month/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
+import { setPending } from "@/shared/ui/undo-toast";
 
 import { BillsCard } from "./bills-card";
 
@@ -27,7 +28,19 @@ const renderCard = async () => {
 const internet = monthViewFixture.bills_of_month[3];
 
 describe("BillsCard", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    setPending([internet.bill_id], false);
+  });
+
+  it("hides a bill whose delete waits on the undo toast", async () => {
+    setPending([internet.bill_id], true);
+    mockMonth(monthViewFixture);
+    await renderCard();
+
+    expect(await screen.findByText("4 contas · 3 a pagar")).toBeOnTheScreen();
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
 
   it("counts every bill of the month and lists them by due date", async () => {
     mockMonth(monthViewFixture);
