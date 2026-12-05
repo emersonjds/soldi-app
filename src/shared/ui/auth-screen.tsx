@@ -13,7 +13,7 @@ type AuthScreenProps = { children: ReactNode; top?: ReactNode; contentClassName?
 /** Entrar, Criar conta and Redefinir senha: logo dots, "Soldi" and the tagline over a form the keyboard never covers. */
 export const AuthScreen = ({ children, top, contentClassName }: AuthScreenProps) => (
   <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : "height"}>
       {top}
       <ScrollView
         className="flex-1"
