@@ -71,6 +71,12 @@ export const useDeleteBill = () => {
 
 type Payment = { billId: string; month: string };
 
+/** Web `payDateFor`: the API dates a payment inside the row's month, so today there, else the row's due date. */
+export const payDateOf = (row: BillOfMonth) => {
+  const today = todayISO();
+  return today.startsWith(row.due_date.slice(0, 7)) ? today : row.due_date;
+};
+
 /**
  * Rewrites one row in every cached month that shows it (a carried row sits in the next month too) and hands back
  * how to undo it. The undo puts back only that row, so another payment still in flight keeps its own.
