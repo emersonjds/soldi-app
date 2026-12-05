@@ -82,7 +82,7 @@ describe("SettingsMenu", () => {
     ["Contas fixas", "/bills"],
     ["Faixas e saldo inicial", "/thermometer"],
     ["Apagar lançamentos", "/settings/erase-transactions"],
-    ["Tour de boas-vindas", "/tour"],
+    ["Tour de boas-vindas", "/tour?replay=1"],
     ["Minha conta", "/account"],
   ])("opens %s", async (label, route) => {
     mockApi();
