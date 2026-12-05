@@ -1,6 +1,6 @@
 # Soldi App (mobile)
 
-Native iOS/Android client for Soldi (personal-finance thermometer), consuming the same REST API as `soldi` (axum + OpenAPI). React Native + Expo (D61 in `soldi`'s `docs/specs/decisions.md`). Global rules in `~/.claude/CLAUDE.md` apply; this file holds only the delta.
+Native iOS/Android client for Soldi (personal-finance thermometer), consuming Soldi's REST API (`soldi-api`: Node.js, Fastify, OpenAPI; the Rust server in `soldi-web` until the cutover, D62). React Native + Expo (D61 in `soldi-web`'s `docs/specs/decisions.md`). Global rules in `~/.claude/CLAUDE.md` apply; this file holds only the delta.
 
 ## Backlog: cards live in santi
 
@@ -16,7 +16,7 @@ Native iOS/Android client for Soldi (personal-finance thermometer), consuming th
 4. Review: `qa` for auth, biometrics, API contract, secure storage or > ~150 lines; `pixel` only for a new component or token (one screen, 375 and 428, light).
 5. Merge to `developer`; bump `package.json` + `app.json` version, `CHANGELOG.md`; PR `developer` → `main` when CI is green; tag `vX.Y.Z`; EAS Build + Submit (production profile). Card → Done with what shipped, deviations, follow-ups.
 
-## Layout (Feature-Sliced Design, same as `soldi`'s `web/`)
+## Layout (Feature-Sliced Design, same as `soldi-web`'s `web/`)
 
 - `src/app` — Expo Router routes only (`app/(auth)`, `app/(tabs)`), no business logic.
 - `src/widgets` — composed screen sections (e.g. `month-overview`, `app-shell`).
@@ -28,26 +28,28 @@ Native iOS/Android client for Soldi (personal-finance thermometer), consuming th
 ## Stack
 
 - Expo SDK (latest stable), Expo Router (file-based, typed routes), TypeScript strict, React Compiler on.
-- State: TanStack Query for all server state (mirrors `soldi`'s `web/`); zustand only for client-only UI state a card brief names explicitly. No Redux, no Context-as-store.
+- State: TanStack Query for all server state (mirrors `soldi-web`'s `web/`); zustand only for client-only UI state a card brief names explicitly. No Redux, no Context-as-store.
 - Forms: `react-hook-form` + `zod` + `@hookform/resolvers`, same pattern as `web/`.
-- Styling: NativeWind v4, tokens copied 1:1 from `soldi`'s `web/src/styles/presets/soldi.css` into `tailwind.config.js` (`docs/design/tokens.md` is the source of truth; never a raw hex outside that file).
-- API: `openapi-fetch` against the same `openapi.json` the server serves; `pnpm`-equivalent `npm run gen:api` regenerates `src/shared/api/schema.d.ts`. Session cookie persisted via `expo-secure-store` (the backend has no token auth, only the `__Host-soldi_session` cookie, D6 in `soldi`).
+- Components: **Tamagui is the default component library** (owner rule, 2026-12-01, SOLM-32). Every UI piece starts from a Tamagui component (`Button`, `Input`, `Sheet`, `ToggleGroup`, `Switch`, `Toast`, `XStack`/`YStack`, …), adapted when needed. A component is built from scratch only when Tamagui has nothing that covers the need. Never hand-roll what Tamagui already ships.
+- Styling: NativeWind v4 stays allowed for layout and styling alongside Tamagui. Colors live once in `src/shared/config/palette.json` (tokens copied 1:1 from `soldi-web`'s `web/src/styles/presets/soldi.css`, `docs/design/tokens.md` is the source of truth); `tailwind.config.js` and `tamagui.config.ts` both read it, never a raw hex anywhere else.
+- API: `openapi-fetch` against the same `openapi.json` the server serves; `pnpm`-equivalent `npm run gen:api` regenerates `src/shared/api/schema.d.ts`. Session cookie persisted via `expo-secure-store` (the backend has no token auth, only the `__Host-soldi_session` cookie, D6 in `soldi-web`).
 - Lists: `@shopify/flash-list` for every long scroll (ledger, bills). Never a plain `ScrollView` map over unbounded data.
 - Auth: email/password sign-in against the same endpoint as web; after a successful session, Face ID/Touch ID (`expo-local-authentication`) unlocks the app on relaunch without re-entering the password (the session cookie itself is the credential; biometrics gate *local* app access, not the API).
+- Naming (owner rule, 2026-12-01): every variable, parameter, callback argument, catch binding and function has a semantic name (`storedCookie`, `error`, `day`), never `v`/`e`/`d`/`b`. Any dev understands a snippet in at most 10 seconds; tests included.
 - Testing: Jest + `jest-expo` + `@testing-library/react-native`, coverage ≥ 90% four metrics, same bar as `web/`.
 
 ## Money and locale
 
-- Money is a string from the API (`NUMERIC(12,2)` / `rust_decimal::Decimal` server-side, D7 in `soldi`); never parsed into a JS float for arithmetic, only for display via `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`.
+- Money is a string from the API (`NUMERIC(12,2)` server-side, a Decimal string end to end, D7 in `soldi-web`); never parsed into a JS float for arithmetic, only for display via `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })`.
 - Every user-facing string is pt-BR (same locale as `web/`); every identifier, comment, test name, commit message, branch name, PR and doc is English (global `language.md`).
-- "Today" is the São Paulo calendar day, same `shared/lib/today.ts` rule mirrored from `web/`'s (D13 in `soldi`).
+- "Today" is the São Paulo calendar day, same `shared/lib/today.ts` rule mirrored from `web/`'s (D13 in `soldi-web`).
 
 ## Gitflow and gate
 
 - `main` = release, `developer` = integration (always green). Work branches from `developer`.
-- Gate before merge: `npm run typecheck`, `npm run lint`, `npm test -- --coverage` (≥ 90%), `npx expo-doctor`, EAS Build dry run on the branch's PR.
-- Agents commit on each green step; only the orchestrating session merges, pushes, tags or opens PRs — same rule as `soldi`.
+- Gate before merge: `npm run typecheck`, `npm run lint` (Biome: format + lint; `npm run format` fixes), `npm test -- --coverage` (≥ 90%), `npx expo-doctor`, EAS Build dry run on the branch's PR.
+- Agents commit on each green step; only the orchestrating session merges, pushes, tags or opens PRs — same rule as `soldi-web`.
 
 ## Cost discipline
 
-Same as `soldi`'s global rules: one card per session, `/clear` at the end; graph (`search_graph`/`trace_path`/`get_code_snippet`) and context-mode (`ctx_batch_execute`/`ctx_execute`) for all navigation and bulk output; `qa` only for risky changes; `opus` for code that lands in the repo, `sonnet` for briefs/copy, never Fable in a subagent.
+Same as `soldi-web`'s global rules: one card per session, `/clear` at the end; graph (`search_graph`/`trace_path`/`get_code_snippet`) and context-mode (`ctx_batch_execute`/`ctx_execute`) for all navigation and bulk output; `qa` only for risky changes; `opus` for code that lands in the repo, `sonnet` for briefs/copy, never Fable in a subagent.

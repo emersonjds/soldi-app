@@ -2,7 +2,7 @@
   "expo": {
     "name": "Soldi",
     "slug": "soldi-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "soldiapp",
@@ -45,7 +45,8 @@
         {
           "faceIDPermission": "Use Face ID para desbloquear o Soldi com segurança."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

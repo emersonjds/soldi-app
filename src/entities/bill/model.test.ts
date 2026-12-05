@@ -1,0 +1,266 @@
+import { act, renderHook, waitFor } from "@testing-library/react-native";
+
+import { api, type Schemas } from "@/shared/api/client";
+import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+
+import { useBills, useCreateBill, usePayBill, useUnpayBill, useUpdateBill } from "./model";
+
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
+
+const internet: Schemas["Bill"] = {
+  id: "bill-1",
+  category_id: "cat-1",
+  name: "Internet",
+  amount: "120.00",
+  due_day: 10,
+  active: true,
+  variable: false,
+};
+
+const card: Schemas["Bill"] = { ...internet, id: "bill-2", name: "Porto", closing_day: 3 };
+
+const internetRow: Schemas["BillOfMonth"] = {
+  bill_id: "bill-1",
+  name: "Internet",
+  icon: "wifi",
+  color: "blue",
+  amount: "120.00",
+  due_date: "2026-11-10",
+  paid: false,
+  overdue: true,
+  lands_on: "2026-11-10",
+  is_card: false,
+  variable: false,
+  adjusted: false,
+  skipped: false,
+};
+
+const otherRow: Schemas["BillOfMonth"] = { ...internetRow, bill_id: "bill-3", name: "Luz" };
+
+const month: Schemas["MonthView"] = {
+  month: "2026-11",
+  balance_today: "0.00",
+  balance_today_tier: "green",
+  projected_balance: "0.00",
+  projected_tier: "green",
+  bills_of_month: [internetRow, otherRow],
+  days: [],
+  savings: { saved: "0.00" },
+  totals: { income: "0.00", performance: "0.00", saved: "0.00", spent: "0.00" },
+};
+
+const conflict = {
+  data: undefined,
+  error: { detail: "Já paga", status: 409, title: "Conflict", type: "urn:soldi:error:already-paid" },
+  response: new Response(null, { status: 409 }),
+};
+
+// Same bill, next month: pay and unpay of 2026-11 must leave it alone.
+const decemberRow: Schemas["BillOfMonth"] = {
+  ...internetRow,
+  due_date: "2026-12-10",
+  lands_on: "2026-12-10",
+  paid: true,
+  transaction_id: "tx-2",
+};
+
+const december: Schemas["MonthView"] = { ...month, month: "2026-12", bills_of_month: [decemberRow] };
+
+const seededClient = () => {
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(["month", "2026-11"], month);
+  queryClient.setQueryData(["month", "2026-12"], december);
+  return queryClient;
+};
+
+const rowsOf = (queryClient: ReturnType<typeof createTestQueryClient>, monthKey = "2026-11") =>
+  queryClient.getQueryData<Schemas["MonthView"]>(["month", monthKey])?.bills_of_month;
+
+describe("useBills", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("loads paused bills too and drops cards", async () => {
+    const get = jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: [internet, card], error: undefined, response: new Response() });
+
+    const { result } = await renderHook(() => useBills(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.data).toEqual([internet]));
+    expect(get).toHaveBeenCalledWith("/api/bills", { params: { query: { include_inactive: true } } });
+  });
+});
+
+describe("useCreateBill / useUpdateBill", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("posts the new bill and refreshes bills, months, transactions, the forecast, reports and cofrinhos", async () => {
+    const queryClient = createTestQueryClient();
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: internet, error: undefined, response: new Response(null, { status: 201 }) });
+    const body = { name: "Internet", amount: "120.00", due_day: 10, category_id: "cat-1", variable: false };
+
+    const { result } = await renderHook(() => useCreateBill(), { wrapper: createWrapper(queryClient) });
+    await act(() => result.current.mutateAsync(body));
+
+    expect(post).toHaveBeenCalledWith("/api/bills", { body });
+    for (const key of ["bills", "month", "transactions", "forecast", "report", "cofrinhos"])
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
+  });
+
+  it("patches only the changed fields of a bill", async () => {
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: { ...internet, active: false }, error: undefined, response: new Response() });
+
+    const { result } = await renderHook(() => useUpdateBill(), { wrapper: createWrapper() });
+    await act(() => result.current.mutateAsync({ id: "bill-1", active: false }));
+
+    expect(patch).toHaveBeenCalledWith("/api/bills/{id}", {
+      params: { path: { id: "bill-1" } },
+      body: { active: false },
+    });
+  });
+});
+
+describe("usePayBill", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("posts today's date and the typed amount for the month", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
+    const payment: Schemas["Transaction"] = {
+      id: "tx-1",
+      amount: "130.50",
+      date: "2026-11-15",
+      kind: "bill",
+      category: {
+        id: "cat-1",
+        name: "Internet",
+        kind: "bill",
+        color: "cat-3",
+        icon: "wifi",
+        is_card_group: false,
+        is_savings: false,
+      },
+    };
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: payment, error: undefined, response: new Response(null, { status: 201 }) });
+
+    const { result } = await renderHook(() => usePayBill(), { wrapper: createWrapper() });
+    await act(() => result.current.mutateAsync({ billId: "bill-1", month: "2026-11", amount: "130.50" }));
+
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
+      body: { date: "2026-11-15", amount: "130.50" },
+    });
+  });
+
+  it("shows the row paid before the server answers", async () => {
+    jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const queryClient = seededClient();
+
+    const { result } = await renderHook(() => usePayBill(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-11" });
+    });
+
+    await waitFor(() =>
+      expect(rowsOf(queryClient)).toEqual([{ ...internetRow, paid: true, overdue: false, lands_on: null }, otherRow]),
+    );
+    expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
+  });
+
+  it("undoes only its own row when another payment is still in flight", async () => {
+    let failFirst: (reply: typeof conflict) => void = () => undefined;
+    jest
+      .spyOn(api, "POST")
+      .mockReturnValueOnce(new Promise((resolve) => (failFirst = resolve)))
+      .mockReturnValue(new Promise(() => undefined));
+    const queryClient = seededClient();
+    const wrapper = createWrapper(queryClient);
+
+    const first = await renderHook(() => usePayBill(), { wrapper });
+    const second = await renderHook(() => usePayBill(), { wrapper });
+    await act(async () => {
+      first.result.current.mutate({ billId: "bill-1", month: "2026-11" });
+    });
+    await act(async () => {
+      second.result.current.mutate({ billId: "bill-3", month: "2026-11" });
+    });
+    await act(async () => failFirst(conflict));
+
+    await waitFor(() => expect(first.result.current.isError).toBe(true));
+    expect(rowsOf(queryClient)).toEqual([internetRow, { ...otherRow, paid: true, overdue: false, lands_on: null }]);
+  });
+
+  it("puts the row back and refreshes bills, months, transactions, the forecast, reports and cofrinhos when the payment fails", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue(conflict);
+    const queryClient = seededClient();
+    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
+
+    const { result } = await renderHook(() => usePayBill(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync({ billId: "bill-1", month: "2026-11", amount: "99.00" }).catch(() => undefined);
+    });
+
+    await waitFor(() => expect(result.current.error).toMatchObject({ status: 409 }));
+    expect(rowsOf(queryClient)).toEqual([internetRow, otherRow]);
+    for (const key of ["bills", "month", "transactions", "forecast", "report", "cofrinhos"])
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: [key] });
+  });
+});
+
+describe("useUnpayBill", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const paidMonth = {
+    ...month,
+    bills_of_month: [{ ...internetRow, paid: true, overdue: false, transaction_id: "tx-1" }],
+  };
+
+  it("accepts the empty 204 reply and keeps the row unpaid, overdue past its due date", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
+    const remove = jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], paidMonth);
+    queryClient.setQueryData(["month", "2026-12"], december);
+
+    const { result } = await renderHook(() => useUnpayBill(), { wrapper: createWrapper(queryClient) });
+    await act(() => result.current.mutateAsync({ billId: "bill-1", month: "2026-11" }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
+    });
+    expect(rowsOf(queryClient)).toEqual([{ ...internetRow, paid: false, overdue: true, transaction_id: null }]);
+    expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
+  });
+
+  it("puts the paid row back when undoing fails", async () => {
+    jest.spyOn(api, "DELETE").mockResolvedValue(conflict);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], paidMonth);
+
+    const { result } = await renderHook(() => useUnpayBill(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      await result.current.mutateAsync({ billId: "bill-1", month: "2026-11" }).catch(() => undefined);
+    });
+
+    expect(rowsOf(queryClient)).toEqual(paidMonth.bills_of_month);
+  });
+});

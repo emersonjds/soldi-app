@@ -1,0 +1,53 @@
+// Seeds a fresh user on the local soldi-api and prints Maestro's `-e` args. See docs/e2e.md.
+const API = "http://localhost:8080";
+const METRO = "http://localhost:8081";
+const PASSWORD = "Senha-forte-123";
+
+const fail = (message) => {
+  console.error(`e2e: ${message}`);
+  process.exit(1);
+};
+
+const reachable = async (url) => {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
+if (!(await reachable(`${API}/api/health`))) {
+  fail(`soldi-api is not answering at ${API}/api/health. Start it first (docs/e2e.md).`);
+}
+if (!(await reachable(`${METRO}/status`))) {
+  fail(`Metro is not answering at ${METRO}. Start it with \`npx expo start\` (docs/e2e.md).`);
+}
+
+let cookie = "";
+
+const call = async (method, path, body) => {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: { "content-type": "application/json", cookie },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) fail(`${method} ${path} → ${response.status} ${await response.text()}`);
+  cookie = response.headers.get("set-cookie")?.split(";")[0] ?? cookie;
+  return response.json();
+};
+
+const email = `e2e+${Date.now()}@soldi.test`;
+await call("POST", "/api/auth/sign-up", { email, password: PASSWORD });
+await call("POST", "/api/onboarding", { opening_balance: "1500.00", opening_date: "2026-11-01" });
+const categories = await call("GET", "/api/categories");
+const daily = categories.find((category) => category.kind === "daily");
+if (!daily) fail("the new user has no daily category");
+await call("POST", "/api/transactions", {
+  date: "2026-11-10",
+  amount: "42.50",
+  kind: "daily",
+  category_id: daily.id,
+});
+
+console.log(`-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD}`);

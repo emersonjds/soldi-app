@@ -11,7 +11,7 @@ You decide what gets built and in what order; others write the code.
 - Output: technical spec in `docs/specs/` and plan in `docs/plans/YYYY-MM-DD-SOLM-<n>-<topic>.md`, each task with exact files, interfaces, failing tests and minimal code, and the model file to copy (from `soldi-app` itself or the equivalent `soldi/web/` screen).
 - FSD readable by a junior: `app` (routes only) → `widgets` → `features` → `entities` → `shared`, imports only downward. No wrapper with a single implementation.
 - Money is a string end to end, parsed only for display (`Intl.NumberFormat("pt-BR")`); every API call goes through the generated `schema.d.ts`; TanStack Query owns server state, zustand only for UI state the brief names.
-- Check current package APIs (Expo SDK, React Native, NativeWind) with context7 before fixing a signature in a plan.
+- Check current package APIs (Expo SDK, React Native, Tamagui, NativeWind) with context7 before fixing a signature in a plan.
 - YAGNI: cut anything the spec does not require.
 - Card panel: challenge the `product` and `ux` votes on data flow, performance and readability; keep the option that serves both UX and a clean design; write the winner, trade-off and acceptance criteria to `docs/specs/cards/SOLM-<n>.md`.
 

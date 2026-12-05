@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Termômetro — Soldi</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#3f4946",
+            "on-tertiary-container": "#fff2da",
+            "tertiary-fixed-dim": "#e1c37c",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#f7f9ff",
+            "on-secondary-container": "#794b2b",
+            "tertiary-container": "#846c2e",
+            "primary-container": "#357a6d",
+            "on-secondary-fixed": "#311300",
+            "on-secondary-fixed-variant": "#673c1d",
+            "on-primary-container": "#c3fff0",
+            "surface-container-highest": "#e0e2e9",
+            "secondary-fixed-dim": "#f8b991",
+            "surface-dim": "#d7dae1",
+            "surface-container-low": "#f1f4fa",
+            "inverse-surface": "#2d3136",
+            "on-primary-fixed": "#00201b",
+            "surface-variant": "#e0e2e9",
+            "primary-fixed": "#abf0e0",
+            "primary-fixed-dim": "#8fd4c4",
+            "tertiary-fixed": "#ffdf95",
+            "on-primary-fixed-variant": "#005045",
+            "surface-bright": "#f7f9ff",
+            "on-background": "#181c21",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e5e8ef",
+            "on-surface": "#181c21",
+            "surface-tint": "#21695d",
+            "on-tertiary-fixed": "#251a00",
+            "tertiary": "#6a5418",
+            "inverse-on-surface": "#eef1f8",
+            "error-container": "#ffdad6",
+            "secondary-fixed": "#ffdcc7",
+            "primary": "#166155",
+            "surface-container": "#ebeef5",
+            "outline": "#6f7976",
+            "secondary": "#835332",
+            "outline-variant": "#bec9c5",
+            "secondary-container": "#febf96",
+            "on-tertiary": "#ffffff",
+            "background": "#f7f9ff",
+            "on-tertiary-fixed-variant": "#584407",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "inverse-primary": "#8fd4c4",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "gutter-mobile": "0.75rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "display-currency": ["Inter"],
+            "display-cents": ["Inter"],
+            "body-md": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "caption": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .pt-safe {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .soldi-card {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+      border: 1px solid #E6E7EA;
+    }
+    .soldi-divider {
+      border-color: #E6E7EA;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col relative">
+<!-- TopAppBar (iOS-style pushed screen header) -->
+<header class="bg-surface sticky top-0 z-30 w-full px-margin-mobile pt-safe pb-3 flex items-center justify-between">
+<button aria-label="Voltar para Ajustes" class="flex items-center gap-0.5 text-primary-container font-body-lg text-body-lg font-medium -ml-1.5 min-h-[44px] min-w-[44px] pr-2 active:scale-98 transition-all duration-150" onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[24px] leading-none">chevron_left</span>
+<span>Ajustes</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface absolute left-1/2 -translate-x-1/2">
+        Termômetro
+      </h1>
+<div aria-hidden="true" class="min-w-[44px]"></div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin-mobile pt-2 pb-28 space-y-6">
+<!-- 1. Intro text -->
+<p class="font-body-md text-body-md text-on-surface-variant">
+        O saldo de cada dia ganha uma cor conforme estas faixas.
+      </p>
+<!-- 2. Horizontal thermometer strip -->
+<section aria-label="Faixas do termômetro">
+<div class="grid grid-cols-5 gap-1.5">
+<div class="flex flex-col items-center gap-1.5">
+<div class="w-full h-2.5 rounded-full" style="background-color: #C94A4A;"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-center">Crítico</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<div class="w-full h-2.5 rounded-full" style="background-color: #DD7A4A;"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-center">Atenção</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<div class="w-full h-2.5 rounded-full" style="background-color: #D9A93A;"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-center">Apertado</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<div class="w-full h-2.5 rounded-full" style="background-color: #6FAE7F;"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-center">Confortável</span>
+</div>
+<div class="flex flex-col items-center gap-1.5">
+<div class="w-full h-2.5 rounded-full" style="background-color: #357A6D;"></div>
+<span class="font-label-sm text-label-sm text-on-surface-variant text-center">Folga</span>
+</div>
+</div>
+</section>
+<!-- 3. Thresholds Card -->
+<section>
+<div class="bg-surface-container-lowest rounded-2xl soldi-card overflow-hidden">
+<div class="flex items-center justify-between px-4 min-h-[52px] border-b soldi-divider">
+<span class="font-body-md text-body-md text-on-surface">Crítico abaixo de</span>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">R$ -500,00</span>
+</div>
+<div class="flex items-center justify-between px-4 min-h-[52px] border-b soldi-divider">
+<span class="font-body-md text-body-md text-on-surface">Atenção abaixo de</span>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">R$ 0,00</span>
+</div>
+<div class="flex items-center justify-between px-4 min-h-[52px] border-b soldi-divider">
+<span class="font-body-md text-body-md text-on-surface">Apertado abaixo de</span>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">R$ 1.000,00</span>
+</div>
+<div class="flex items-center justify-between px-4 min-h-[52px]">
+<span class="font-body-md text-body-md text-on-surface">Confortável abaixo de</span>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">R$ 2.000,00</span>
+</div>
+</div>
+<p class="font-caption text-caption text-on-surface-variant mt-2 px-1">
+          Acima disso: Folga
+        </p>
+</section>
+<!-- 4. Saldo inicial -->
+<section class="space-y-2">
+<label class="block font-label-md text-label-md text-on-surface px-1" for="saldo-inicial">
+          Saldo inicial
+        </label>
+<div class="bg-surface-container-lowest rounded-xl soldi-card px-4 h-12 flex items-center focus-within:border-primary-container transition-colors">
+<input class="w-full bg-transparent border-0 p-0 font-body-lg text-body-lg font-semibold text-on-surface tabular-nums focus:ring-0" id="saldo-inicial" inputmode="decimal" type="text" value="R$ 1.200,00"/>
+</div>
+<p class="font-caption text-caption text-on-surface-variant px-1">
+          Quanto você tinha quando começou a usar o Soldi.
+        </p>
+</section>
+<!-- 5. Moeda -->
+<section class="space-y-2">
+<h2 class="font-label-md text-label-md text-on-surface px-1">
+          Moeda
+        </h2>
+<div class="bg-surface-container-lowest rounded-2xl soldi-card overflow-hidden">
+<!-- Real (Selected) -->
+<label class="flex items-center justify-between px-4 min-h-[52px] border-b soldi-divider cursor-pointer active:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<span class="w-5 h-5 rounded-full bg-primary-container flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-on-primary"></span>
+</span>
+<span class="font-body-md text-body-md font-medium text-on-surface">Real</span>
+</div>
+<input checked="" class="sr-only" name="moeda" type="radio" value="BRL"/>
+</label>
+<!-- Dólar (Disabled) -->
+<div class="flex items-center justify-between px-4 min-h-[52px] border-b soldi-divider opacity-50 cursor-not-allowed">
+<div class="flex items-center gap-3">
+<span class="w-5 h-5 rounded-full border border-outline-variant bg-surface-container-low"></span>
+<span class="font-body-md text-body-md text-on-surface-variant">Dólar</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">em breve</span>
+</div>
+<!-- Libra (Disabled) -->
+<div class="flex items-center justify-between px-4 min-h-[52px] border-b soldi-divider opacity-50 cursor-not-allowed">
+<div class="flex items-center gap-3">
+<span class="w-5 h-5 rounded-full border border-outline-variant bg-surface-container-low"></span>
+<span class="font-body-md text-body-md text-on-surface-variant">Libra</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">em breve</span>
+</div>
+<!-- Euro (Disabled) -->
+<div class="flex items-center justify-between px-4 min-h-[52px] opacity-50 cursor-not-allowed">
+<div class="flex items-center gap-3">
+<span class="w-5 h-5 rounded-full border border-outline-variant bg-surface-container-low"></span>
+<span class="font-body-md text-body-md text-on-surface-variant">Euro</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">em breve</span>
+</div>
+</div>
+</section>
+</main>
+<!-- 6. Pinned bottom primary button -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface/95 backdrop-blur-sm px-margin-mobile pt-3 pb-safe z-30">
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center active:scale-98 transition-all duration-150" id="save-btn" type="button">
+        Salvar
+      </button>
+</div>
+<!-- Subtle Save Feedback Toast -->
+<div class="fixed top-16 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface px-4 py-2.5 rounded-xl font-label-md text-label-md shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50" id="toast">
+      Alterações salvas
+    </div>
+</div>
+<script>
+    const saveBtn = document.getElementById('save-btn');
+    const toast = document.getElementById('toast');
+
+    saveBtn.addEventListener('click', () => {
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    });
+  </script>
+</body></html>

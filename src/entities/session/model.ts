@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
 
+import { resetSelectedMonth } from "@/entities/month/@x/session";
 import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
+
+import { useLockStore } from "./lock";
 
 export type Session = Schemas["User"];
 
@@ -29,6 +33,8 @@ export const useSignIn = () => {
     },
     onSuccess: (session) => {
       queryClient.setQueryData(SESSION_QUERY_KEY, session);
+      useLockStore.getState().unlock();
+      router.replace("/(tabs)/month");
     },
   });
 };
@@ -38,10 +44,12 @@ export const useSignOut = () => {
   return useMutation({
     mutationFn: async () => {
       await api.POST("/api/auth/sign-out");
-      await sessionCookieStore.clear();
     },
-    onSuccess: () => {
-      queryClient.setQueryData(SESSION_QUERY_KEY, null);
+    onSettled: async () => {
+      await sessionCookieStore.clear();
+      queryClient.clear();
+      resetSelectedMonth();
+      router.replace("/(auth)/sign-in");
     },
   });
 };

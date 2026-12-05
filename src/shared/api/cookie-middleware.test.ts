@@ -60,4 +60,12 @@ describe("cookieMiddleware", () => {
 
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
   });
+
+  it("returns nothing from onResponse so openapi-fetch keeps the native response", async () => {
+    const response = new Response(null, { headers: { "set-cookie": "__Host-soldi_session=new; Path=/" } });
+
+    const result = await cookieMiddleware.onResponse({ response });
+
+    expect(result).toBeUndefined();
+  });
 });

@@ -1,0 +1,60 @@
+# End-to-end tests
+
+Maestro flows drive the real app on the iOS simulator against a local soldi-api. Jest covers logic; these flows prove the app works against the real API. Decisions: `docs/specs/cards/SOLM-48.md`.
+
+## Once per machine
+
+- Maestro: `curl -fsSL https://get.maestro.mobile.dev | bash` (or Homebrew). Check with `maestro --version`.
+- Xcode with the "iPhone 18 Pro" simulator (iOS 27.2).
+- soldi-api cloned next to this repo (`../soldi-api`), with its dependencies installed.
+
+## 1. Start the API
+
+From `../soldi-api`:
+
+```sh
+docker compose up -d postgres
+
+# Creates (or resets) the soldi_e2e database with every migration.
+node --input-type=module -e "import { createMigratedDatabase } from './db/migrate.ts'; await createMigratedDatabase('postgres://soldi:soldi@127.0.0.1:5442/soldi', 'soldi_e2e')"
+
+SOLDI_TEST_CLOCK=1 SOLDI_TODAY=2026-11-10 \
+DATABASE_URL=postgres://soldi:soldi@127.0.0.1:5442/soldi_e2e \
+node src/server.ts
+```
+
+The server listens on `http://localhost:8080`, the URL a debug build uses (`src/shared/api/client.ts`). `SOLDI_TODAY` pins the API's today, so seeded dates are deterministic. Rate limits skip loopback addresses, so repeated runs are not throttled.
+
+## 2. Build the app once
+
+```sh
+npx expo run:ios --device "iPhone 18 Pro"
+```
+
+This generates `ios/` (git-ignored, regenerated from `app.json`), installs the debug build on the simulator and starts Metro. Rebuild only after a native change (a new native module or an `app.json` change). Later sessions only need Metro: `npx expo start`.
+
+## 3. Run the flows
+
+```sh
+npm run e2e
+```
+
+It fails fast if the API or Metro is down, seeds a fresh user (`scripts/e2e-seed.mjs`: sign-up, onboarding with R$ 1.500,00 on 2026-11-01, one Diário expense of R$ 42,50 on 2026-11-10), then runs every flow in `.maestro/` with `E2E_EMAIL` and `E2E_PASSWORD`. Each run creates a new user, so it can repeat.
+
+Run a single flow: `maestro test .maestro/month.yaml $(node scripts/e2e-seed.mjs)`.
+
+## Flows
+
+- `.maestro/sign-in.yaml`: wrong password shows the error, right password lands on Mês.
+- `.maestro/month.yaml`: Mês reaches novembro de 2026 with the seeded balance, moves to dezembro and back, and Sair returns to sign-in.
+
+Every UI card adds `.maestro/<feature>.yaml`. Assert on visible text and accessibility labels (or a `testID` when there is no text), never on screenshots. Flows start with `clearKeychain` and `launchApp: clearState: true`: the session cookie lives in the keychain, and without a stored session the Face ID gate does not show.
+
+## Face ID on the simulator
+
+A password sign-in unlocks the app, so these flows never meet the gate. A flow that relaunches with a stored session does; it enrolls and matches with:
+
+```sh
+xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit.enrollmentChanged
+xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit_Sim.fingerTouch.match
+```
