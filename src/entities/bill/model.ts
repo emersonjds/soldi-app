@@ -164,10 +164,17 @@ export const monthStateOf = (row: BillOfMonth): MonthState => ({
 /** `normal`: the bill's own amount, shown at once when the month goes back to it. */
 export type MonthChange = Payment & MonthState & { normal?: string };
 
-/** `onError` lives on the hook: the change fires as the sheet that asked for it closes. Only `month` changes. */
-export const useSetBillMonth = (onError: (error: Error) => void) => {
+/**
+ * `onError` lives on the hook: the change fires as the sheet that asked for it closes. Only `month` changes.
+ * Scoped per bill month: Desfazer queues behind the change it undoes.
+ */
+export const useSetBillMonth = (
+  { billId, month }: { billId: string; month: string },
+  onError: (error: Error) => void,
+) => {
   const client = useQueryClient();
   return useMutation({
+    scope: { id: `${billId}|${month}` },
     mutationFn: async ({ billId, month, amount, skipped }: MonthChange) => {
       const params = { path: { id: billId, month } };
       if (amount === null && !skipped) return okOrThrow(await api.DELETE("/api/bills/{id}/months/{month}", { params }));

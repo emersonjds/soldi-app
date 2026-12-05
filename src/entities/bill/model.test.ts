@@ -391,7 +391,9 @@ describe("useSetBillMonth", () => {
 
   const renderSetMonth = async (onError = jest.fn()) => {
     const queryClient = seededClient();
-    const { result } = await renderHook(() => useSetBillMonth(onError), { wrapper: createWrapper(queryClient) });
+    const { result } = await renderHook(() => useSetBillMonth({ billId: "bill-1", month: "2026-11" }, onError), {
+      wrapper: createWrapper(queryClient),
+    });
     return { queryClient, result, onError };
   };
 
@@ -453,6 +455,27 @@ describe("useSetBillMonth", () => {
       params: { path: { id: "bill-1", month: "2026-11" } },
     });
     expect(rowsOf(queryClient)?.[0]).toMatchObject({ amount: "120.00", adjusted: false, skipped: false });
+  });
+
+  it("sends Desfazer only once the change it undoes has settled", async () => {
+    let settle: (reply: typeof noContent) => void = () => undefined;
+    const put = jest.spyOn(api, "PUT").mockReturnValue(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const { result } = await renderSetMonth();
+
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-11", amount: null, skipped: true });
+      result.current.mutate({ billId: "bill-1", month: "2026-11", amount: null, skipped: false });
+    });
+
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
+    await act(async () => settle(noContent));
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
   });
 
   it("puts the row back and hands the refusal to onError", async () => {
