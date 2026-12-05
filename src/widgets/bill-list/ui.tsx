@@ -98,9 +98,7 @@ const Retry = ({ message, onRetry }: { message: string; onRetry: () => void }) =
 /** A parcelada reads its parcela of the month and its end month; any other bill its due day. */
 const captionOf = (bill: Bill, row?: BillOfMonth) => {
   if (row?.installment && row.installments && bill.last_month) {
-    const parcela =
-      row.installment === row.installments ? "Última parcela" : `Parcela ${row.installment} de ${row.installments}`;
-    return `${parcela} · até ${monthShort(bill.last_month)}`;
+    return `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)}`;
   }
   return `vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`;
 };
