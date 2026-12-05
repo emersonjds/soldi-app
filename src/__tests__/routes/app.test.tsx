@@ -21,6 +21,7 @@ import DeleteAccountScreen from "@/app/account/delete";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
 import EditBillScreen from "@/app/bills/[id]/edit";
+import BillMonthScreen from "@/app/bills/[id]/month";
 import PayBillScreen from "@/app/bills/[id]/pay";
 import NewBillScreen from "@/app/bills/new";
 import CanIAffordScreen from "@/app/can-i-afford";
@@ -201,6 +202,7 @@ const appRoutes = {
   "bills/new": NewBillScreen,
   "bills/[id]/edit": EditBillScreen,
   "bills/[id]/pay": PayBillScreen,
+  "bills/[id]/month": BillMonthScreen,
   cards: CardsScreen,
   "cards/[id]/index": FaturaScreen,
   "cards/[id]/edit": EditCardScreen,
@@ -1232,8 +1234,24 @@ describe("bill sheet routes", () => {
     expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
   });
 
+  it("asks another amount for a fixed bill on the same route", async () => {
+    mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [{ ...water, variable: false }] } });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+
+    expect(await screen.findByText("Pagar Água")).toBeOnTheScreen();
+  });
+
+  it("asks this month's own amount on its own route", async () => {
+    mockApi({ "/api/months/{month}": monthWithWater });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/month?month=2026-11" });
+
+    expect(await screen.findByText("Água em novembro")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Fechar" }));
+  });
+
   it.each([
-    { kind: "fixed", row: { ...water, variable: false } },
     { kind: "paid", row: { ...water, paid: true } },
     { kind: "skipped", row: { ...water, skipped: true } },
   ])("refuses a deep link to pay a $kind bill", async ({ row }) => {
@@ -1249,6 +1267,7 @@ describe("bill sheet routes", () => {
     ["/bills/new", "Nova conta fixa"],
     ["/bills/bill-rent/edit", "Editar conta fixa"],
     ["/bills/bill-water/pay?month=2026-11", "Pagar Água"],
+    ["/bills/bill-water/month?month=2026-11", "Água em novembro"],
     ["/cofrinhos/new", "Novo cofrinho"],
     ["/cofrinhos/cof-Viagem/save", "Guardar em Viagem"],
     ["/cofrinhos/cof-Viagem/withdraw", "Resgatar de Viagem"],
