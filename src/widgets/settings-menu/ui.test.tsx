@@ -80,6 +80,7 @@ describe("SettingsMenu", () => {
 
   it.each([
     ["Contas fixas", "/bills"],
+    ["Cartões", "/cards"],
     ["Faixas e saldo inicial", "/thermometer"],
     ["Apagar lançamentos", "/settings/erase-transactions"],
     ["Tour de boas-vindas", "/tour?replay=1"],

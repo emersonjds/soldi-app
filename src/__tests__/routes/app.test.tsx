@@ -24,6 +24,8 @@ import EditBillScreen from "@/app/bills/[id]/edit";
 import PayBillScreen from "@/app/bills/[id]/pay";
 import NewBillScreen from "@/app/bills/new";
 import CanIAffordScreen from "@/app/can-i-afford";
+import CardsScreen from "@/app/cards";
+import FaturaScreen from "@/app/cards/[id]/index";
 import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
@@ -129,6 +131,26 @@ const settings: Schemas["Settings"] = {
   daily_estimate_on: false,
 };
 
+const nubankCard: Schemas["Bill"] = {
+  id: "5b0c2d3e-0000-4000-8000-0000000000c1",
+  category_id: "cards",
+  name: "Nubank",
+  amount: null,
+  due_day: 15,
+  closing_day: 8,
+  active: true,
+  variable: false,
+};
+
+const nubankFatura: Schemas["CardFatura"] = {
+  month: "2026-11",
+  total: "312.40",
+  carried: "0.00",
+  paid: "0.00",
+  entries: [],
+  ahead: [],
+};
+
 const failure = new Error("500");
 
 /** One reply per API path; an Error in `overrides` answers that path with a 500. */
@@ -177,6 +199,8 @@ const appRoutes = {
   "bills/new": NewBillScreen,
   "bills/[id]/edit": EditBillScreen,
   "bills/[id]/pay": PayBillScreen,
+  cards: CardsScreen,
+  "cards/[id]/index": FaturaScreen,
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
@@ -529,6 +553,38 @@ describe("contas fixas route", () => {
   });
 });
 
+describe("cartões routes", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(["/cards", `/cards/${nubankCard.id}?month=2026-11`])(
+    "keeps a deep link to %s behind the lock screen",
+    async (initialUrl) => {
+      useLockStore.getState().lock();
+      promptResolvesTo(false);
+      jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+      await renderRouter(appRoutes, { initialUrl });
+
+      expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+      expect(screen.queryByText("Fatura de novembro")).not.toBeOnTheScreen();
+    },
+  );
+
+  it.each([
+    ["2026-10", "2026-10", "Fatura de outubro"],
+    ["outubro", "2026-11", "Fatura de novembro"],
+  ])("opens the fatura of month=%s as %s's", async (param, month, title) => {
+    const get = mockApi({ "/api/bills": [nubankCard], "/api/months/{month}/faturas/{card_id}": nubankFatura });
+
+    await renderRouter(appRoutes, { initialUrl: `/cards/${nubankCard.id}?month=${param}` });
+
+    expect(await screen.findByText(title)).toBeOnTheScreen();
+    expect(get).toHaveBeenCalledWith("/api/months/{month}/faturas/{card_id}", {
+      params: { path: { month, card_id: nubankCard.id } },
+    });
+  });
+});
+
 describe("month screen", () => {
   beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
   afterEach(() => {
@@ -812,6 +868,19 @@ describe("settings screen", () => {
 
     expect(router.getPathname()).toBe("/bills");
     expect(await screen.findByText("Nenhuma conta fixa ainda")).toBeOnTheScreen();
+  });
+
+  it("opens Cartões from Ajustes and a card's fatura from there", async () => {
+    mockApi({ "/api/bills": [nubankCard], "/api/months/{month}/faturas/{card_id}": nubankFatura });
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(screen.getByRole("button", { name: "Cartões" }));
+    expect(router.getPathname()).toBe("/cards");
+    await fireEvent.press(await screen.findByRole("button", { name: /^Nubank/ }));
+
+    expect(router.getPathname()).toBe(`/cards/${nubankCard.id}`);
+    expect(await screen.findByText("Fatura de novembro")).toBeOnTheScreen();
+    expect(screen.getByLabelText("312 reais e 40 centavos")).toBeOnTheScreen();
   });
 
   it("signs out, clearing the stored session and returning to sign-in", async () => {
