@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 
 import { type BillOfMonth, usePayBill, useUnpayBill } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
@@ -81,12 +81,10 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-5 p-4 pb-8">
       <SheetHeader title={`Pagar ${row.name}`} onClose={onClose} />
-      <View className="p-4">
-        <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
-      </View>
-      <View className="gap-2 p-4">
+      <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
+      <View className="gap-2">
         {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
         {pay.error ? <Text className="text-destructive">{PAY_FAILED}</Text> : null}
         <Button
@@ -98,7 +96,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
           <Text className="text-base leading-6 font-semibold text-brand-foreground">Pagar</Text>
         </Button>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 

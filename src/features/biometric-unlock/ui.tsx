@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useLockStore } from "@/entities/session/lock";
 import { useSignOut } from "@/entities/session/model";
 import { LogoMark } from "@/shared/ui/logo-mark";
+import { SafeAreaView } from "@/shared/ui/safe-area-view";
 
 import { type UnlockOutcome, unlockWithBiometrics } from "./model";
 

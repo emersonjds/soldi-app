@@ -95,108 +95,109 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
   const balance = dayRow ? fromCents(cents(dayRow.projected_balance) + signedCents) : null;
   const tier = balance && settings.data ? tierOf(balance, settings.data) : null;
 
+  // react-native-screens stretches a form sheet's scroll view over the whole sheet: header and Salvar live inside it.
   return (
-    <View className="flex-1 bg-background">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-5 p-4 pb-8"
+      keyboardShouldPersistTaps="handled"
+    >
       <SheetHeader title="Lançar" onClose={onClose} />
-
-      <ScrollView contentContainerClassName="gap-5 p-4" keyboardShouldPersistTaps="handled">
-        <ToggleGroup type="single" value={kind} onValueChange={changeKind} className={SEGMENT.group}>
-          {KIND_OPTIONS.map((option) => (
-            <ToggleGroupItem key={option.kind} value={option.kind} className={segmentItem(kind === option.kind)}>
-              <Text numberOfLines={1} className={segmentText(kind === option.kind)}>
-                {option.label}
-              </Text>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-
-        <View className="gap-2">
-          <Controller
-            control={form.control}
-            name="amountCents"
-            render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
-          />
-          <FieldError message={errors.amountCents?.message} />
-        </View>
-
-        <View className="gap-2">
-          <SectionLabel>Categoria</SectionLabel>
-          {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
-          {categories.isError ? (
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
-              <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
-                <Text>Tentar de novo</Text>
-              </Button>
-            </View>
-          ) : null}
-          {categories.isSuccess && visibleCategories.length === 0 ? (
-            <Text className="text-muted-foreground">Nenhuma categoria de {KIND_LABEL[kind]} ainda.</Text>
-          ) : null}
-          <Controller
-            control={form.control}
-            name="categoryId"
-            render={({ field }) => (
-              <CategoryChips categories={visibleCategories} selectedId={field.value} onSelect={field.onChange} />
-            )}
-          />
-          <FieldError message={errors.categoryId?.message} />
-        </View>
-
-        <View className="gap-2">
-          <SectionLabel>Data</SectionLabel>
-          <ToggleGroup type="single" value={dateChoice} onValueChange={changeDate} className="flex-row gap-2">
-            <ToggleGroupItem value="today" className={dateChip(dateChoice === "today")}>
-              <Text numberOfLines={1} className={dateChipText(dateChoice === "today")}>
-                Hoje
-              </Text>
-            </ToggleGroupItem>
-            <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
-              <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
-                Ontem
-              </Text>
-            </ToggleGroupItem>
-            <ToggleGroupItem value="pick" className={dateChip(dateChoice === "pick")} onPress={openPicker}>
-              <Text numberOfLines={1} className={dateChipText(dateChoice === "pick")}>
-                {dateChoice === "pick" ? dayMonth(date) : "Escolher data"}
-              </Text>
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {pickerOpen ? (
-            <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
-          ) : null}
-        </View>
-
-        <View className="gap-2">
-          <SectionLabel>Observação</SectionLabel>
-          <Controller
-            control={form.control}
-            name="note"
-            render={({ field }) => (
-              <Input
-                value={field.value}
-                onChangeText={field.onChange}
-                placeholder="Observação"
-                maxLength={500}
-                className="h-12 rounded-xl"
-              />
-            )}
-          />
-        </View>
-
-        {amountCents > 0 && balance && tier ? (
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text className="text-foreground">
-              Saldo em {dayMonth(date)} fica {formatBRL(balance)}
+      <ToggleGroup type="single" value={kind} onValueChange={changeKind} className={SEGMENT.group}>
+        {KIND_OPTIONS.map((option) => (
+          <ToggleGroupItem key={option.kind} value={option.kind} className={segmentItem(kind === option.kind)}>
+            <Text numberOfLines={1} className={segmentText(kind === option.kind)}>
+              {option.label}
             </Text>
-            <View className={cn("rounded-full px-2 py-1", TIER_CLASS[tier].pill)}>
-              <Text className={cn("text-xs leading-4 font-semibold", TIER_CLASS[tier].text)}>{TIER_LABEL[tier]}</Text>
-            </View>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+
+      <View className="gap-2">
+        <Controller
+          control={form.control}
+          name="amountCents"
+          render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
+        />
+        <FieldError message={errors.amountCents?.message} />
+      </View>
+
+      <View className="gap-2">
+        <SectionLabel>Categoria</SectionLabel>
+        {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
+        {categories.isError ? (
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
+            <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
+              <Text>Tentar de novo</Text>
+            </Button>
           </View>
         ) : null}
-      </ScrollView>
+        {categories.isSuccess && visibleCategories.length === 0 ? (
+          <Text className="text-muted-foreground">Nenhuma categoria de {KIND_LABEL[kind]} ainda.</Text>
+        ) : null}
+        <Controller
+          control={form.control}
+          name="categoryId"
+          render={({ field }) => (
+            <CategoryChips categories={visibleCategories} selectedId={field.value} onSelect={field.onChange} />
+          )}
+        />
+        <FieldError message={errors.categoryId?.message} />
+      </View>
 
-      <View className="gap-2 p-4">
+      <View className="gap-2">
+        <SectionLabel>Data</SectionLabel>
+        <ToggleGroup type="single" value={dateChoice} onValueChange={changeDate} className="flex-row gap-2">
+          <ToggleGroupItem value="today" className={dateChip(dateChoice === "today")}>
+            <Text numberOfLines={1} className={dateChipText(dateChoice === "today")}>
+              Hoje
+            </Text>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
+            <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
+              Ontem
+            </Text>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="pick" className={dateChip(dateChoice === "pick")} onPress={openPicker}>
+            <Text numberOfLines={1} className={dateChipText(dateChoice === "pick")}>
+              {dateChoice === "pick" ? dayMonth(date) : "Escolher data"}
+            </Text>
+          </ToggleGroupItem>
+        </ToggleGroup>
+        {pickerOpen ? (
+          <DateTimePicker display="inline" mode="date" value={new Date(`${date}T12:00:00`)} onChange={pickDate} />
+        ) : null}
+      </View>
+
+      <View className="gap-2">
+        <SectionLabel>Observação</SectionLabel>
+        <Controller
+          control={form.control}
+          name="note"
+          render={({ field }) => (
+            <Input
+              value={field.value}
+              onChangeText={field.onChange}
+              placeholder="Observação"
+              maxLength={500}
+              className="h-12 rounded-xl"
+            />
+          )}
+        />
+      </View>
+
+      {amountCents > 0 && balance && tier ? (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <Text className="text-foreground">
+            Saldo em {dayMonth(date)} fica {formatBRL(balance)}
+          </Text>
+          <View className={cn("rounded-full px-2 py-1", TIER_CLASS[tier].pill)}>
+            <Text className={cn("text-xs leading-4 font-semibold", TIER_CLASS[tier].text)}>{TIER_LABEL[tier]}</Text>
+          </View>
+        </View>
+      ) : null}
+      <View className="gap-2">
         <FieldError message={submitError ?? undefined} />
         <Button
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
@@ -207,6 +208,6 @@ export const AddTransactionSheet = ({ onClose }: { onClose: () => void }) => {
           <Text className="text-base leading-6 font-semibold text-brand-foreground">Salvar</Text>
         </Button>
       </View>
-    </View>
+    </ScrollView>
   );
 };
