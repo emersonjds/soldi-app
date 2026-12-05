@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
 import { resetSelectedMonth } from "@/entities/month/@x/session";
@@ -39,6 +39,13 @@ export const useSignIn = () => {
   });
 };
 
+/** Nothing of the previous account survives: cache, picked month, then Entrar. */
+const leave = (queryClient: QueryClient) => {
+  queryClient.clear();
+  resetSelectedMonth();
+  router.replace("/(auth)/sign-in");
+};
+
 export const useSignOut = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -47,9 +54,7 @@ export const useSignOut = () => {
     },
     onSettled: async () => {
       await sessionCookieStore.clear();
-      queryClient.clear();
-      resetSelectedMonth();
-      router.replace("/(auth)/sign-in");
+      leave(queryClient);
     },
   });
 };
@@ -67,3 +72,19 @@ export const useChangePassword = () =>
   useMutation({
     mutationFn: async (body: Schemas["ChangePassword"]) => okOrThrow(await api.POST("/api/me/password", { body })),
   });
+
+/** App Store rule: deletion in the app. A retry after a lost 204 finds the session gone (401), so that is done too. */
+export const useDeleteAccount = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (password: string) => {
+      const result = await api.DELETE("/api/me", { body: { password } });
+      if (result.response.status === 401 || result.response.status === 404) return;
+      okOrThrow(result);
+    },
+    onSuccess: async () => {
+      await sessionCookieStore.forget();
+      leave(queryClient);
+    },
+  });
+};

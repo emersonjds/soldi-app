@@ -34,6 +34,12 @@ export const sessionCookieStore = {
   async clear(): Promise<void> {
     await SecureStore.deleteItemAsync(SESSION_COOKIE_KEY);
   },
+
+  /** After account deletion the trusted-device marker names a user that no longer exists. */
+  async forget(): Promise<void> {
+    await SecureStore.deleteItemAsync(SESSION_COOKIE_KEY);
+    await SecureStore.deleteItemAsync(DEVICE_COOKIE_KEY);
+  },
 };
 
 export const cookieMiddleware = {

@@ -15,6 +15,7 @@ import SettingsScreen from "@/app/(tabs)/settings";
 import SpendingScreen from "@/app/(tabs)/spending";
 import AccountRoute from "@/app/account";
 import ChangePasswordScreen from "@/app/account/change-password";
+import DeleteAccountScreen from "@/app/account/delete";
 import AddTransactionScreen from "@/app/add-transaction";
 import BillsScreen from "@/app/bills";
 import EditBillScreen from "@/app/bills/[id]/edit";
@@ -24,6 +25,7 @@ import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
+import EraseTransactionsScreen from "@/app/settings/erase-transactions";
 import ThermometerScreen from "@/app/thermometer";
 import EditTransactionScreen from "@/app/transaction/[id]";
 import TransactionsScreen from "@/app/transactions";
@@ -161,6 +163,7 @@ const appRoutes = {
   "(tabs)/settings": SettingsScreen,
   account: AccountRoute,
   "account/change-password": ChangePasswordScreen,
+  "account/delete": DeleteAccountScreen,
   "add-transaction": AddTransactionScreen,
   bills: BillsScreen,
   "bills/new": NewBillScreen,
@@ -169,6 +172,7 @@ const appRoutes = {
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
+  "settings/erase-transactions": EraseTransactionsScreen,
   thermometer: ThermometerScreen,
   transactions: TransactionsScreen,
   "transaction/[id]": EditTransactionScreen,
@@ -694,17 +698,47 @@ describe("minha conta routes", () => {
     expect(screen.getByLabelText("Senha atual")).toBeOnTheScreen();
   });
 
-  it.each(["/account", "/account/change-password"])("keeps a deep link to %s behind the lock screen", async (path) => {
-    useLockStore.getState().lock();
-    promptResolvesTo(false);
-    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+  it("deletes the account from Minha conta and lands on Entrar", async () => {
+    mockApi();
+    jest.spyOn(api, "DELETE").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/account" });
 
-    await renderRouter(appRoutes, { initialUrl: path });
+    await fireEvent.press(await screen.findByRole("button", { name: "Excluir conta" }));
+    expect(router.getPathname()).toBe("/account/delete");
+    await fireEvent.changeText(screen.getByLabelText("Sua senha"), "my-password");
+    await fireEvent.press(screen.getByRole("button", { name: "Excluir conta" }));
 
-    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
-    expect(screen.queryByText("ana@example.com")).not.toBeOnTheScreen();
-    expect(screen.queryByLabelText("Senha atual")).not.toBeOnTheScreen();
+    expect(await screen.findByText("Entre para ver seu termômetro do mês")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sign-in");
+    expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-device-cookie");
   });
+
+  it("opens Apagar lançamentos from Ajustes", async () => {
+    mockApi({ "/api/transactions/count": { count: 3 } });
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Apagar lançamentos" }));
+
+    expect(router.getPathname()).toBe("/settings/erase-transactions");
+    expect(await screen.findByText(/^Apaga 3 lançamentos de /)).toBeOnTheScreen();
+  });
+
+  it.each(["/account", "/account/change-password", "/account/delete", "/settings/erase-transactions"])(
+    "keeps a deep link to %s behind the lock screen",
+    async (path) => {
+      useLockStore.getState().lock();
+      promptResolvesTo(false);
+      jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+      await renderRouter(appRoutes, { initialUrl: path });
+
+      expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+      expect(screen.queryByText("ana@example.com")).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("Senha atual")).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("Sua senha")).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText("Digite APAGAR para confirmar")).not.toBeOnTheScreen();
+    },
+  );
 });
 
 describe("month screen without a fixed clock", () => {
