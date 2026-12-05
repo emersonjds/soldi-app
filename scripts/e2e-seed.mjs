@@ -41,6 +41,8 @@ const email = `e2e+${Date.now()}@soldi.test`;
 await call("POST", "/api/auth/sign-up", { email, password: PASSWORD });
 await call("POST", "/api/onboarding", { opening_balance: "1500.00", opening_date: "2026-11-01" });
 await call("POST", "/api/me/tour-seen");
+// The API's today (SOLDI_TODAY), which the device's month should match (docs/e2e.md).
+const { today } = await call("GET", "/api/forecast");
 const categories = await call("GET", "/api/categories");
 const daily = categories.find((category) => category.kind === "daily");
 if (!daily) fail("the new user has no daily category");
@@ -85,6 +87,29 @@ await call("POST", "/api/bills", {
 // One word, so the unquoted `$(bun scripts/e2e-seed.mjs)` keeps it one argument; Lançar lists top-level ones only.
 const chip = topLevelOneWord("daily");
 if (!chip) fail("the new user has no one-word top-level daily category");
+
+// One card and two spends on the 1st of the API's month (SOLM-63): the fatura of this month, R$ 312,40, closes the
+// day after today (the 28th at most, then it reads Fechada) and is due two days later; another category than the
+// chip so Para onde vai keeps its numbers.
+const closingDay = Math.min(Number(today.slice(8, 10)) + 1, 28);
+const card = await call("POST", "/api/bills", { name: "Nubank", due_day: closingDay + 2, closing_day: closingDay });
+const firstOfMonth = `${today.slice(0, 7)}-01`;
+const cardCategory = categories.find(
+  (category) => category.kind === "daily" && category.id !== chip.id && !category.is_card_group && !category.is_savings,
+);
+for (const [date, amount, note] of [
+  [firstOfMonth, "250.00", "Fone"],
+  [firstOfMonth, "62.40", "iFood"],
+]) {
+  await call("POST", "/api/transactions", {
+    date,
+    amount,
+    kind: "daily",
+    category_id: cardCategory.id,
+    card_id: card.id,
+    note,
+  });
+}
 
 console.log(
   `-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD} -e E2E_CATEGORY=${chip.name} -e E2E_BILL_CATEGORY=${billCategory.name}`,

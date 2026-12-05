@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import {
   ChevronRight,
   CircleHelp,
+  CreditCard,
   type LucideIcon,
   ReceiptText,
   Thermometer,
@@ -48,7 +49,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </View>
 );
 
-// ponytail: Cartões, Categorias and Cor do app join when their screens ship (SOLM-63, 38).
+// ponytail: Categorias and Cor do app join when their screens ship (SOLM-38).
 /** Ajustes: grouped rows to each settings screen, Sair and the app version. */
 export const SettingsMenu = () => {
   const session = useSession();
@@ -61,6 +62,7 @@ export const SettingsMenu = () => {
       <ScrollView contentContainerClassName="gap-5 px-4 pt-4 pb-8">
         <Section title="Organização">
           <MenuRow icon={ReceiptText} title="Contas fixas" onPress={() => router.push("/bills")} />
+          <MenuRow icon={CreditCard} title="Cartões" onPress={() => router.push("/cards")} />
         </Section>
         <Section title="Termômetro">
           <MenuRow

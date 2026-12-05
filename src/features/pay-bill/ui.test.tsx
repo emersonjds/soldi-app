@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import { BillPayPill, PayAmountSheet } from "./ui";
@@ -90,9 +89,13 @@ const renderPill = async (row: Partial<Schemas["BillOfMonth"]> = {}) => {
 };
 
 describe("BillPayPill", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   it("pays a fixed bill with today's date and flips to paid at once", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
     const post = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
     const { user } = await renderPill();
 
@@ -101,7 +104,20 @@ describe("BillPayPill", () => {
     expect(screen.getByLabelText("Pago, Internet: não paguei")).toHaveTextContent("✓ Pago");
     expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
-      body: { date: todayISO(), amount: undefined },
+      body: { date: "2026-11-15", amount: undefined },
+    });
+  });
+
+  it("pays a Vencido row carried from an earlier month on its due date", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 5, 12) });
+    const post = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const { user } = await renderPill({ overdue: true });
+
+    await user.press(screen.getByRole("button", { name: "Pagar Internet, vencida" }));
+
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
+      body: { date: "2026-11-10", amount: undefined },
     });
   });
 
@@ -207,9 +223,13 @@ const renderSheet = async () => {
 };
 
 describe("PayAmountSheet", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   it("prefills the estimate and pays the typed amount as a Decimal string", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
     const post = jest.spyOn(api, "POST").mockResolvedValue(paidReply);
     const { user, onClose } = await renderSheet();
 
@@ -224,7 +244,7 @@ describe("PayAmountSheet", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
-      body: { date: todayISO(), amount: "85.91" },
+      body: { date: "2026-11-15", amount: "85.91" },
     });
   });
 
