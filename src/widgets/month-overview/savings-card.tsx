@@ -14,7 +14,7 @@ import { Text } from "@/shared/ui/text";
 
 const CofrinhoLine = ({ cofrinho }: { cofrinho: Schemas["Cofrinho"] }) => (
   <View className="gap-1">
-    <Text className="text-sm leading-5 font-semibold text-foreground">{cofrinho.name}</Text>
+    <Text className="text-label-md font-semibold text-foreground">{cofrinho.name}</Text>
     {cofrinho.progress_pct ? (
       <Progress
         value={Math.min(Number(cofrinho.progress_pct), 100)}
@@ -23,7 +23,7 @@ const CofrinhoLine = ({ cofrinho }: { cofrinho: Schemas["Cofrinho"] }) => (
       />
     ) : null}
     {cofrinho.target ? (
-      <Text className="text-[13px] leading-4.5 text-muted-foreground">
+      <Text className="text-caption text-muted-foreground">
         <Money amount={cofrinho.balance} /> de <Money amount={cofrinho.target} />
         {cofrinho.progress_pct ? ` · ${formatPct(cofrinho.progress_pct)}` : ""}
       </Text>
@@ -51,7 +51,7 @@ export const SavingsCard = ({ month }: { month: string }) => {
       <Card>
         <SectionHeader title="Economia" />
         <View className="flex-row items-center justify-between">
-          <Text className="text-sm leading-5 text-muted-foreground">Guardado</Text>
+          <Text className="text-caption text-muted-foreground">Guardado</Text>
           <Money amount={cofrinhosQuery.data.total_saved} />
         </View>
         {cofrinhosQuery.data.items.slice(0, 2).map((cofrinho) => (

@@ -34,13 +34,7 @@ export const TierPill = ({ tier, size = "default" }: { tier: Tier; size?: "defau
       )}
     >
       <View testID="tier-dot" className={cn("rounded-full", compact ? "size-1.5" : "size-2", TIER_CLASS[tier].dot)} />
-      <Text
-        className={cn(
-          "font-semibold",
-          compact ? "text-[11px] leading-3.5" : "text-xs leading-4",
-          TIER_CLASS[tier].text,
-        )}
-      >
+      <Text className={cn("font-semibold", compact ? "text-label-sm" : "text-label-md", TIER_CLASS[tier].text)}>
         {label}
       </Text>
     </Badge>

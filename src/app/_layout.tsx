@@ -14,6 +14,8 @@ const FORM_SHEET = {
   sheetCornerRadius: 24,
 };
 
+const NATIVE_HEADER = { headerShown: true, headerTitleStyle: { fontFamily: "Inter_600SemiBold", fontSize: 18 } };
+
 export default function RootLayout() {
   return (
     <>
@@ -21,11 +23,11 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="add-transaction" options={FORM_SHEET} />
-          <Stack.Screen name="bills" options={{ headerShown: true, title: "Contas fixas" }} />
+          <Stack.Screen name="bills" options={{ ...NATIVE_HEADER, title: "Contas fixas" }} />
           <Stack.Screen name="bills/new" options={FORM_SHEET} />
           <Stack.Screen name="bills/[id]/edit" options={FORM_SHEET} />
           <Stack.Screen name="bills/[id]/pay" options={FORM_SHEET} />
-          <Stack.Screen name="transactions" options={{ headerShown: true, title: "Lançamentos" }} />
+          <Stack.Screen name="transactions" options={{ ...NATIVE_HEADER, title: "Lançamentos" }} />
         </Stack>
       </AppProviders>
       <PrivacyCover />

@@ -1,10 +1,14 @@
+import { ScanFace } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { AppState, View } from "react-native";
 
 import { useLockStore } from "@/entities/session/lock";
 import { useSignOut } from "@/entities/session/model";
+import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon";
 import { LogoMark } from "@/shared/ui/logo-mark";
 import { SafeAreaView } from "@/shared/ui/safe-area-view";
+import { Text } from "@/shared/ui/text";
 
 import { type UnlockOutcome, unlockWithBiometrics } from "./model";
 
@@ -46,32 +50,35 @@ export const BiometricLockScreen = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
-      <View className="flex-1 justify-center px-6 gap-10">
-        <View className="items-center gap-3">
-          <LogoMark size={64} />
-          <Text className="text-2xl font-semibold text-foreground">O Soldi está bloqueado</Text>
+      <View className="flex-1 justify-center px-5">
+        <View className="mb-12 items-center gap-3">
+          <LogoMark size={48} />
+          <Text className="text-headline-lg font-bold">Soldi</Text>
         </View>
-        <View className="gap-4">
-          <Pressable
-            accessibilityRole="button"
+        <View className="mb-6 size-20 items-center justify-center self-center rounded-full bg-brand-highlight">
+          <Icon as={ScanFace} size={32} className="text-brand-strong" />
+        </View>
+        <Text className="mb-10 text-center text-headline-md font-semibold">O Soldi está bloqueado</Text>
+        <View className="gap-3">
+          <Button
+            size="lg"
             accessibilityLabel="Desbloquear"
             accessibilityState={{ disabled: prompting }}
             onPress={retry}
             disabled={prompting}
-            className="h-12 items-center justify-center rounded-xl bg-brand active:bg-brand-hover"
           >
-            <Text className="text-base font-semibold text-brand-foreground">Desbloquear</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+            <Text>Desbloquear</Text>
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
             accessibilityLabel="Entrar com senha"
             accessibilityState={{ disabled: signOut.isPending }}
             onPress={() => signOut.mutate()}
             disabled={signOut.isPending}
-            className="h-12 items-center justify-center rounded-xl"
           >
-            <Text className="text-base font-semibold text-brand">Entrar com senha</Text>
-          </Pressable>
+            <Text className="text-brand-strong">Entrar com senha</Text>
+          </Button>
         </View>
       </View>
     </SafeAreaView>

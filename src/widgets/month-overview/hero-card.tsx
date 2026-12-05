@@ -24,7 +24,7 @@ const Figure = ({ icon, label, children }: { icon: ReactNode; label: string; chi
   <View className="flex-1 gap-1">
     <View className="flex-row items-center gap-1">
       {icon}
-      <Text className="text-xs leading-4 text-muted-foreground">{label}</Text>
+      <Text className="text-caption text-muted-foreground">{label}</Text>
     </View>
     {children}
   </View>
@@ -56,11 +56,13 @@ export const HeroCard = ({ month }: { month: string }) => {
   return (
     <View className="gap-3">
       <Card>
-        <Text className="text-sm leading-5 text-muted-foreground">
-          {month < todayISO().slice(0, 7) ? "Fechou o mês com" : "Saldo hoje"}
-        </Text>
+        <View className="flex-row items-start justify-between gap-2">
+          <Text className="text-label-md font-semibold text-muted-foreground">
+            {month < todayISO().slice(0, 7) ? "Fechou o mês com" : "Saldo hoje"}
+          </Text>
+          <TierPill tier={view.balance_today_tier} />
+        </View>
         <Money amount={view.balance_today} size="hero" />
-        <TierPill tier={view.balance_today_tier} />
       </Card>
       <Card>
         <View className="flex-row gap-2">
@@ -73,7 +75,7 @@ export const HeroCard = ({ month }: { month: string }) => {
           <Figure icon={<Icon as={Trend} size={16} className="text-muted-foreground" />} label="Projetado">
             <Money amount={view.projected_balance} />
             <TierPill tier={view.projected_tier} size="compact" />
-            <Text className="text-[11px] leading-3.5 text-muted-foreground">no fim do mês</Text>
+            <Text className="text-caption text-muted-foreground">no fim do mês</Text>
           </Figure>
         </View>
         {alert ? (
@@ -83,7 +85,7 @@ export const HeroCard = ({ month }: { month: string }) => {
             iconClassName="text-expense-text"
             className="flex-row flex-wrap items-center gap-2 rounded-xl border-expense bg-expense-soft"
           >
-            <AlertDescription className="flex-1 pb-0 text-sm leading-5 text-expense-text">
+            <AlertDescription className="flex-1 pb-0 text-label-md text-expense-text">
               {`Dia ${Number(alert.firstRed.date.slice(8, 10))} fica no vermelho: ${formatBRL(alert.firstRed.balance)}`}
             </AlertDescription>
             <TextLink
@@ -97,7 +99,7 @@ export const HeroCard = ({ month }: { month: string }) => {
         ) : null}
         {split ? (
           <View className="gap-2">
-            <Text className="text-sm leading-5 font-semibold text-foreground">Para onde foi a entrada</Text>
+            <Text className="text-label-sm font-semibold text-muted-foreground">Para onde foi a entrada</Text>
             <StackedBar segments={split.segments} />
           </View>
         ) : null}

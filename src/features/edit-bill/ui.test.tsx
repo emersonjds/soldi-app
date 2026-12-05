@@ -234,8 +234,8 @@ describe("EditBillSheet", () => {
     mockCategories();
     await renderSheet();
 
-    expect(screen.getByLabelText("Nome")).toHaveProp("className", expect.stringContaining("text-base"));
-    expect(screen.getByLabelText("Dia do vencimento")).toHaveProp("className", expect.stringContaining("text-base"));
+    expect(screen.getByLabelText("Nome")).toHaveProp("className", expect.stringContaining("text-body-lg"));
+    expect(screen.getByLabelText("Dia do vencimento")).toHaveProp("className", expect.stringContaining("text-body-lg"));
   });
 
   it("closes on Fechar", async () => {

@@ -29,16 +29,14 @@ export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, te
     <View className="flex-1">
       <Text
         numberOfLines={2}
-        className={cn("text-base leading-6", muted ? "text-muted-foreground" : "text-foreground")}
+        className={cn("text-label-md font-semibold", muted ? "text-muted-foreground" : "text-foreground")}
       >
         {title}
       </Text>
       {caption ? (
         <View className="flex-row items-center gap-1">
           {tint ? <Icon as={Clock} testID="overdue-clock" size={12} className="text-expense-text" /> : null}
-          <Text className={cn("text-xs leading-4", tint ? "text-expense-text" : "text-muted-foreground")}>
-            {caption}
-          </Text>
+          <Text className={cn("text-caption", tint ? "text-expense-text" : "text-muted-foreground")}>{caption}</Text>
         </View>
       ) : null}
     </View>
