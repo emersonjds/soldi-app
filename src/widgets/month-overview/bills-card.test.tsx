@@ -87,6 +87,26 @@ describe("BillsCard", () => {
     expect(screen.queryByText("Pagar Luz (Enel)")).not.toBeOnTheScreen();
   });
 
+  it("says so when no bill is left to pay on A pagar", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...internet, paid: true, overdue: false }] });
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("button", { name: "A pagar" }));
+
+    expect(screen.getByText("Nenhuma conta a pagar.")).toBeOnTheScreen();
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("says so when no bill is paid yet on Pagas", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...internet, paid: false }] });
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("button", { name: "Pagas" }));
+
+    expect(screen.getByText("Nenhuma conta paga ainda.")).toBeOnTheScreen();
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
   it("shows at most 5 rows", async () => {
     const extra = (name: string, day: string) => ({ ...internet, bill_id: `bill-${name}`, name, due_date: day });
     mockMonth({

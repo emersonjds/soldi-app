@@ -43,6 +43,7 @@ export const BillsCard = ({ month }: { month: string }) => {
   const rows = [...monthQuery.data.bills_of_month].sort((left, right) => left.due_date.localeCompare(right.due_date));
   if (rows.length === 0) return null;
   const toPay = rows.filter((row) => !row.paid).length;
+  const shown = rows.filter(FILTERS[filter]);
 
   return (
     <Card>
@@ -68,29 +69,31 @@ export const BillsCard = ({ month }: { month: string }) => {
           <Chip key={label} label={label} selected={filter === label} onPress={() => setFilter(label)} />
         ))}
       </XStack>
+      {shown.length === 0 ? (
+        <Text fontSize={14} lineHeight="20px" color="mutedForeground">
+          {filter === "Pagas" ? "Nenhuma conta paga ainda." : "Nenhuma conta a pagar."}
+        </Text>
+      ) : null}
       <YStack>
-        {rows
-          .filter(FILTERS[filter])
-          .slice(0, MAX_ROWS)
-          .map((row) => (
-            <ListRow
-              key={row.bill_id}
-              icon={row.icon}
-              color={row.color}
-              title={row.name}
-              caption={captionOf(row)}
-              tint={row.overdue ? "overdue" : undefined}
-              trailing={
-                <YStack items="flex-end" gap={4}>
-                  <XStack items="center" gap={4}>
-                    {row.variable && !row.paid ? <Text color="mutedForeground">≈</Text> : null}
-                    <Money amount={row.amount} />
-                  </XStack>
-                  {row.is_card ? null : <BillPayPill row={row} name={row.name} onPayVariable={setPaying} />}
-                </YStack>
-              }
-            />
-          ))}
+        {shown.slice(0, MAX_ROWS).map((row) => (
+          <ListRow
+            key={row.bill_id}
+            icon={row.icon}
+            color={row.color}
+            title={row.name}
+            caption={captionOf(row)}
+            tint={row.overdue ? "overdue" : undefined}
+            trailing={
+              <YStack items="flex-end" gap={4}>
+                <XStack items="center" gap={4}>
+                  {row.variable && !row.paid ? <Text color="mutedForeground">≈</Text> : null}
+                  <Money amount={row.amount} />
+                </XStack>
+                {row.is_card ? null : <BillPayPill row={row} name={row.name} onPayVariable={setPaying} />}
+              </YStack>
+            }
+          />
+        ))}
       </YStack>
       {paying ? <PayAmountSheet row={paying} onClose={() => setPaying(null)} /> : null}
     </Card>
