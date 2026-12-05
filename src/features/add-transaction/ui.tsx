@@ -35,9 +35,9 @@ const segmentItem = (selected: boolean) => cn(SEGMENT.item, selected ? "bg-brand
 const segmentText = (selected: boolean) =>
   cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-foreground");
 
-const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", selected ? "bg-brand-soft" : "bg-muted");
+const dateChip = (selected: boolean) => cn("h-11 flex-1 rounded-full px-3", selected ? "bg-brand" : "bg-muted");
 const dateChipText = (selected: boolean) =>
-  cn("text-sm leading-5 font-semibold", selected ? "text-brand" : "text-muted-foreground");
+  cn("text-sm leading-5 font-semibold", selected ? "text-brand-foreground" : "text-muted-foreground");
 
 const FieldError = ({ message }: { message?: string }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;

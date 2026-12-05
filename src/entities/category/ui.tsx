@@ -29,7 +29,7 @@ export const CategoryChips = ({ categories, selectedId, onSelect }: CategoryChip
           accessibilityRole="button"
           accessibilityLabel={category.name}
           accessibilityState={{ selected }}
-          className="w-[76px] items-center gap-1 active:opacity-70"
+          className="w-[84px] items-center gap-1 active:opacity-70"
           onPress={() => onSelect(category.id)}
         >
           <View className={cn("rounded-full border-2 p-0.5", selected ? "border-brand" : "border-transparent")}>
