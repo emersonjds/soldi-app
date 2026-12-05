@@ -6,7 +6,7 @@ import { PrivacyCover } from "@/widgets/app-shell/privacy-cover";
 
 import "@/global.css";
 
-/** Native iOS form sheet: opaque surface comes from each screen's `bg-background`. */
+/** Native iOS form sheet: opaque surface from each screen's `bg-background`; it presents above the root, so each sheet route mounts its own `PrivacyCover`. */
 const FORM_SHEET = {
   presentation: "formSheet" as const,
   sheetAllowedDetents: [0.92],
