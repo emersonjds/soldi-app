@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import { router } from "expo-router";
 
 import { resetSelectedMonth } from "@/entities/month/@x/session";
-import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
+import { ApiError, api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
@@ -25,6 +25,13 @@ export const useSession = () =>
     retry: false,
   });
 
+/** Where a signed-in user lands: onboarding until done, the tour once, then Mês. */
+export const homeFor = (session: Session) => {
+  if (!session.onboarded) return "/onboarding";
+  if (!session.tour_seen) return "/tour";
+  return "/(tabs)/month";
+};
+
 /** Nothing of a previous account survives, and a password just typed skips the biometric gate. */
 const enter = (queryClient: QueryClient, session: Session) => {
   // ponytail: keeps the session query itself so its mounted observers see the new user.
@@ -32,7 +39,7 @@ const enter = (queryClient: QueryClient, session: Session) => {
   resetSelectedMonth();
   queryClient.setQueryData(SESSION_QUERY_KEY, session);
   useLockStore.getState().unlock();
-  router.replace("/(tabs)/month");
+  router.replace(homeFor(session));
 };
 
 export const useSignIn = () => {
@@ -46,12 +53,24 @@ export const useSignIn = () => {
   });
 };
 
-// ponytail: lands on Mês until the onboarding route (SOLM-39) exists.
 export const useSignUp = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: Schemas["SignUp"]) => dataOrThrow(await api.POST("/api/auth/sign-up", { body })),
     onSuccess: (session) => enter(queryClient, session),
+  });
+};
+
+/** The route redirects once the session reads onboarded; a 409 (done on another device) rereads it. */
+export const useCompleteOnboarding = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas["Onboarding"]) => dataOrThrow(await api.POST("/api/onboarding", { body })),
+    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+    onError: async (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        await queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
+    },
   });
 };
 
