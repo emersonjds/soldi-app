@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Onboarding - Saídas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#f7f9ff",
+            "surface-container-low": "#f1f4fa",
+            "inverse-surface": "#2d3136",
+            "outline": "#6f7976",
+            "primary-container": "#357a6d",
+            "inverse-on-surface": "#eef1f8",
+            "surface-tint": "#21695d",
+            "surface-container-highest": "#e0e2e9",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-primary-fixed-variant": "#005045",
+            "surface-container": "#ebeef5",
+            "on-surface-variant": "#3f4946",
+            "secondary-fixed-dim": "#f8b991",
+            "error-container": "#ffdad6",
+            "secondary-container": "#febf96",
+            "surface-bright": "#f7f9ff",
+            "tertiary": "#6a5418",
+            "on-primary-container": "#c3fff0",
+            "on-primary": "#ffffff",
+            "outline-variant": "#bec9c5",
+            "tertiary-fixed": "#ffdf95",
+            "on-surface": "#181c21",
+            "surface-dim": "#d7dae1",
+            "secondary-fixed": "#ffdcc7",
+            "on-tertiary-fixed-variant": "#584407",
+            "surface-container-high": "#e5e8ef",
+            "inverse-primary": "#8fd4c4",
+            "error": "#ba1a1a",
+            "on-background": "#181c21",
+            "surface-container-lowest": "#ffffff",
+            "secondary": "#835332",
+            "on-secondary-fixed-variant": "#673c1d",
+            "tertiary-container": "#846c2e",
+            "on-tertiary-container": "#fff2da",
+            "on-secondary-container": "#794b2b",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#00201b",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#251a00",
+            "surface-variant": "#e0e2e9",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed": "#311300",
+            "background": "#f7f9ff",
+            "primary": "#166155",
+            "primary-fixed": "#abf0e0",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed-dim": "#e1c37c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "display-currency": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "display-cents": ["Inter"],
+            "caption": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<main class="w-full max-w-[390px] min-h-screen flex flex-col justify-between px-margin-mobile pt-6 pb-8">
+<!-- Top-right Skip Action -->
+<header class="flex justify-end items-center h-11">
+<button class="font-label-md text-label-md text-on-surface-variant px-2 py-2 rounded-lg active:scale-95 transition-transform" type="button">
+        Pular
+      </button>
+</header>
+<!-- Center Content: Illustration Card + Copy -->
+<section class="flex-1 flex flex-col items-center justify-center py-6">
+<!-- Clean White Card -->
+<div class="w-full aspect-[4/3] bg-surface-container-lowest rounded-2xl border border-surface-container-highest shadow-sm flex items-center justify-center p-8 mb-8">
+<!-- Flat Vector Line-Art Illustration: Bills & Receipts Stacking Neatly -->
+<svg class="w-full h-full max-w-[220px]" fill="none" viewbox="0 0 240 180" xmlns="http://www.w3.org/2000/svg">
+<!-- Back Receipt Card (Soft Mint) -->
+<rect fill="#E6F1EE" height="128" rx="12" stroke="#8CC5B0" stroke-width="2" width="112" x="44" y="24"></rect>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="64" x2="108" y1="48" y2="48"></line>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="64" x2="94" y1="62" y2="62"></line>
+<!-- Middle Receipt Card (White with Mint Border) -->
+<rect fill="#FFFFFF" height="124" rx="12" stroke="#8CC5B0" stroke-width="2" width="112" x="64" y="36"></rect>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="82" x2="132" y1="58" y2="58"></line>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="82" x2="118" y1="72" y2="72"></line>
+<!-- Front Primary Receipt / Invoice Card -->
+<rect fill="#FFFFFF" height="116" rx="12" stroke="#357A6D" stroke-width="2.5" width="112" x="84" y="48"></rect>
+<!-- Header Badge on Front Card -->
+<rect fill="#E6F1EE" height="10" rx="5" width="36" x="100" y="64"></rect>
+<circle cx="172" cy="69" fill="#E6F1EE" r="9"></circle>
+<path d="M168 69L171 72L176.5 66.5" stroke="#357A6D" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<!-- Divider -->
+<line stroke="#E6F1EE" stroke-linecap="round" stroke-width="2" x1="100" x2="180" y1="88" y2="88"></line>
+<!-- Receipt Line Items -->
+<line stroke="#357A6D" stroke-linecap="round" stroke-width="2.5" x1="100" x2="148" y1="104" y2="104"></line>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="164" x2="180" y1="104" y2="104"></line>
+<line stroke="#357A6D" stroke-linecap="round" stroke-width="2.5" x1="100" x2="138" y1="120" y2="120"></line>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="160" x2="180" y1="120" y2="120"></line>
+<line stroke="#357A6D" stroke-linecap="round" stroke-width="2.5" x1="100" x2="152" y1="136" y2="136"></line>
+<line stroke="#8CC5B0" stroke-linecap="round" stroke-width="2.5" x1="166" x2="180" y1="136" y2="136"></line>
+</svg>
+</div>
+<!-- Centered Title & Body -->
+<div class="text-center px-4">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-3">
+          Saídas
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-[280px] mx-auto">
+          Contas fixas e gastos do dia, cada um no seu lugar.
+        </p>
+</div>
+</section>
+<!-- Bottom Area: 4 Page Indicator Dots + Primary Button -->
+<footer class="flex flex-col items-center gap-6 pt-4">
+<!-- 4 Page Indicator Dots (Position 2 Active) -->
+<div aria-label="Progresso do tour" class="flex items-center justify-center gap-2" role="tablist">
+<span class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+<span class="w-6 h-2 rounded-full bg-primary-container"></span>
+<span class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+<span class="w-2 h-2 rounded-full bg-surface-container-highest"></span>
+</div>
+<!-- Full-width Primary Button -->
+<button class="w-full h-12 bg-primary-container text-on-primary font-label-md text-label-md rounded-xl flex items-center justify-center active:scale-98 transition-all duration-150" type="button">
+        Próximo
+      </button>
+</footer>
+</main>
+</body></html>

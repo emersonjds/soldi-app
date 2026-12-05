@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Economia - Tour</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#166155",
+            "tertiary-fixed": "#ffdf95",
+            "surface-container-low": "#f1f4fa",
+            "on-error-container": "#93000a",
+            "on-surface-variant": "#3f4946",
+            "error-container": "#ffdad6",
+            "primary-fixed": "#abf0e0",
+            "on-secondary-fixed": "#311300",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#673c1d",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#005045",
+            "tertiary": "#6a5418",
+            "inverse-primary": "#8fd4c4",
+            "on-surface": "#181c21",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#ffdcc7",
+            "on-secondary-container": "#794b2b",
+            "surface-variant": "#e0e2e9",
+            "on-primary-container": "#c3fff0",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#00201b",
+            "on-tertiary-fixed-variant": "#584407",
+            "surface-bright": "#f7f9ff",
+            "surface": "#f7f9ff",
+            "on-error": "#ffffff",
+            "surface-dim": "#d7dae1",
+            "inverse-surface": "#2d3136",
+            "surface-container-high": "#e5e8ef",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-background": "#181c21",
+            "inverse-on-surface": "#eef1f8",
+            "outline": "#6f7976",
+            "background": "#f7f9ff",
+            "on-tertiary-container": "#fff2da",
+            "secondary-fixed-dim": "#f8b991",
+            "surface-tint": "#21695d",
+            "surface-container": "#ebeef5",
+            "tertiary-container": "#846c2e",
+            "on-tertiary-fixed": "#251a00",
+            "on-primary": "#ffffff",
+            "primary-container": "#357a6d",
+            "surface-container-highest": "#e0e2e9",
+            "outline-variant": "#bec9c5",
+            "tertiary-fixed-dim": "#e1c37c",
+            "secondary-container": "#febf96",
+            "secondary": "#835332"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "margin-mobile": "1.25rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "gutter-mobile": "0.75rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "display-cents": ["Inter"],
+            "caption": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "display-currency": ["Inter"],
+            "headline-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .pt-safe {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+    .card-elevation {
+      box-shadow: 0 4px 16px rgba(31, 35, 40, 0.06);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<!-- Mobile 390px Container -->
+<main class="w-full max-w-[390px] min-h-screen flex flex-col justify-between px-margin-mobile pt-safe pb-safe">
+<!-- Top Bar: Skip Action -->
+<header class="w-full flex justify-end items-center h-11">
+<button class="min-h-[44px] min-w-[44px] flex items-center justify-end text-on-surface-variant font-label-md text-label-md hover:opacity-75 active:scale-95 transition-all duration-150" type="button">
+        Pular
+      </button>
+</header>
+<!-- Center Content: Illustration Card + Copy -->
+<section class="flex-1 flex flex-col items-center justify-center my-auto py-space-lg">
+<!-- Illustration Card -->
+<div class="w-full aspect-[4/3] bg-surface-container-lowest rounded-[16px] border border-outline-variant/50 card-elevation flex items-center justify-center p-space-xl mb-space-xl">
+<!-- Flat Vector Line Illustration: Savings Jar / Piggy Bank filling up -->
+<svg aria-label="Ilustração de cofrinho enchendo com moedas" class="w-full h-full max-w-[200px]" fill="none" viewbox="0 0 220 170" xmlns="http://www.w3.org/2000/svg">
+<!-- Soft mint background halo -->
+<circle cx="110" cy="90" fill="#E6F1EE" r="64"></circle>
+<!-- Jar / Cofrinho Body -->
+<path d="M72 64C72 57.3726 77.3726 52 84 52H136C142.627 52 148 57.3726 148 64V132C148 140.837 140.837 148 132 148H88C79.1634 148 72 140.837 72 132V64Z" fill="#FFFFFF" stroke="#357A6D" stroke-width="2.5"></path>
+<!-- Mint Water / Savings Level Inside Jar -->
+<path d="M73.5 98C84 93 96 103 110 98C124 93 136 101 146.5 97V132C146.5 140.008 140.008 146.5 132 146.5H88C79.9919 146.5 73.5 140.008 73.5 132V98Z" fill="#8CC5B0" fill-opacity="0.45"></path>
+<path d="M73.5 98C84 93 96 103 110 98C124 93 136 101 146.5 97" stroke="#357A6D" stroke-linecap="round" stroke-width="2"></path>
+<!-- Jar Lid / Neck -->
+<rect fill="#E6F1EE" height="10" rx="4" stroke="#357A6D" stroke-width="2.5" width="56" x="82" y="42"></rect>
+<!-- Coin Slot on Lid -->
+<line stroke="#357A6D" stroke-linecap="round" stroke-width="2.5" x1="98" x2="122" y1="47" y2="47"></line>
+<!-- Coins Inside Jar -->
+<circle cx="96" cy="126" fill="#FFDF95" r="9" stroke="#357A6D" stroke-width="2"></circle>
+<circle cx="118" cy="130" fill="#FFDF95" r="9" stroke="#357A6D" stroke-width="2"></circle>
+<circle cx="108" cy="113" fill="#FFDF95" r="8.5" stroke="#357A6D" stroke-width="2"></circle>
+<!-- Falling Coin Above Slot -->
+<circle cx="110" cy="22" fill="#FFDF95" r="10" stroke="#357A6D" stroke-width="2.2"></circle>
+<path d="M110 17V27" stroke="#357A6D" stroke-linecap="round" stroke-width="1.8"></path>
+<!-- Subtle Sparkle Accents -->
+<path d="M162 56L164 61L169 63L164 65L162 70L160 65L155 63L160 61L162 56Z" fill="#8CC5B0"></path>
+<circle cx="56" cy="76" fill="#8CC5B0" r="3"></circle>
+</svg>
+</div>
+<!-- Title & Body Copy -->
+<div class="text-center px-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-space-sm">
+          Economia
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-[280px] mx-auto">
+          Separe dinheiro em cofrinhos e veja quanto falta.
+        </p>
+</div>
+</section>
+<!-- Bottom Area: Page Indicator & Primary CTA -->
+<footer class="w-full flex flex-col items-center gap-space-lg pt-space-md">
+<!-- Page Indicator Dots (4 of 4) -->
+<div aria-label="Progresso do tour: passo 4 de 4" class="flex items-center justify-center gap-2" role="tablist">
+<span class="w-2 h-2 rounded-full bg-outline-variant/60"></span>
+<span class="w-2 h-2 rounded-full bg-outline-variant/60"></span>
+<span class="w-2 h-2 rounded-full bg-outline-variant/60"></span>
+<span aria-current="step" class="w-6 h-2 rounded-full bg-primary-container"></span>
+</div>
+<!-- Primary CTA Button -->
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center hover:bg-primary active:scale-[0.98] transition-all duration-150" type="button">
+        Começar
+      </button>
+</footer>
+</main>
+</body></html>
