@@ -44,7 +44,10 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="month" options={{ title: "Mês", tabBarIcon: tabIcon(CalendarDays) }} />
-      <Tabs.Screen name="spending" options={{ title: "Para onde vai", tabBarIcon: tabIcon(ChartPie) }} />
+      <Tabs.Screen
+        name="spending"
+        options={{ title: "Para onde vai", tabBarIcon: tabIcon(ChartPie), tabBarButtonTestID: "tab-spending" }}
+      />
       <Tabs.Screen name="add" options={{ title: "Lançar", tabBarButton: () => <TabAddButton /> }} />
       <Tabs.Screen name="savings" options={{ title: "Economia", tabBarIcon: tabIcon(PiggyBank) }} />
       <Tabs.Screen name="settings" options={{ title: "Ajustes", tabBarIcon: tabIcon(Settings) }} />
