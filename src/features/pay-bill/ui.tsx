@@ -102,11 +102,16 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
 type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 
-/** The form-sheet route's body: the bill's row of `month` from the month query. */
+/** The form-sheet route's body: the bill's row of `month` from the month query, only while it asks an amount. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
   const row = monthQuery.data?.bills_of_month.find(
-    (candidate) => candidate.bill_id === billId && candidate.due_date.startsWith(month),
+    (candidate) =>
+      candidate.bill_id === billId &&
+      candidate.due_date.startsWith(month) &&
+      candidate.variable &&
+      !candidate.paid &&
+      !candidate.skipped,
   );
   return row ? <PayAmountSheet row={row} onClose={onClose} /> : <BillLookup query={monthQuery} onClose={onClose} />;
 };
