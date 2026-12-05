@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 import { type BillOfMonth, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
+import { problemMessage } from "@/shared/api/problem-message";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
@@ -101,7 +102,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
       <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
       <View className="gap-2">
         {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
-        {pay.error ? <Text className="text-destructive">{PAY_FAILED}</Text> : null}
+        {pay.error ? <Text className="text-destructive">{problemMessage(pay.error, PAY_FAILED)}</Text> : null}
         <Button
           testID="pay-amount-submit"
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
