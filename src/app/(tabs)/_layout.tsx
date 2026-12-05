@@ -39,7 +39,8 @@ export default function TabsLayout() {
           borderTopColor: String(border),
           borderTopWidth: 1,
         },
-        tabBarLabelStyle: { fontFamily: "Inter_600SemiBold", fontSize: 11, lineHeight: 14, letterSpacing: 0.22 },
+        tabBarLabelStyle: { fontFamily: "Inter_600SemiBold", fontSize: 10, lineHeight: 14 },
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       <Tabs.Screen name="month" options={{ title: "Mês", tabBarIcon: tabIcon(CalendarDays) }} />
