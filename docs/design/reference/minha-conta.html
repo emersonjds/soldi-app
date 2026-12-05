@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>Minha conta - Soldi</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#584407",
+            "on-tertiary": "#ffffff",
+            "inverse-primary": "#8fd4c4",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#ffdf95",
+            "on-primary-fixed": "#00201b",
+            "primary-container": "#357a6d",
+            "tertiary-container": "#846c2e",
+            "primary-fixed": "#abf0e0",
+            "background": "#f7f9ff",
+            "on-primary-fixed-variant": "#005045",
+            "surface-container-low": "#f1f4fa",
+            "surface-variant": "#e0e2e9",
+            "outline-variant": "#bec9c5",
+            "on-secondary-container": "#794b2b",
+            "primary-fixed-dim": "#8fd4c4",
+            "on-error-container": "#93000a",
+            "on-background": "#181c21",
+            "surface-tint": "#21695d",
+            "surface-container": "#ebeef5",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e5e8ef",
+            "on-tertiary-fixed": "#251a00",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#e1c37c",
+            "surface-bright": "#f7f9ff",
+            "inverse-surface": "#2d3136",
+            "on-secondary-fixed-variant": "#673c1d",
+            "surface-container-highest": "#e0e2e9",
+            "on-primary": "#ffffff",
+            "on-surface": "#181c21",
+            "on-error": "#ffffff",
+            "outline": "#6f7976",
+            "secondary-fixed-dim": "#f8b991",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#3f4946",
+            "primary": "#166155",
+            "on-tertiary-container": "#fff2da",
+            "surface": "#f7f9ff",
+            "secondary": "#835332",
+            "on-primary-container": "#c3fff0",
+            "secondary-fixed": "#ffdcc7",
+            "secondary-container": "#febf96",
+            "tertiary": "#6a5418",
+            "inverse-on-surface": "#eef1f8",
+            "surface-dim": "#d7dae1",
+            "on-secondary-fixed": "#311300"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "margin-mobile": "1.25rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter-mobile": "0.75rem",
+            "gutter": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "display-currency-mobile": ["Inter"],
+            "display-cents": ["Inter"],
+            "display-currency": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "caption": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-currency-mobile": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "display-cents": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "display-currency": ["38px", { "lineHeight": "44px", "letterSpacing": "-0.03em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-low min-h-screen flex items-center justify-center p-0 sm:p-6">
+<!-- Mobile 390x844 Frame -->
+<div class="relative w-full max-w-[390px] h-[844px] bg-surface overflow-hidden sm:rounded-3xl sm:shadow-2xl flex flex-col">
+<!-- Top Navigation Bar (No border-b per Shell Border Ban) -->
+<header class="bg-surface pt-3 pb-2 px-margin-mobile flex items-center justify-between relative z-10">
+<button class="min-h-[44px] min-w-[44px] -ml-2 px-2 flex items-center gap-0.5 text-primary-container active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-2xl">chevron_left</span>
+<span class="font-body-lg text-body-lg font-medium">Ajustes</span>
+</button>
+<h1 class="absolute left-1/2 -translate-x-1/2 font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
+        Minha conta
+      </h1>
+<div class="w-11"></div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin-mobile pt-6 pb-8 space-y-4 overflow-y-auto">
+<!-- Profile Avatar & Name -->
+<section class="flex flex-col items-center justify-center pb-4">
+<div class="w-16 h-16 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="font-headline-lg text-headline-lg">E</span>
+</div>
+<h2 class="mt-3 font-headline-sm text-headline-sm text-on-surface">Emerson</h2>
+</section>
+<!-- Account Details Card -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden divide-y divide-outline-variant/40">
+<!-- Row 1: Nome -->
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between hover:bg-surface-container-low active:bg-surface-container transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">Nome</span>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="font-body-md text-body-md">Emerson</span>
+<span class="material-symbols-outlined text-xl text-outline">chevron_right</span>
+</div>
+</button>
+<!-- Row 2: E-mail (read-only, no chevron) -->
+<div class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">E-mail</span>
+<span class="font-body-md text-body-md text-on-surface-variant">emerson@email.com</span>
+</div>
+<!-- Row 3: Senha -->
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between hover:bg-surface-container-low active:bg-surface-container transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">Senha</span>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="font-body-md text-body-md tracking-widest">••••••••</span>
+<span class="material-symbols-outlined text-xl text-outline">chevron_right</span>
+</div>
+</button>
+</section>
+<!-- Destructive Action Card -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 shadow-sm overflow-hidden">
+<button class="w-full min-h-[48px] px-4 py-3 flex items-center justify-start hover:bg-error-container/30 active:bg-error-container/50 transition-colors" type="button">
+<span class="font-label-md text-label-md text-error">Excluir conta</span>
+</button>
+</section>
+</main>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 bg-on-surface/40 z-20 transition-opacity"></div>
+<!-- Native-feeling Bottom Sheet: Alterar senha -->
+<section class="absolute bottom-0 left-0 right-0 z-30 bg-surface-container-lowest rounded-t-3xl shadow-2xl px-margin-mobile pt-3 pb-8">
+<!-- Drag Handle -->
+<div class="w-9 h-1 rounded-full bg-outline-variant/70 mx-auto mb-5"></div>
+<!-- Sheet Title -->
+<h3 class="font-headline-md text-headline-md text-on-surface mb-5">Alterar senha</h3>
+<!-- Form Fields -->
+<form class="space-y-4" onsubmit="event.preventDefault();">
+<!-- Senha atual -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="current-password">
+            Senha atual
+          </label>
+<div class="relative">
+<input class="w-full h-12 rounded-xl border border-outline-variant bg-surface-container-lowest pl-3.5 pr-12 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-0 outline-none transition-colors" id="current-password" type="password" value="12345678"/>
+<button aria-label="Mostrar ou ocultar senha atual" class="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface" data-toggle-password="current-password" type="button">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+</div>
+</div>
+<!-- Nova senha -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="new-password">
+            Nova senha
+          </label>
+<div class="relative">
+<input class="w-full h-12 rounded-xl border border-outline-variant bg-surface-container-lowest pl-3.5 pr-12 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-0 outline-none transition-colors" id="new-password" placeholder="••••••••" type="password"/>
+<button aria-label="Mostrar ou ocultar nova senha" class="absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-on-surface-variant hover:text-on-surface" data-toggle-password="new-password" type="button">
+<span class="material-symbols-outlined text-xl">visibility</span>
+</button>
+</div>
+<p class="mt-1.5 font-caption text-caption text-on-surface-variant">
+            Pelo menos 8 caracteres
+          </p>
+</div>
+<!-- Primary CTA -->
+<div class="pt-2">
+<button class="w-full h-12 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center active:scale-98 hover:bg-primary transition-all duration-150" type="submit">
+            Alterar senha
+          </button>
+</div>
+</form>
+</section>
+</div>
+<script>
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-password');
+        const input = document.getElementById(targetId);
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (!input || !icon) return;
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        icon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      });
+    });
+  </script>
+</body></html>

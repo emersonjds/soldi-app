@@ -1,0 +1,111 @@
+import Constants from "expo-constants";
+import { router } from "expo-router";
+import {
+  ChevronRight,
+  CircleHelp,
+  CreditCard,
+  type LucideIcon,
+  ReceiptText,
+  Tags,
+  Thermometer,
+  Trash2,
+  UserRound,
+} from "lucide-react-native";
+import { Pressable, ScrollView, View } from "react-native";
+
+import { useSession, useSignOut } from "@/entities/session/model";
+import { useSettings } from "@/entities/settings/model";
+import { formatBRL } from "@/shared/lib/format-brl";
+import { cn } from "@/shared/lib/utils";
+import { Card } from "@/shared/ui/card";
+import { Icon } from "@/shared/ui/icon";
+import { SafeAreaView } from "@/shared/ui/safe-area-view";
+import { ScreenHeader } from "@/shared/ui/screen-header";
+import { Text } from "@/shared/ui/text";
+
+import { confirmSignOut } from "./confirm-sign-out";
+
+type MenuRowProps = { icon: LucideIcon; title: string; caption?: string; destructive?: boolean; onPress: () => void };
+
+const MenuRow = ({ icon, title, caption, destructive, onPress }: MenuRowProps) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={caption ? `${title}, ${caption}` : title}
+    onPress={onPress}
+    className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:bg-muted"
+  >
+    <Icon as={icon} size={22} className={destructive ? "text-destructive" : "text-foreground"} />
+    <View className="flex-1">
+      <Text className={cn("text-body-lg", destructive ? "text-destructive" : "text-foreground")}>{title}</Text>
+      {caption ? <Text className="text-body-md text-muted-foreground">{caption}</Text> : null}
+    </View>
+    <Icon as={ChevronRight} size={20} className={destructive ? "text-destructive" : "text-muted-foreground"} />
+  </Pressable>
+);
+
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <View className="gap-2">
+    <Text className="px-1 text-label-md font-semibold text-muted-foreground">{title}</Text>
+    <Card className="gap-0 overflow-hidden p-0">{children}</Card>
+  </View>
+);
+
+// ponytail: Cor do app joins when its screen ships.
+/** Ajustes: grouped rows to each settings screen, Sair and the app version. */
+export const SettingsMenu = () => {
+  const session = useSession();
+  const settings = useSettings();
+  const signOut = useSignOut();
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <ScreenHeader title="Ajustes" />
+      <ScrollView contentContainerClassName="gap-5 px-4 pt-4 pb-8">
+        <Section title="Organização">
+          <MenuRow icon={ReceiptText} title="Contas fixas" onPress={() => router.push("/bills")} />
+          <MenuRow icon={CreditCard} title="Cartões" onPress={() => router.push("/cards")} />
+          <MenuRow icon={Tags} title="Categorias" onPress={() => router.push("/categories")} />
+        </Section>
+        <Section title="Termômetro">
+          <MenuRow
+            icon={Thermometer}
+            title="Faixas e saldo inicial"
+            caption={settings.data && `Crítico abaixo de ${formatBRL(settings.data.tier_red)}`}
+            onPress={() => router.push("/thermometer")}
+          />
+        </Section>
+        <Section title="Dados">
+          <MenuRow
+            icon={Trash2}
+            title="Apagar lançamentos"
+            destructive
+            onPress={() => router.push("/settings/erase-transactions")}
+          />
+        </Section>
+        <Section title="Ajuda">
+          <MenuRow icon={CircleHelp} title="Tour de boas-vindas" onPress={() => router.push("/tour?replay=1")} />
+        </Section>
+        <Section title="Conta">
+          <MenuRow
+            icon={UserRound}
+            title="Minha conta"
+            caption={session.data?.email}
+            onPress={() => router.push("/account")}
+          />
+        </Section>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sair"
+          testID="sign-out"
+          onPress={() => confirmSignOut(() => signOut.mutate())}
+          className="min-h-11 justify-center self-start px-1"
+        >
+          <Text className="text-body-lg font-semibold text-destructive">Sair</Text>
+        </Pressable>
+        {Constants.expoConfig?.version ? (
+          <Text className="text-center text-body-md text-muted-foreground">{`Versão ${Constants.expoConfig.version}`}</Text>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};

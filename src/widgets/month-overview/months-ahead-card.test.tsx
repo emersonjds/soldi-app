@@ -22,8 +22,10 @@ const mockApi = (forecast: Schemas["Forecast"] | Error = forecastMockFixture) =>
     .spyOn(api, "GET")
     .mockImplementation(() => (forecast instanceof Error ? Promise.reject(forecast) : ok(forecast)));
 
-const renderCard = async (onPickMonth = jest.fn()) => {
-  await render(<MonthsAheadCard onPickMonth={onPickMonth} />, { wrapper: createWrapper() });
+const renderCard = async (onPickMonth = jest.fn(), onCanIAfford = jest.fn()) => {
+  await render(<MonthsAheadCard onPickMonth={onPickMonth} onCanIAfford={onCanIAfford} />, {
+    wrapper: createWrapper(),
+  });
   return userEvent.setup();
 };
 
@@ -45,7 +47,7 @@ describe("MonthsAheadCard", () => {
     expect(tileOf("out 2027")).toBeOnTheScreen();
   });
 
-  it("marks only the first red month with the Crítico border and icon", async () => {
+  it("marks only the first red month with the Crítico icon", async () => {
     mockApi();
     await renderCard();
 
@@ -53,9 +55,7 @@ describe("MonthsAheadCard", () => {
     const march = tileOf("mar 2027");
     expect(within(march).getByTestId("critical-icon", { includeHiddenElements: true })).toBeOnTheScreen();
     expect(within(march).getByText(/-R\$\s420,00/)).toBeOnTheScreen();
-    expect(march).toHaveStyle({ borderTopWidth: 2 });
     expect(screen.getAllByTestId("critical-icon", { includeHiddenElements: true })).toHaveLength(1);
-    expect(tileOf("nov 2026")).toHaveStyle({ borderTopWidth: 1 });
   });
 
   it("shows only the month on a tile before the opening date", async () => {
@@ -78,6 +78,15 @@ describe("MonthsAheadCard", () => {
     await user.press(tileOf("mar 2027"));
     expect(onPickMonth).toHaveBeenCalledWith("2027-03");
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends with the Posso comprar isso? chip", async () => {
+    mockApi();
+    const onCanIAfford = jest.fn();
+    const user = await renderCard(jest.fn(), onCanIAfford);
+
+    await user.press(await screen.findByRole("link", { name: "Posso comprar isso?" }));
+    expect(onCanIAfford).toHaveBeenCalledTimes(1);
   });
 
   it("retries the forecast inline when it fails", async () => {

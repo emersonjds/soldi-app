@@ -2,7 +2,7 @@ import type { Schemas } from "@/shared/api/client";
 import { type TierBounds, tierOf } from "@/shared/lib/tier";
 
 /** web's test SETTINGS bounds. */
-const WEB_BOUNDS: TierBounds = {
+export const WEB_BOUNDS: TierBounds = {
   tier_red: "-500.00",
   tier_zero: "0.00",
   tier_yellow: "1000.00",

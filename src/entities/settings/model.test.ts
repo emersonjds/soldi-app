@@ -1,9 +1,9 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
-import { createWrapper } from "@/shared/testing/providers";
+import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
-import { useSettings } from "./model";
+import { useSettings, useUpdateSettings } from "./model";
 
 const settings: Schemas["Settings"] = {
   currency: "BRL",
@@ -30,5 +30,23 @@ describe("useSettings", () => {
 
     await waitFor(() => expect(result.current.data).toEqual(settings));
     expect(get).toHaveBeenCalledWith("/api/settings");
+  });
+});
+
+describe("useUpdateSettings", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("saves the bounds and puts the answer in the settings cache", async () => {
+    const saved = { ...settings, tier_red: "-600.00" };
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: saved, error: undefined, response: new Response() });
+    const queryClient = createTestQueryClient();
+    const { result } = await renderHook(() => useUpdateSettings(), { wrapper: createWrapper(queryClient) });
+
+    await act(() => result.current.mutateAsync({ tier_red: "-600.00" }));
+
+    expect(patch).toHaveBeenCalledWith("/api/settings", { body: { tier_red: "-600.00" } });
+    expect(queryClient.getQueryData(["settings"])).toEqual(saved);
   });
 });

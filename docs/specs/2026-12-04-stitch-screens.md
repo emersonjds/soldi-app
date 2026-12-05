@@ -382,7 +382,7 @@ Trade-off: fewer screens show the designed November than the owner pictured; the
   // ponytail: stand-in for an endpoint not wired yet; scripts/check-release.sh fails a production build while any caller remains.
   export const mockResponse = async <Data>(data: Data): Promise<Data> => data;
   ```
-- `src/entities/<name>/fixtures.ts`: typed fixtures (`export const savingsYearFixture = (year: number): Schemas["SavingsYear"] => ({ … })`), annotated with `Schemas["X"]` so a contract change fails `npm run typecheck`. Money as Decimal strings, the §2 November 2026 data. Fixtures stay after wiring: tests use them.
+- `src/entities/<name>/fixtures.ts`: typed fixtures (`export const savingsYearFixture = (year: number): Schemas["SavingsYear"] => ({ … })`), annotated with `Schemas["X"]` so a contract change fails `bun run typecheck`. Money as Decimal strings, the §2 November 2026 data. Fixtures stay after wiring: tests use them.
 - The hook in `src/entities/<name>/model.ts` is the final hook with the final query key (the `soldi-web` key, see table); only `queryFn`/`mutationFn` differ. Wiring is a one-line swap:
   ```ts
   queryFn: () => mockResponse(savingsYearFixture(year)),
@@ -485,4 +485,4 @@ Order (user value, then dependency):
 
 ### 3.6 Gate per card
 
-`npm run typecheck` · `npm run lint` (Biome; `npm run format` fixes) · `npm test -- --coverage` (≥ 90% statements, branches, functions, lines) · `npx expo-doctor`. SOLM-67 also runs the §3.4 check with `EAS_BUILD_PROFILE=production`.
+`bun run typecheck` · `bun run lint` (Biome; `bun run format` fixes) · `bun run test -- --coverage` (≥ 90% statements, branches, functions, lines) · `bunx expo-doctor`. SOLM-67 also runs the §3.4 check with `EAS_BUILD_PROFILE=production`.

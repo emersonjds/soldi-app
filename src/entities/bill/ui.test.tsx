@@ -1,0 +1,77 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+
+import { api, type Schemas } from "@/shared/api/client";
+import { createWrapper } from "@/shared/testing/providers";
+
+import { PayWith } from "./ui";
+
+const card = (name: string, extra: Partial<Schemas["Bill"]> = {}): Schemas["Bill"] => ({
+  id: `card-${name}`,
+  category_id: "id-Cartões",
+  name,
+  due_day: 10,
+  closing_day: 3,
+  active: true,
+  variable: true,
+  ...extra,
+});
+
+const rent: Schemas["Bill"] = { ...card("Aluguel"), id: "bill-rent", closing_day: null };
+
+const mockBills = (bills: Schemas["Bill"][]) =>
+  jest
+    .spyOn(api, "GET")
+    .mockImplementation(() => Promise.resolve({ data: bills, error: undefined, response: new Response() }));
+
+const renderPayWith = async (bills: Schemas["Bill"][], value = "") => {
+  mockBills(bills);
+  const onChange = jest.fn();
+  const view = await render(<PayWith value={value} onChange={onChange} />, { wrapper: createWrapper() });
+  return { onChange, view, user: userEvent.setup() };
+};
+
+describe("PayWith", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("offers Saldo and each active card, and hands back the picked card", async () => {
+    const { onChange, user } = await renderPayWith([rent, card("Roxinho"), card("Velho", { active: false })]);
+
+    expect(await screen.findByText("Pagar com")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Saldo" })).toBeChecked();
+    expect(screen.queryByText("Aluguel")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Velho")).not.toBeOnTheScreen();
+
+    await user.press(screen.getByText("Roxinho"));
+    expect(onChange).toHaveBeenCalledWith("card-Roxinho");
+  });
+
+  it("hands back an empty id for Saldo", async () => {
+    const { onChange, user } = await renderPayWith([card("Roxinho")], "card-Roxinho");
+
+    await screen.findByText("Pagar com");
+    expect(screen.getByRole("radio", { name: "Roxinho" })).toBeChecked();
+    await user.press(screen.getByText("Saldo"));
+
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("wraps five or more choices in chips", async () => {
+    const names = ["Roxinho", "Azul", "Preto", "Ouro"];
+    const { onChange, user } = await renderPayWith(
+      names.map((name) => card(name)),
+      "card-Azul",
+    );
+
+    await screen.findByText("Pagar com");
+    expect(screen.getByRole("button", { name: "Azul" })).toBeSelected();
+    await user.press(screen.getByText("Ouro"));
+    expect(onChange).toHaveBeenCalledWith("card-Ouro");
+  });
+
+  it("renders nothing without a card", async () => {
+    const { view } = await renderPayWith([rent]);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(view.toJSON()).toBeNull();
+  });
+});

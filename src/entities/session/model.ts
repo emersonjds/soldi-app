@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
 import { resetSelectedMonth } from "@/entities/month/@x/session";
-import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
+import { ApiError, api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
 
@@ -24,6 +25,23 @@ export const useSession = () =>
     retry: false,
   });
 
+/** Where a signed-in user lands: onboarding until done, the tour once, then Mês. */
+export const homeFor = (session: Session) => {
+  if (!session.onboarded) return "/onboarding";
+  if (!session.tour_seen) return "/tour";
+  return "/(tabs)/month";
+};
+
+/** Nothing of a previous account survives, and a password just typed skips the biometric gate. */
+const enter = (queryClient: QueryClient, session: Session) => {
+  // ponytail: keeps the session query itself so its mounted observers see the new user.
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
+  resetSelectedMonth();
+  queryClient.setQueryData(SESSION_QUERY_KEY, session);
+  useLockStore.getState().unlock();
+  router.replace(homeFor(session));
+};
+
 export const useSignIn = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -31,12 +49,55 @@ export const useSignIn = () => {
       const result = await api.POST("/api/auth/sign-in", { body: credentials });
       return dataOrThrow(result);
     },
-    onSuccess: (session) => {
-      queryClient.setQueryData(SESSION_QUERY_KEY, session);
-      useLockStore.getState().unlock();
-      router.replace("/(tabs)/month");
+    onSuccess: (session) => enter(queryClient, session),
+  });
+};
+
+export const useSignUp = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas["SignUp"]) => dataOrThrow(await api.POST("/api/auth/sign-up", { body })),
+    onSuccess: (session) => enter(queryClient, session),
+  });
+};
+
+/** The route redirects once the session reads onboarded; a 409 (done on another device) rereads it. */
+export const useCompleteOnboarding = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas["Onboarding"]) => dataOrThrow(await api.POST("/api/onboarding", { body })),
+    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+    onError: async (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        await queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
     },
   });
+};
+
+export const useMarkTourSeen = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => okOrThrow(await api.POST("/api/me/tour-seen")),
+    onSuccess: () =>
+      queryClient.setQueryData<Session | null>(
+        SESSION_QUERY_KEY,
+        (session) => session && { ...session, tour_seen: true },
+      ),
+  });
+};
+
+/** 202 whether or not the e-mail has an account. */
+export const useRequestPasswordReset = () =>
+  useMutation({
+    mutationFn: async (email: string) => okOrThrow(await api.POST("/api/auth/password-reset", { body: { email } })),
+  });
+
+/** Nothing of the previous account survives: cache, picked month, the screens stacked above the tabs, then Entrar. */
+const leave = (queryClient: QueryClient) => {
+  queryClient.clear();
+  resetSelectedMonth();
+  if (router.canDismiss()) router.dismissAll();
+  router.replace("/(auth)/sign-in");
 };
 
 export const useSignOut = () => {
@@ -47,9 +108,45 @@ export const useSignOut = () => {
     },
     onSettled: async () => {
       await sessionCookieStore.clear();
-      queryClient.clear();
-      resetSelectedMonth();
-      router.replace("/(auth)/sign-in");
+      leave(queryClient);
+    },
+  });
+};
+
+export const useUpdateName = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => dataOrThrow(await api.PATCH("/api/me", { body: { name } })),
+    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+  });
+};
+
+/** The server keeps this session and signs out every other one. */
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: async (body: Schemas["ChangePassword"]) => okOrThrow(await api.POST("/api/me/password", { body })),
+  });
+
+/** App Store rule: deletion in the app. Only a 204 deletes; a 401 means the session died first (password changed elsewhere). */
+export const useDeleteAccount = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (password: string) => {
+      const result = await api.DELETE("/api/me", { body: { password } });
+      if (result.response.status === 401) return { deleted: false };
+      okOrThrow(result);
+      return { deleted: true };
+    },
+    onSuccess: async ({ deleted }) => {
+      await (deleted ? sessionCookieStore.forget() : sessionCookieStore.clear());
+      leave(queryClient);
+      useToastStore
+        .getState()
+        .show(
+          deleted
+            ? { message: "Conta excluída" }
+            : { message: "Sua sessão expirou. Entre de novo para excluir a conta.", tone: "error" },
+        );
     },
   });
 };

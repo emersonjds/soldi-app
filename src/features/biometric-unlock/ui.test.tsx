@@ -9,7 +9,7 @@ import { createWrapper } from "@/shared/testing/providers";
 
 import { BiometricLockScreen } from "./ui";
 
-jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -117,6 +117,17 @@ describe("BiometricLockScreen", () => {
 
     await waitFor(() => expect(useLockStore.getState().locked).toBe(false));
     expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws unlock filled and the password fallback outlined, both 48 pt tall", async () => {
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
+    await renderLockScreen();
+
+    const unlock = await screen.findByRole("button", { name: "Desbloquear" });
+    const fallback = screen.getByRole("button", { name: "Entrar com senha" });
+    expect(unlock).toHaveProp("className", expect.stringContaining("bg-primary"));
+    expect(fallback).toHaveProp("className", expect.stringContaining("border-input"));
+    for (const button of [unlock, fallback]) expect(button).toHaveProp("className", expect.stringContaining("h-12"));
   });
 
   it("signs out to the password screen from the lock", async () => {

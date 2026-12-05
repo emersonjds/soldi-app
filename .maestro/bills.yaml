@@ -1,0 +1,109 @@
+appId: app.getsoldi.mobile
+name: Contas fixas
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+# The seed's bills recur, so "Contas do mês" shows in the device's month.
+- scrollUntilVisible:
+    element: Ver todas
+- tapOn: Ver todas
+# A row reads as its edit button, "Editar <nome>".
+- assertVisible: Editar Aluguel
+- assertVisible: Editar Luz
+- takeScreenshot: contas-fixas
+# Variable bill: Pagar asks the real amount first.
+- tapOn: Pagar Luz
+- assertVisible: Fechar
+- assertVisible: R\$.180,00
+- takeScreenshot: pagar-conta
+- tapOn: Fechar
+# A tap while the sheet still slides away is dropped.
+- waitForAnimationToEnd
+- tapOn: Nova conta fixa
+- assertVisible: Nova conta fixa
+- tapOn:
+    id: bill-name
+- inputText: Internet
+# A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS); it covers the sheet's lower half.
+- tapOn: Valor mensal
+- tapOn: "9"
+- tapOn: "9"
+- tapOn: "9"
+- tapOn: "0"
+- assertVisible: R\$.99,90
+- scrollUntilVisible:
+    element: ${E2E_BILL_CATEGORY}
+    centerElement: true
+- tapOn: ${E2E_BILL_CATEGORY}
+- takeScreenshot: nova-conta-fixa
+- scrollUntilVisible:
+    element:
+      id: bill-due-day
+    centerElement: true
+- tapOn:
+    id: bill-due-day
+- inputText: "15"
+- tapOn: Paga sozinha no dia do vencimento.
+# Salvar sits pinned under the form, no scrolling.
+- tapOn: Salvar
+- assertVisible: Editar Internet
+# Fixed bill: one tap pays, the pill flips to Pago and back.
+- tapOn: Pagar Internet
+- assertVisible: "Pago, Internet: não paguei"
+- tapOn: "Pago, Internet: não paguei"
+- assertVisible: Pagar Internet
+# SOLM-64: the month's summary and the Ativas/Pausadas filter.
+- assertVisible: "pagas de R\\$.*"
+- assertVisible: "Falta R\\$.*"
+- tapOn: Pausadas
+- assertVisible: Nenhuma conta pausada.
+- tapOn: Todas
+# SOLM-61: this month's own amount, from the edit sheet's "Só em <mês>".
+- tapOn: Editar Internet
+- assertVisible: "Só em .*"
+- tapOn: Mudar o valor deste mês
+- assertVisible: "Internet em .*"
+- tapOn: "1"
+- assertVisible: R\$.999,01
+- tapOn: "Salvar para .*"
+- assertVisible: "Valor de .* ajustado"
+- assertVisible: R\$.999,01
+# Skip the month: the row reads Pulada, Desfazer charges it again.
+- tapOn: Editar Internet
+- tapOn:
+    id: skip-month
+- assertVisible: Pulada
+- tapOn: Desfazer
+- assertVisible: Pagar Internet
+# Pay a fixed bill with another amount: the bill keeps its own.
+- tapOn: Editar Internet
+- tapOn: Pagar outro valor
+- assertVisible: Pagar Internet
+- tapOn: Apagar
+- assertVisible: R\$.99,90
+- tapOn:
+    id: pay-amount-submit
+- assertVisible: "Pago, Internet: não paguei"
+# SOLM-62: Excluir behind an undo toast.
+- tapOn: Editar Internet
+- scrollUntilVisible:
+    element: Excluir esta conta fixa
+- tapOn: Excluir esta conta fixa
+- assertVisible: Conta fixa excluída
+- assertNotVisible: Editar Internet
+- tapOn: Desfazer
+- assertVisible: Editar Internet
+- takeScreenshot: bills

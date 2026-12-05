@@ -1,6 +1,11 @@
 import * as Haptics from "expo-haptics";
 import { X } from "lucide-react-native";
-import { getTokens, Text, XStack } from "tamagui";
+
+import { cn } from "@/shared/lib/utils";
+
+import { Button } from "./button";
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 type ChipProps = {
   label: string;
@@ -11,9 +16,9 @@ type ChipProps = {
 };
 
 const TONE = {
-  link: { bg: "transparent", fg: "brand" },
-  selected: { bg: "brand", fg: "brandForeground" },
-  idle: { bg: "muted", fg: "foreground" },
+  link: { pill: "bg-transparent px-0", text: "text-brand" },
+  selected: { pill: "bg-brand active:bg-brand-hover", text: "text-brand-foreground" },
+  idle: { pill: "bg-muted active:bg-accent", text: "text-foreground" },
 } as const;
 
 /** Pill control: single-select filter, suggestion, removable (✕) or "… ›" link. */
@@ -27,25 +32,17 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false, acc
     onPress();
   };
   return (
-    <XStack
-      accessible
-      accessibilityRole={link ? "link" : "button"}
+    <Button
+      variant="ghost"
+      role={link ? "link" : "button"}
       accessibilityLabel={accessibilityLabel ?? (variant === "removable" ? `Remover ${label}` : label)}
       accessibilityState={filter ? { selected } : undefined}
       onPress={press}
       hitSlop={6}
-      self="flex-start"
-      items="center"
-      gap={4}
-      minH={32}
-      px={link ? 0 : 12}
-      rounded="full"
-      bg={tone.bg}
+      className={cn("h-auto min-h-8 gap-1 self-start rounded-full px-3 py-0", tone.pill)}
     >
-      <Text fontSize={12} lineHeight="16px" fontWeight="600" color={tone.fg}>
-        {link ? `${label} ›` : label}
-      </Text>
-      {variant === "removable" ? <X size={14} color={getTokens().color.mutedForeground.val} /> : null}
-    </XStack>
+      <Text className={cn("text-label-md font-semibold", tone.text)}>{link ? `${label} ›` : label}</Text>
+      {variant === "removable" ? <Icon as={X} size={14} className="text-muted-foreground" /> : null}
+    </Button>
   );
 };

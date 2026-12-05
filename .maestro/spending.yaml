@@ -1,0 +1,32 @@
+appId: app.getsoldi.mobile
+name: Para onde vai
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- tapOn:
+    id: tab-spending
+# The seed lives in the API's month (SOLDI_TODAY=2026-11-10); the tab shares Mês's month, the device's.
+- repeat:
+    times: 24
+    while:
+      notVisible: novembro de 2026
+    commands:
+      - tapOn: Mês anterior
+- assertVisible: novembro de 2026
+# Seeded Nov spending: 42,50 + the Netflix series' 39,90, all in the first daily category (E2E_CATEGORY).
+- assertVisible: ${E2E_CATEGORY}, R\$.82,40, 100% das saídas, novo
+- assertVisible: 82 reais e 40 centavos
+- takeScreenshot: spending

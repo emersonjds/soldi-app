@@ -1,0 +1,32 @@
+appId: app.getsoldi.mobile
+name: Sign up
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- evalScript: ${output.email = 'new' + Date.now() + '@soldi.test'}
+- tapOn: Criar conta
+- tapOn:
+    id: sign-up-name
+- inputText: Ana
+- tapOn:
+    id: sign-up-email
+- inputText: ${output.email}
+- tapOn:
+    id: sign-up-password
+- inputText: ${E2E_PASSWORD}
+# A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS).
+- tapOn: Seu mês no verde.
+- assertVisible: ${output.email}
+- waitForAnimationToEnd
+- takeScreenshot: sign-up
+# The heading and the button both read "Criar conta"; the button is the second.
+- tapOn:
+    text: Criar conta
+    index: 1
+# iOS offers to save the new password after a sign-up that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+# A new account goes on to onboarding (SOLM-39).
+- assertVisible: Quanto você tem hoje?

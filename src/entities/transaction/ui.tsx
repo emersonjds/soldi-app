@@ -1,3 +1,5 @@
+import { Pressable } from "react-native";
+
 import type { Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 import { ListRow } from "@/shared/ui/list-row";
@@ -12,21 +14,27 @@ const OPEN_LABEL: Record<Schemas["RepeatEvery"], string> = {
   year: "Todo ano",
 };
 
-const captionOf = ({ kind, series }: Schemas["Transaction"]) => {
-  if (!series) return KIND_LABEL[kind];
-  const badge = series.open_ended ? OPEN_LABEL[series.every] : `${series.position}/${series.total}`;
-  return `${KIND_LABEL[kind]} · ↻ ${badge}`;
-};
+/** `↻ 3/12`, or the step of an open series (`↻ Todo mês`). */
+export const seriesBadge = (series: Schemas["TransactionSeries"]) =>
+  `↻ ${series.open_ended ? OPEN_LABEL[series.every] : `${series.position}/${series.total}`}`;
+
+const captionOf = ({ kind, series }: Schemas["Transaction"]) =>
+  series ? `${KIND_LABEL[kind]} · ${seriesBadge(series)}` : KIND_LABEL[kind];
 
 const toneOf = ({ kind }: Schemas["Transaction"], future: boolean) => {
   if (future) return "muted";
   return kind === "income" ? "income" : "neutral";
 };
 
+type TransactionRowProps = {
+  transaction: Schemas["Transaction"];
+  onPress?: (transaction: Schemas["Transaction"]) => void;
+};
+
 /** One lançamento: note or category name, kind caption with the series badge; a future date is muted "Previsto". */
-export const TransactionRow = ({ transaction }: { transaction: Schemas["Transaction"] }) => {
+export const TransactionRow = ({ transaction, onPress }: TransactionRowProps) => {
   const future = transaction.date > todayISO();
-  return (
+  const row = (
     <ListRow
       icon={transaction.category.icon}
       color={transaction.category.color}
@@ -35,5 +43,16 @@ export const TransactionRow = ({ transaction }: { transaction: Schemas["Transact
       muted={future}
       trailing={<Money amount={transaction.amount} tone={toneOf(transaction, future)} />}
     />
+  );
+  if (!onPress) return row;
+  return (
+    <Pressable
+      testID="transaction-row"
+      accessibilityRole="button"
+      className="active:bg-muted"
+      onPress={() => onPress(transaction)}
+    >
+      {row}
+    </Pressable>
   );
 };

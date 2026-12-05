@@ -25,3 +25,4 @@ name: Sign in
 - assertVisible: Saldo hoje
 # The tab bar button reads "Mês, tab, 1 of 2" to VoiceOver.
 - assertVisible: Mês, tab.*
+- takeScreenshot: sign-in

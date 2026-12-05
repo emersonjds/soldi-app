@@ -1,0 +1,59 @@
+appId: app.getsoldi.mobile
+name: Categorias
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- tapOn:
+    id: tab-settings
+- tapOn: Categorias
+- assertVisible: Entrada
+# Nova categoria: an Entrada named Freela, created through the API.
+- tapOn: Nova categoria
+- tapOn:
+    id: category-name
+- inputText: Freela
+# A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS); it covers Criar.
+- tapOn: Tipo
+- tapOn: Entrada
+- tapOn: Cor 7
+- takeScreenshot: categories-sheet
+- scrollUntilVisible:
+    element: Ícone laptop
+- tapOn: Ícone laptop
+- scrollUntilVisible:
+    element: Criar
+    centerElement: true
+- tapOn: Criar
+- assertVisible: Freela
+# ⋮ › Editar renames it.
+- tapOn: Opções de Freela
+- tapOn: Editar
+- tapOn:
+    id: category-name
+- eraseText: 20
+- inputText: Bicos
+- tapOn: Cor
+- scrollUntilVisible:
+    element: Salvar
+    centerElement: true
+- tapOn: Salvar
+- assertVisible: Bicos
+- takeScreenshot: categories
+# ⋮ › Excluir hides it behind the undo toast.
+- tapOn: Opções de Bicos
+- tapOn: Excluir
+- assertVisible: Categoria excluída
+- assertNotVisible: Bicos

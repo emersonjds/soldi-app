@@ -1,0 +1,38 @@
+appId: app.getsoldi.mobile
+name: Cartões
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- tapOn:
+    id: tab-settings
+- tapOn: Cartões
+# The seed's card closes the day after the API's today, its two spends on the 1st (aberta; fechada from the 28th).
+# The row reads as one button; month and days follow the run date.
+- assertVisible: "Nubank, fatura (aberta|fechada)"
+- takeScreenshot: cartoes
+- tapOn: "Nubank, fatura (aberta|fechada)"
+- assertVisible: "Fatura de .*"
+- assertVisible: 312 reais e 40 centavos
+- assertVisible: "Vence dia ../.. · fecha dia ../.."
+- assertVisible: "Fone.*"
+- takeScreenshot: fatura
+# One tap pays, the status flips to Paga and the toast offers Desfazer, which reopens it.
+- tapOn: Pagar fatura
+# "Fatura paga" is both the toast and the status pill.
+- assertVisible: Fatura paga
+- takeScreenshot: cards
+- tapOn: Desfazer
+- assertVisible: "Fatura (aberta|fechada|vencida)"

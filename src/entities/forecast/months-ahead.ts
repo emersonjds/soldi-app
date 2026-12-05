@@ -1,6 +1,6 @@
 import type { Schemas } from "@/shared/api/client";
 import { addMonths } from "@/shared/lib/date";
-import { cents, type Tier } from "@/shared/lib/tier";
+import { cents, fromCents, type Tier, type TierBounds, tierOf } from "@/shared/lib/tier";
 
 /** `low`: the month's lowest projected balance; it and `lowest` are null before the opening date. */
 export type MonthAhead = { month: string; redDays: number } & (
@@ -23,4 +23,19 @@ export const monthsAhead = ({ today, days }: Schemas["Forecast"], count: number)
       low: low.projected_balance,
       redDays: inMonth.filter((day) => day.projected_tier === "red").length,
     };
+  });
+
+/** A draft entry in signed cents: an outflow is negative. */
+export type DraftRow = { date: string; cents: number };
+
+/** `days` with every draft row dated on or before each one added, recolored with the user's bounds; ported from web. */
+export const withDraft = (
+  days: Schemas["ForecastDay"][],
+  rows: DraftRow[],
+  bounds: TierBounds,
+): Schemas["ForecastDay"][] =>
+  days.map((day) => {
+    const shift = rows.reduce((sum, row) => (row.date <= day.date ? sum + row.cents : sum), 0);
+    const balance = fromCents(cents(day.projected_balance) + shift);
+    return { ...day, projected_balance: balance, projected_tier: tierOf(balance, bounds) };
   });

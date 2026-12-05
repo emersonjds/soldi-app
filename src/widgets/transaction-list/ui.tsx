@@ -1,7 +1,7 @@
 import { FlashList } from "@shopify/flash-list";
 import { router } from "expo-router";
 import { Receipt } from "lucide-react-native";
-import { Text, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
@@ -16,6 +16,7 @@ import { DayHeader } from "@/shared/ui/day-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Text } from "@/shared/ui/text";
 
 type ListItem = { type: "day"; date: string } | { type: "row"; transaction: Schemas["Transaction"] };
 
@@ -26,6 +27,9 @@ const itemsOf = (transactions: Schemas["Transaction"][]): ListItem[] =>
   ]);
 
 type TransactionListProps = { day?: string; categoryId?: string };
+
+const openTransaction = (transaction: Schemas["Transaction"]) =>
+  router.push({ pathname: "/transaction/[id]", params: { id: transaction.id, month: transaction.date.slice(0, 7) } });
 
 /** The whole month (or the day of `day`) with sticky day headers; `day` or `categoryId` shows a removable filter chip. */
 export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
@@ -44,12 +48,12 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
       return <ErrorState error={transactionsQuery.error} onRetry={() => void transactionsQuery.refetch()} />;
     if (!transactionsQuery.data)
       return (
-        <YStack gap={8} p={16}>
-          <Skeleton shape="line" width={120} />
-          <Skeleton />
-          <Skeleton />
-          <Skeleton />
-        </YStack>
+        <View className="gap-2 p-4">
+          <Skeleton className="h-3 w-30 rounded-md" />
+          <Skeleton className="h-18" />
+          <Skeleton className="h-18" />
+          <Skeleton className="h-18" />
+        </View>
       );
 
     const transactions = day
@@ -57,7 +61,7 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
       : transactionsQuery.data;
     if (transactions.length === 0 && (day || categoryId))
       return (
-        <Text p={16} fontSize={14} lineHeight="20px" color="mutedForeground" text="center">
+        <Text className="p-4 text-center text-body-md text-muted-foreground">
           {day ? "Nada neste dia." : `Nada nesta categoria em ${monthName(month)}.`}
         </Text>
       );
@@ -84,7 +88,7 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
           item.type === "day" ? (
             <DayHeader label={dayLabel(item.date, today)} tier={tierOf(item.date)} />
           ) : (
-            <TransactionRow transaction={item.transaction} />
+            <TransactionRow transaction={item.transaction} onPress={openTransaction} />
           )
         }
       />
@@ -92,18 +96,18 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
   };
 
   return (
-    <YStack flex={1} bg="background">
+    <View className="flex-1 bg-background">
       {filterLabel ? (
-        <YStack px={16} pt={12} pb={4}>
+        <View className="px-4 pt-3 pb-1">
           <Chip
             variant="removable"
             label={filterLabel}
             accessibilityLabel="Tirar filtro"
             onPress={() => router.replace("/transactions")}
           />
-        </YStack>
+        </View>
       ) : null}
       {body()}
-    </YStack>
+    </View>
   );
 };

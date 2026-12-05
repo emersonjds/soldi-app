@@ -1,13 +1,14 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { Alert } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
-import { BillPayPill, PayAmountSheet } from "./ui";
+import { BillPayPill, PayAmountSheet, PayBillById } from "./ui";
 
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -71,27 +72,30 @@ const paidReply = {
 };
 
 /** Reads the row back from the month cache, like the list widget will; never refetches, so invalidation settles at once. */
-const PillFromCache = ({ onPayVariable }: { onPayVariable: (row: Schemas["BillOfMonth"]) => void }) => {
+const PillFromCache = () => {
   const view = useQuery<Schemas["MonthView"]>({
     queryKey: ["month", "2026-11"],
     queryFn: skipToken,
   });
   const row = view.data?.bills_of_month[0];
-  return row ? <BillPayPill row={row} name="Internet" onPayVariable={onPayVariable} /> : null;
+  return row ? <BillPayPill row={row} name="Internet" /> : null;
 };
 
 const renderPill = async (row: Partial<Schemas["BillOfMonth"]> = {}) => {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [{ ...internetRow, ...row }] });
-  const onPayVariable = jest.fn();
-  await render(<PillFromCache onPayVariable={onPayVariable} />, { wrapper: createWrapper(queryClient) });
-  return { onPayVariable, user: userEvent.setup() };
+  await render(<PillFromCache />, { wrapper: createWrapper(queryClient) });
+  return { user: userEvent.setup() };
 };
 
 describe("BillPayPill", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   it("pays a fixed bill with today's date and flips to paid at once", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
     const post = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
     const { user } = await renderPill();
 
@@ -100,7 +104,20 @@ describe("BillPayPill", () => {
     expect(screen.getByLabelText("Pago, Internet: não paguei")).toHaveTextContent("✓ Pago");
     expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
-      body: { date: todayISO(), amount: undefined },
+      body: { date: "2026-11-15", amount: undefined },
+    });
+  });
+
+  it("pays a Vencido row carried from an earlier month on its due date", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 5, 12) });
+    const post = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const { user } = await renderPill({ overdue: true });
+
+    await user.press(screen.getByRole("button", { name: "Pagar Internet, vencida" }));
+
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
+      body: { date: "2026-11-10", amount: undefined },
     });
   });
 
@@ -140,13 +157,16 @@ describe("BillPayPill", () => {
     });
   });
 
-  it("opens the amount sheet for a variable bill instead of paying", async () => {
+  it("opens the amount sheet route for a variable bill instead of paying", async () => {
     const post = jest.spyOn(api, "POST");
-    const { user, onPayVariable } = await renderPill({ variable: true, overdue: true });
+    const { user } = await renderPill({ variable: true, overdue: true });
 
     await user.press(screen.getByRole("button", { name: "Pagar Internet, vencida" }));
 
-    expect(onPayVariable).toHaveBeenCalledWith(expect.objectContaining({ bill_id: "bill-1", variable: true }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: "bill-1", month: "2026-11" },
+    });
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -178,16 +198,20 @@ describe("BillPayPill", () => {
     expect(screen.getByRole("button", { name: "Pago, Internet: não paguei" })).toBeOnTheScreen();
   });
 
-  it("shows nothing for a skipped month", async () => {
+  it("reads Pulada for a skipped month, with nothing to press", async () => {
     await renderPill({ skipped: true });
 
+    expect(screen.getByText("Pulada")).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("keeps a 44 px touch target", async () => {
     await renderPill();
 
-    expect(screen.getByRole("button", { name: "Pagar Internet" })).toHaveStyle({ minHeight: 44 });
+    expect(screen.getByRole("button", { name: "Pagar Internet" })).toHaveProp(
+      "className",
+      expect.stringContaining("min-h-11"),
+    );
   });
 });
 
@@ -200,14 +224,18 @@ const renderSheet = async () => {
 };
 
 describe("PayAmountSheet", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   it("prefills the estimate and pays the typed amount as a Decimal string", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
     const post = jest.spyOn(api, "POST").mockResolvedValue(paidReply);
     const { user, onClose } = await renderSheet();
 
     expect(screen.getByText("Pagar Luz")).toBeOnTheScreen();
-    expect(screen.getByText("R$ 85,40")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 85,40")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Apagar" }));
     await user.press(screen.getByRole("button", { name: "Apagar" }));
     await user.press(screen.getByText("9"));
@@ -217,7 +245,7 @@ describe("PayAmountSheet", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
-      body: { date: todayISO(), amount: "85.91" },
+      body: { date: "2026-11-15", amount: "85.91" },
     });
   });
 
@@ -258,11 +286,72 @@ describe("PayAmountSheet", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says the bill is already paid this month when the server refuses so", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({
+      ...failure,
+      error: { ...failure.error, type: "urn:soldi:error:bill-already-paid" },
+    });
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByRole("button", { name: "Pagar" }));
+
+    expect(await screen.findByText("Essa conta já foi paga neste mês.")).toBeOnTheScreen();
+  });
+
   it("closes on Fechar", async () => {
     const { user, onClose } = await renderSheet();
 
     await user.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("PayBillById", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const renderById = async (row: Partial<Schemas["BillOfMonth"]>) => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [{ ...internetRow, ...row }] });
+    await render(<PayBillById billId="bill-1" month="2026-11" onClose={jest.fn()} />, {
+      wrapper: createWrapper(queryClient),
+    });
+  };
+
+  it("asks another amount for a fixed bill too", async () => {
+    await renderById({});
+
+    expect(screen.getByText("Pagar Internet")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 120,00")).toBeOnTheScreen();
+  });
+
+  it("closes once paid, though the paid row has left the month's unpaid rows", async () => {
+    let answer: (reply: typeof paidReply) => void = () => undefined;
+    jest.spyOn(api, "POST").mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], month);
+    const onClose = jest.fn();
+    await render(<PayBillById billId="bill-1" month="2026-11" onClose={onClose} />, {
+      wrapper: createWrapper(queryClient),
+    });
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Pagar" }));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Schemas["MonthView"]>(["month", "2026-11"])?.bills_of_month[0].paid).toBe(true),
+    );
+    await act(async () => answer(paidReply));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(screen.queryByText("Conta não encontrada")).not.toBeOnTheScreen();
+  });
+
+  it("asks nothing for a paid or skipped month", async () => {
+    await renderById({ skipped: true });
+
+    expect(screen.queryByText("Pagar Internet")).not.toBeOnTheScreen();
   });
 });

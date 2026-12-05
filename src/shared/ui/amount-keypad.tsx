@@ -1,8 +1,12 @@
 import { Delete } from "lucide-react-native";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { View } from "react-native";
 
 import { formatBRL } from "@/shared/lib/format-brl";
 import { fromCents } from "@/shared/lib/tier";
+
+import { Button } from "./button";
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 const MAX_DIGITS = 10;
 
@@ -11,6 +15,8 @@ const DIGIT_ROWS = [
   ["4", "5", "6"],
   ["7", "8", "9"],
 ];
+
+const KEY_CLASS = "h-11 flex-1 rounded-xl bg-muted active:bg-accent";
 
 const typeKey = (amountCents: number, key: string) => {
   return Number(`${amountCents || ""}${key}`.slice(0, MAX_DIGITS));
@@ -24,38 +30,70 @@ type AmountKeypadProps = {
 };
 
 const KeyButton = ({ digitKey, amountCents, onChange }: AmountKeypadProps & { digitKey: string }) => (
-  <Button flex={1} h={56} size="xl" variant="quiet" onPress={() => onChange(typeKey(amountCents, digitKey))}>
-    {digitKey}
+  <Button variant="ghost" className={KEY_CLASS} onPress={() => onChange(typeKey(amountCents, digitKey))}>
+    <Text className="text-headline-md font-semibold text-foreground">{digitKey}</Text>
   </Button>
 );
 
-export const AmountKeypad = ({ amountCents, onChange }: AmountKeypadProps) => {
+/** Hero amount of the frames: muted `R$`, bold reais, smaller cents; read once as the whole amount. */
+export const AmountDisplay = ({ amountCents }: { amountCents: number }) => {
+  const formatted = formatBRL(fromCents(amountCents));
+  const digitsStart = formatted.search(/\d/);
+  const decimalComma = formatted.lastIndexOf(",");
+  return (
+    <View accessible accessibilityLabel={formatted} className="flex-row items-baseline justify-center gap-1">
+      <Text aria-hidden className="text-headline-md font-medium text-muted-foreground">
+        {formatted.slice(0, digitsStart).trim()}
+      </Text>
+      <Text
+        aria-hidden
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className="text-display-currency-mobile font-bold text-foreground tabular-nums"
+      >
+        {formatted.slice(digitsStart, decimalComma)}
+      </Text>
+      <Text aria-hidden className="text-display-cents font-semibold text-foreground tabular-nums">
+        {formatted.slice(decimalComma)}
+      </Text>
+    </View>
+  );
+};
+
+/** `onToggleSign` swaps the `00` key for `−/+`, for an amount that may be negative. */
+export const AmountKeypad = ({
+  amountCents,
+  onChange,
+  onToggleSign,
+}: AmountKeypadProps & { onToggleSign?: () => void }) => {
   const keyProps = { amountCents, onChange };
   return (
-    <YStack gap="2">
-      <Text fontSize={40} fontWeight="700" text="center" color="foreground" numberOfLines={1} adjustsFontSizeToFit>
-        {formatBRL(fromCents(amountCents))}
-      </Text>
+    <View className="gap-1.5">
       {DIGIT_ROWS.map((row) => (
-        <XStack key={row.join()} gap="2">
+        <View key={row.join()} className="flex-row gap-1.5">
           {row.map((digitKey) => (
             <KeyButton key={digitKey} digitKey={digitKey} {...keyProps} />
           ))}
-        </XStack>
+        </View>
       ))}
-      <XStack gap="2">
-        <KeyButton digitKey="00" {...keyProps} />
+      <View className="flex-row gap-1.5">
+        {onToggleSign ? (
+          <Button variant="ghost" className={KEY_CLASS} accessibilityLabel="Inverter sinal" onPress={onToggleSign}>
+            <Text className="text-headline-md font-semibold text-foreground">−/+</Text>
+          </Button>
+        ) : (
+          <KeyButton digitKey="00" {...keyProps} />
+        )}
         <KeyButton digitKey="0" {...keyProps} />
         <Button
-          flex={1}
-          h={56}
-          size="xl"
-          variant="quiet"
-          icon={Delete}
+          variant="ghost"
+          className={KEY_CLASS}
           accessibilityLabel="Apagar"
           onPress={() => onChange(eraseLastDigit(amountCents))}
-        />
-      </XStack>
-    </YStack>
+        >
+          <Icon as={Delete} size={22} className="text-foreground" />
+        </Button>
+      </View>
+    </View>
   );
 };

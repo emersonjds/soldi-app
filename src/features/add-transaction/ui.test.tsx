@@ -1,7 +1,6 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Platform } from "react-native";
-import type { SheetProps } from "tamagui";
+import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { Platform, ScrollView } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
@@ -34,18 +33,6 @@ jest.mock("@react-native-community/datetimepicker", () => {
       open: jest.fn(({ onChange }: PickerProps) => onChange({ type: "set" }, new Date(2020, 0, 15))),
     },
   };
-});
-
-const mockSheetProps: { current?: SheetProps } = {};
-
-jest.mock("tamagui", () => {
-  const tamagui = jest.requireActual<typeof import("tamagui")>("tamagui");
-  const SheetSpy = (props: SheetProps) => {
-    mockSheetProps.current = props;
-    return <tamagui.Sheet {...props} />;
-  };
-  const { Overlay, Handle, Container, ScrollView } = tamagui.Sheet;
-  return { ...tamagui, Sheet: Object.assign(SheetSpy, { Overlay, Handle, Container, ScrollView }) };
 });
 
 const TODAY = todayISO();
@@ -102,11 +89,27 @@ const transaction: Schemas["Transaction"] = {
 
 const ok = <Data,>(data: Data) => Promise.resolve({ data, error: undefined, response: new Response() });
 
-const mockGet = ({ monthPending = false, categoryList = categories, categoriesFail = false } = {}) =>
+const roxinho: Schemas["Bill"] = {
+  id: "card-roxinho",
+  category_id: "id-Nubank",
+  name: "Roxinho",
+  due_day: 10,
+  closing_day: 3,
+  active: true,
+  variable: true,
+};
+
+const mockGet = ({
+  monthPending = false,
+  categoryList = categories,
+  categoriesFail = false,
+  bills = [] as Schemas["Bill"][],
+} = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
     if (path === "/api/categories")
       return categoriesFail ? Promise.reject(new TypeError("Network request failed")) : ok(categoryList);
     if (path === "/api/settings") return ok(settings);
+    if (path === "/api/bills") return ok(bills);
     return monthPending ? new Promise(() => undefined) : ok(month);
   });
 
@@ -118,9 +121,12 @@ const mockPostSuccess = () =>
 const renderSheet = async (readyText = "Mercado") => {
   const queryClient = createTestQueryClient();
   const onClose = jest.fn();
-  await render(<AddTransactionSheet onClose={onClose} />, { wrapper: createWrapper(queryClient) });
+  const onConvert = jest.fn();
+  await render(<AddTransactionSheet onClose={onClose} onConvert={onConvert} />, {
+    wrapper: createWrapper(queryClient),
+  });
   await screen.findByText(readyText);
-  return { onClose, queryClient, user: userEvent.setup() };
+  return { onClose, onConvert, queryClient, user: userEvent.setup() };
 };
 
 const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: string[]) => {
@@ -129,6 +135,15 @@ const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: str
 
 describe("AddTransactionSheet", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  it("orders amount, categories and date, with the keypad and Salvar pinned under them", async () => {
+    mockGet();
+    await renderSheet();
+
+    // The pinned footer comes first in the tree and shows last: its column runs bottom to top.
+    const landmarks = screen.getAllByText(/^(R\$|Categoria|Hoje|1|Salvar)$/, { includeHiddenElements: true });
+    expect(landmarks.map((node) => node.props.children)).toEqual(["1", "Salvar", "R$", "Categoria", "Hoje"]);
+  });
 
   it("shows only top-level everyday categories of the selected kind", async () => {
     mockGet();
@@ -188,11 +203,16 @@ describe("AddTransactionSheet", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["month"] });
   });
 
-  it("keeps the sheet open with the problem detail when the API refuses", async () => {
+  it("keeps the sheet open with fixed copy for the broken rule, never the server's text", async () => {
     mockGet();
     jest.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
-      error: { detail: "Data antes da abertura", status: 422, title: "Unprocessable", type: "urn:soldi:error:x" },
+      error: {
+        detail: "This fatura is already paid.",
+        status: 422,
+        title: "Rule broken",
+        type: "urn:soldi:error:fatura-paid",
+      },
       response: new Response(null, { status: 422 }),
     });
     const { user, onClose } = await renderSheet();
@@ -201,8 +221,9 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByText("Mercado"));
     await user.press(screen.getByText("Salvar"));
 
-    expect(await screen.findByText("Data antes da abertura")).toBeOnTheScreen();
-    expect(screen.getByText(/R\$\s0,05/)).toBeOnTheScreen();
+    expect(await screen.findByText("Essa fatura já foi paga.")).toBeOnTheScreen();
+    expect(screen.queryByText(/already paid/)).not.toBeOnTheScreen();
+    expect(screen.getByLabelText(/R\$\s0,05/)).toBeOnTheScreen();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -220,6 +241,68 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByText("Entrada"));
     expect(await screen.findByText(/fica R\$\s1\.500,00/)).toBeOnTheScreen();
     expect(screen.getByText("Confortável")).toBeOnTheScreen();
+  });
+
+  it("posts a Diário spend on a card and leaves the day's balance to the fatura", async () => {
+    mockGet({ bills: [roxinho] });
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+    const dayLabel = `${TODAY.slice(8, 10)}/${TODAY.slice(5, 7)}`;
+
+    await typeAmount(user, "5", "0", "0", "00");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(await screen.findByText("Roxinho"));
+
+    expect(await screen.findByText(new RegExp(`Saldo em ${dayLabel} fica R\\$\\s1\\.000,00`))).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: {
+        amount: "500.00",
+        category_id: "id-Mercado",
+        kind: "daily",
+        date: TODAY,
+        note: null,
+        card_id: "card-roxinho",
+      },
+    });
+  });
+
+  it("offers Pagar com on Diário only and drops the card on another kind", async () => {
+    mockGet({ bills: [roxinho] });
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await user.press(await screen.findByText("Roxinho"));
+    await user.press(screen.getByText("Conta"));
+    expect(screen.queryByText("Pagar com")).not.toBeOnTheScreen();
+
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Aluguel"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Aluguel", kind: "bill", date: TODAY, note: null },
+    });
+  });
+
+  it("posts a subcategory picked under Ver todas", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await typeAmount(user, "5");
+    await user.press(screen.getByRole("link", { name: "Ver todas" }));
+    await user.press(screen.getByRole("button", { name: "Feira" }));
+    expect(screen.getByText("Mercado › Feira")).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: expect.objectContaining({ category_id: "id-Feira" }),
+    });
   });
 
   it("hides the preview while the month is loading", async () => {
@@ -276,14 +359,13 @@ describe("AddTransactionSheet", () => {
     expect(api.POST).toHaveBeenCalledTimes(1);
   });
 
-  it("closes on Fechar and on the overlay", async () => {
+  it("closes on Fechar", async () => {
     mockGet();
     const { user, onClose } = await renderSheet();
 
-    await user.press(screen.getByText("Fechar"));
-    await user.press(screen.getByTestId("sheet-overlay"));
+    await user.press(screen.getByRole("button", { name: "Fechar" }));
 
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("opens the native Android date dialog instead of rendering a picker", async () => {
@@ -296,15 +378,6 @@ describe("AddTransactionSheet", () => {
     expect(DateTimePickerAndroid.open).toHaveBeenCalledWith(expect.objectContaining({ mode: "date" }));
     expect(await screen.findByText("15/01")).toBeOnTheScreen();
     expect(screen.queryByLabelText("Confirmar data")).not.toBeOnTheScreen();
-  });
-
-  it("stays open when the sheet reports it is open", async () => {
-    mockGet();
-    const { onClose } = await renderSheet();
-
-    await act(async () => mockSheetProps.current?.onOpenChange?.(true));
-
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("offers a retry when the categories fail to load", async () => {
@@ -326,5 +399,128 @@ describe("AddTransactionSheet", () => {
     expect(screen.getByText("Nenhuma categoria de Conta ainda.")).toBeOnTheScreen();
     await user.press(screen.getByText("Entrada"));
     expect(screen.queryByText(/Nenhuma categoria/)).not.toBeOnTheScreen();
+  });
+
+  it("repeats with a frequency and a count, and says where the series ends", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    expect(screen.queryByText("Mensal")).not.toBeOnTheScreen();
+    await typeAmount(user, "3", "9", "9", "0");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByLabelText("Repetir"));
+    for (const chip of ["Mensal", "Semanal", "Anual", "Diária", "2x", "3x", "6x", "12x", "Outro"]) {
+      expect(screen.getByText(chip)).toBeOnTheScreen();
+    }
+    await user.press(screen.getByText("Semanal"));
+    await user.press(screen.getByText("12x"));
+    expect(screen.getByText(/^12× R\$\s39,90 · até \d{1,2} \w{3} \d{4}$/)).toBeOnTheScreen();
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: {
+        amount: "39.90",
+        category_id: "id-Mercado",
+        kind: "daily",
+        date: TODAY,
+        note: null,
+        repeat_months: 12,
+        repeat_every: "week",
+      },
+    });
+  });
+
+  it("keeps Repetir and Parcelar exclusive and previews the first parcel of the total", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await typeAmount(user, "1", "0", "00", "0");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByLabelText("Repetir"));
+    await user.press(screen.getByLabelText("Parcelar"));
+    expect(screen.queryByText("Mensal")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("3x"));
+
+    expect(screen.getByText(/^3× R\$\s33,33 \(última R\$\s33,34\)$/)).toBeOnTheScreen();
+    expect(screen.getByText(/fica R\$\s966,67/)).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Repetir"));
+    expect(screen.getByText("Mensal")).toBeOnTheScreen();
+    expect(screen.queryByText(/última/)).not.toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Parcelar"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "100.00", category_id: "id-Mercado", kind: "daily", date: TODAY, note: null, installments: 3 },
+    });
+  });
+
+  it("scrolls Repetir's options into view above the pinned keypad once, when it turns on", async () => {
+    mockGet();
+    // react-native's jest preset mocks every ScrollView instance method as one shared jest.fn.
+    const scrollToEnd = jest.mocked(ScrollView.prototype.scrollToEnd);
+    scrollToEnd.mockClear();
+    const { user } = await renderSheet();
+    const scroll = screen.getByTestId("lancar-scroll");
+
+    await fireEvent(scroll, "contentSizeChange", 390, 900);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await user.press(screen.getByLabelText("Repetir"));
+    await fireEvent(scroll, "contentSizeChange", 390, 1000);
+    await fireEvent(scroll, "contentSizeChange", 390, 1100);
+
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts past the chips on the stepper under Outro, within 2 to 60", async () => {
+    mockGet();
+    const { user } = await renderSheet();
+
+    await user.press(screen.getByLabelText("Repetir"));
+    expect(screen.queryByLabelText("Mais um")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Outro"));
+    await user.press(screen.getByLabelText("Mais um"));
+    await user.press(screen.getByLabelText("Mais um"));
+    expect(screen.getByTestId("series-count")).toHaveTextContent("4");
+    expect(screen.getByText(/^4× /)).toBeOnTheScreen();
+    for (let press = 0; press < 3; press += 1) await user.press(screen.getByLabelText("Menos um"));
+    expect(screen.getByTestId("series-count")).toHaveTextContent("2");
+    await user.press(screen.getByText("6x"));
+    expect(screen.queryByTestId("series-count")).not.toBeOnTheScreen();
+  });
+
+  it("offers Parcelar off Entrada only and drops it on a switch to Entrada", async () => {
+    mockGet();
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+
+    await user.press(screen.getByLabelText("Parcelar"));
+    await user.press(screen.getByText("Entrada"));
+    expect(screen.queryByLabelText("Parcelar")).not.toBeOnTheScreen();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Salário"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Salário", kind: "income", date: TODAY, note: null },
+    });
+  });
+
+  it("turns a Conta into a conta fixa with its amount and category", async () => {
+    mockGet();
+    const { user, onConvert } = await renderSheet();
+
+    expect(screen.queryByLabelText("Transformar em conta fixa")).not.toBeOnTheScreen();
+    await user.press(screen.getByText("Conta"));
+    await typeAmount(user, "3", "9", "9", "0");
+    await user.press(screen.getByText("Aluguel"));
+    expect(screen.getByText("Prefere uma conta fixa?")).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Transformar em conta fixa"));
+
+    expect(onConvert).toHaveBeenCalledWith({ amount: "39.90", categoryId: "id-Aluguel" });
   });
 });

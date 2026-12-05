@@ -2,6 +2,29 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.2.0] - 2026-12-05 (unreleased in the stores)
+
+### Added
+- Every screen of the interface v2 reference: Criar conta and Redefinir senha (SOLM-69), onboarding with today's balance and fixed bills plus the welcome tour (SOLM-39, SOLM-78), Para onde vai (SOLM-35), Economia with Cofrinhos, Meu ano, Guardar, Resgatar and Novo cofrinho (SOLM-36, SOLM-76), Ajustes, Termômetro and Minha conta with name, password, account deletion and Apagar lançamentos (SOLM-40, SOLM-77), Posso comprar isso? (SOLM-34), Cartões and Fatura with Pagar fatura and undo (SOLM-63, SOLM-79), Categorias (SOLM-38, SOLM-80).
+- Editar lançamento with series scope and delete with undo (SOLM-33); Lançar with Repetir, Parcelar, Transformar em conta fixa (SOLM-46), subcategories and card spends (SOLM-47).
+- Contas fixas summary and filter (SOLM-64), per-month amount, skip a month and Pagar outro valor (SOLM-61), parcelado bills and delete with undo (SOLM-62).
+- Interface v2 visual system: Inter type scale and the reference tokens; built screens re-skinned to the Stitch frames (SOLM-84).
+- scripts/device-check.sh and Maestro flows for every screen, date-independent e2e seed (SOLM-75, SOLM-85, SOLM-73).
+
+### Changed
+- UI layer moved from Tamagui and NativeWind to React Native Reusables styled with Uniwind (Tailwind v4); add/edit screens are native form sheets (SOLM-82).
+- npm replaced by bun (SOLM-74).
+- Test device is the iPhone 17e simulator.
+
+### Fixed
+- The session was lost on relaunch (iOS added a duplicate cookie, the API answered 401), so the app opened on Entrar instead of the lock screen; the trusted-device cookie is now kept (SOLM-84).
+- Paying a carried overdue bill or a future-month bill sent today's date and the API refused it (SOLM-63).
+- Lançar and Editar never show server text; API refusals have fixed pt-BR copy (SOLM-66).
+- Lançar sheet transparent with collapsed controls (SOLM-70); Contas fixas header label and overlap (SOLM-71); Ajustes and Lançar follow the frames (SOLM-72).
+
+### Known issues
+- Not yet run on Android (SOLM-87).
+
 ## [0.1.0] - 2026-12-04 (unreleased in the stores)
 
 ### Added

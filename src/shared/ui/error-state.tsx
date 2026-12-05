@@ -1,9 +1,11 @@
 import { TriangleExclamationPoint, WifiOff } from "lucide-react-native";
-import { Text, XStack } from "tamagui";
+import { View } from "react-native";
 
 import { ApiError } from "@/shared/api/client";
 
 import { EmptyState } from "./empty-state";
+import { Text } from "./text";
+import { TextLink } from "./text-link";
 
 const RETRY = "Tentar de novo";
 
@@ -13,14 +15,10 @@ type ErrorStateProps = { error: unknown; onRetry: () => void; variant?: "card-in
 export const ErrorState = ({ error, onRetry, variant = "full-screen" }: ErrorStateProps) => {
   if (variant === "card-inline") {
     return (
-      <XStack items="center" gap={8} flexWrap="wrap">
-        <Text fontSize={14} lineHeight="20px" color="mutedForeground">
-          Não deu para carregar esta parte.
-        </Text>
-        <Text accessibilityRole="link" onPress={onRetry} hitSlop={12} fontSize={14} fontWeight="600" color="brand">
-          {RETRY}
-        </Text>
-      </XStack>
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Text className="text-body-md text-muted-foreground">Não deu para carregar esta parte.</Text>
+        <TextLink onPress={onRetry}>{RETRY}</TextLink>
+      </View>
     );
   }
   const offline = !(error instanceof ApiError);
