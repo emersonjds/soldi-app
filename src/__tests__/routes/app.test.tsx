@@ -1,7 +1,8 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
-import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
+import { AppState, type AppStateStatus } from "react-native";
 
 import RootLayout from "@/app/_layout";
 import SignInScreen from "@/app/(auth)/sign-in";
@@ -752,6 +753,28 @@ describe("bill sheet routes", () => {
     expect(screen.queryByText("Fechar")).not.toBeOnTheScreen();
   });
 
+  it.each([
+    ["/add-transaction", "Salvar"],
+    ["/bills/new", "Nova conta fixa"],
+    ["/bills/bill-rent/edit", "Editar conta fixa"],
+    ["/bills/bill-water/pay?month=2026-11", "Pagar Água"],
+  ])("covers the %s form sheet too when the app leaves the foreground", async (initialUrl, sheetText) => {
+    const changeAppState: ((status: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      changeAppState.push(listener);
+      return { remove: jest.fn() };
+    });
+    mockApi({ "/api/bills": [rent], "/api/months/{month}": monthWithWater });
+    await renderRouter(appRoutes, { initialUrl });
+    expect(await screen.findByText(sheetText)).toBeOnTheScreen();
+
+    await act(async () => {
+      for (const listener of changeAppState) listener("inactive");
+    });
+
+    // The root cover sits under a native form sheet, so the sheet screen carries its own.
+    expect(screen.getAllByTestId("privacy-cover")).toHaveLength(2);
+  });
 });
 
 describe("lançar flow", () => {
