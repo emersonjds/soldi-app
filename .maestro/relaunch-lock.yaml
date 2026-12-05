@@ -1,0 +1,29 @@
+appId: app.getsoldi.mobile
+name: Relaunch lock
+---
+# Face ID needs host commands; scripts/device-check.sh serves them on :8099 (docs/e2e.md).
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- evalScript: ${http.get('http://localhost:8099/enroll')}
+# A relaunch keeps the stored session, so the gate asks for Face ID.
+- stopApp
+- launchApp
+# The system Face ID prompt covers the lock screen while it asks.
+- assertVisible: Face ID
+- evalScript: ${http.get('http://localhost:8099/match')}
+- assertVisible: Saldo hoje
+- assertVisible: Mês, tab.*
+- takeScreenshot: relaunch-lock
