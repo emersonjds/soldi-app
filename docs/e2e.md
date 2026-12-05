@@ -60,6 +60,7 @@ bash scripts/device-check.sh sign-in
 - `.maestro/sign-in.yaml`: wrong password shows the error, right password lands on Mês.
 - `.maestro/month.yaml`: Mês reaches novembro de 2026 with the seeded balance, moves to dezembro and back, and Sair returns to sign-in.
 - `.maestro/lancar.yaml`: Lançar types an amount, picks the seeded category and saves back to Mês.
+- `.maestro/relaunch-lock.yaml`: signs in, enrolls Face ID, relaunches with the stored session, meets the Face ID prompt, matches and lands on Mês. Run it through `scripts/device-check.sh`, which serves the Face ID calls.
 - `.maestro/bills.yaml`: Contas fixas from Mês "Ver todas" with the seeded Aluguel (fixed) and Luz (variable); Luz's Pagar opens the amount sheet; Nova conta fixa creates Internet, whose Pagar flips to Pago and back.
 
 Every UI card adds `.maestro/<feature>.yaml`. Assert on visible text and accessibility labels (or a `testID` when there is no text), never on screenshots. Flows start with `clearKeychain` and `launchApp: clearState: true`: the session cookie lives in the keychain, and without a stored session the Face ID gate does not show.
@@ -73,3 +74,5 @@ xcrun simctl spawn booted notifyutil -s com.apple.BiometricKit.enrollmentChanged
 xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit.enrollmentChanged
 xcrun simctl spawn booted notifyutil -p com.apple.BiometricKit_Sim.fingerTouch.match
 ```
+
+Maestro has no Face ID command, but its `http.get` runs on the host: `scripts/device-check.sh` serves `http://localhost:8099/enroll` (the first two commands) and `/match` (the third), and a flow calls them with `evalScript: ${http.get('http://localhost:8099/match')}`. The prompt covers the lock screen, so assert `Face ID`, not "O Soldi está bloqueado".
