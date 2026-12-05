@@ -43,5 +43,5 @@ example
 /android
 
 # tamagui compiler output
-.tamagui/
 coverage/
+.maestro/screenshots/
