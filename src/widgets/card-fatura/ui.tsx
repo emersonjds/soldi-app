@@ -37,14 +37,21 @@ type CardFaturaProps = { cardId: string; month: string };
 
 /** Fatura: the server's total and status up top, the compras by day below; title is the card's name. */
 export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
-  const card = useCards().data?.find((candidate) => candidate.id === cardId);
+  const cards = useCards();
+  const card = cards.data?.find((candidate) => candidate.id === cardId);
   const fatura = useFatura(month, cardId);
   const monthQuery = useMonth(month);
   const row = monthQuery.data?.bills_of_month.find(
     (candidate) => candidate.bill_id === cardId && candidate.due_date.startsWith(month),
   );
+  const loaded = monthQuery.data !== undefined;
   const dates = card && faturaDates(month, card.closing_day, card.due_day);
+  // An archived card leaves the list (D28) but its faturas stay payable; its row still names it.
+  const title = card?.name ?? (cards.data && loaded ? `Fatura de ${row?.name ?? "cartão excluído"}` : "Fatura");
   const today = todayISO();
+  const caption = dates
+    ? `Vence dia ${dayMonth(dates.due)} · fecha dia ${dayMonth(dates.closes)}`
+    : row && `Vence dia ${dayMonth(row.due_date)}`;
 
   const body = () => {
     if (fatura.isError) return <ErrorState error={fatura.error} onRetry={() => void fatura.refetch()} />;
@@ -63,14 +70,10 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
       <Card className="mb-4 gap-2">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="text-body-md text-muted-foreground">{`Fatura de ${monthName(month)}`}</Text>
-          {dates ? <FaturaStatusPill status={faturaStatus(row, dates.closes, today)} /> : null}
+          {dates && loaded ? <FaturaStatusPill status={faturaStatus(row, dates.closes, today)} /> : null}
         </View>
         <Money amount={total} size="hero" />
-        {dates ? (
-          <Text className="text-body-md text-muted-foreground">
-            {`Vence dia ${dayMonth(dates.due)} · fecha dia ${dayMonth(dates.closes)}`}
-          </Text>
-        ) : null}
+        {caption ? <Text className="text-body-md text-muted-foreground">{caption}</Text> : null}
         {cents(carried) > 0 ? (
           <View testID="fatura-carried" className="flex-row items-center justify-between gap-2">
             <Text className="shrink text-body-md text-foreground">
@@ -108,7 +111,7 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
     <View className="flex-1 bg-background">
       <Stack.Screen
         options={{
-          title: card?.name ?? "Fatura",
+          title,
           headerRight: card
             ? () => (
                 <Button
@@ -125,6 +128,11 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
         }}
       />
       {body()}
+      {monthQuery.isError ? (
+        <View className="px-4 pt-3 pb-8">
+          <ErrorState variant="card-inline" error={monthQuery.error} onRetry={() => void monthQuery.refetch()} />
+        </View>
+      ) : null}
       {row && fatura.data ? (
         <View className="border-t border-border bg-background px-4 pt-3 pb-8">
           <PayFaturaButton row={row} total={fatura.data.total} />

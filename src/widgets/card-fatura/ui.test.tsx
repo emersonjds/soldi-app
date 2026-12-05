@@ -10,8 +10,14 @@ import { CardFatura } from "./ui";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
-  // The header's right button, rendered inline so a test can press it.
-  Stack: { Screen: ({ options }: { options: { headerRight?: () => ReactNode } }) => options.headerRight?.() ?? null },
+  // The header's title and right button, rendered inline so a test can read and press them.
+  Stack: {
+    Screen: ({ options }: { options: { title: string; headerRight?: () => ReactNode } }) => {
+      const { createElement, Fragment } = jest.requireActual<typeof import("react")>("react");
+      const { Text } = jest.requireActual<typeof import("react-native")>("react-native");
+      return createElement(Fragment, null, createElement(Text, null, options.title), options.headerRight?.());
+    },
+  },
 }));
 jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -97,14 +103,17 @@ const monthOf = (rows: BillOfMonth[]): Schemas["MonthView"] => ({
   totals: { income: "0.00", performance: "0.00", saved: "0.00", spent: "0.00" },
 });
 
-type Replies = { fatura?: Schemas["CardFatura"] | Error; month?: Schemas["MonthView"]; bills?: Bill[] };
+type Replies = { fatura?: Schemas["CardFatura"] | Error; month?: Schemas["MonthView"] | Error | null; bills?: Bill[] };
 
 const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response: new Response() });
 
 const mockApi = ({ fatura: faturaReply = fatura, month = monthOf([row]), bills = [nubank] }: Replies = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
     if (path === "/api/bills") return ok(bills);
-    if (path === "/api/months/{month}") return ok(month);
+    if (path === "/api/months/{month}") {
+      if (month === null) return new Promise(() => undefined);
+      return month instanceof Error ? Promise.reject(month) : ok(month);
+    }
     return faturaReply instanceof Error ? Promise.reject(faturaReply) : ok(faturaReply);
   });
 
@@ -203,12 +212,46 @@ describe("CardFatura", () => {
     expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeOnTheScreen();
   });
 
-  it("skips the dates and the status of a card no longer listed", async () => {
+  it("holds the status and Pagar fatura until the month loads", async () => {
+    mockApi({ month: null });
+    await renderFatura();
+
+    expect(await screen.findByText("Vence dia 15/11 · fecha dia 08/11")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Pagar fatura" })).not.toBeOnTheScreen();
+  });
+
+  it("keeps the compras and retries the month inline when it fails", async () => {
+    const get = mockApi({ month: new TypeError("Network request failed") });
+    const user = await renderFatura();
+
+    expect(await screen.findByText("Não deu para carregar esta parte.")).toBeOnTheScreen();
+    expect(screen.getByText("Notebook")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
+    get.mockImplementation((path) =>
+      ok(path === "/api/bills" ? [nubank] : path === "/api/months/{month}" ? monthOf([row]) : fatura),
+    );
+    await user.press(screen.getByText("Tentar de novo"));
+
+    expect(await screen.findByRole("button", { name: "Pagar fatura" })).toBeEnabled();
+  });
+
+  it("titles an archived card's fatura from the month's row, with its due day, still payable", async () => {
     mockApi({ bills: [] });
     await renderFatura();
 
-    expect(await screen.findByText("Fatura de novembro")).toBeOnTheScreen();
-    expect(screen.queryByText(/^Vence dia/)).not.toBeOnTheScreen();
+    expect(await screen.findByText("Fatura de Nubank")).toBeOnTheScreen();
+    expect(await screen.findByText("Vence dia 15/11")).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Editar cartão" })).not.toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar fatura" })).toBeEnabled();
+  });
+
+  it("titles a fatura with neither card nor row as of a deleted card", async () => {
+    mockApi({ bills: [], month: monthOf([]) });
+    await renderFatura();
+
+    expect(await screen.findByText("Fatura de cartão excluído")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Vence dia/)).not.toBeOnTheScreen();
   });
 });
