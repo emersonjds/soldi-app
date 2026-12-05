@@ -6,6 +6,7 @@ import { useMonth } from "@/entities/month/model";
 import { groupByDay, recentDays } from "@/entities/transaction/day-groups";
 import { useTransactions } from "@/entities/transaction/model";
 import { TransactionRow } from "@/entities/transaction/ui";
+import type { Schemas } from "@/shared/api/client";
 import { dayLabel, todayISO } from "@/shared/lib/date";
 import { Card } from "@/shared/ui/card";
 import { DayHeader } from "@/shared/ui/day-header";
@@ -14,6 +15,9 @@ import { ErrorState } from "@/shared/ui/error-state";
 import { SectionHeader } from "@/shared/ui/section-header";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { TextLink } from "@/shared/ui/text-link";
+
+const openTransaction = (transaction: Schemas["Transaction"]) =>
+  router.push({ pathname: "/transaction/[id]", params: { id: transaction.id, month: transaction.date.slice(0, 7) } });
 
 /** The month's last 3 days of lançamentos with each day's projected tier; a month error only drops the pills. */
 export const TransactionsCard = ({ month }: { month: string }) => {
@@ -61,7 +65,7 @@ export const TransactionsCard = ({ month }: { month: string }) => {
             className="rounded-md bg-muted px-2"
           />
           {group.transactions.map((transaction) => (
-            <TransactionRow key={transaction.id} transaction={transaction} />
+            <TransactionRow key={transaction.id} transaction={transaction} onPress={openTransaction} />
           ))}
         </View>
       ))}

@@ -83,6 +83,8 @@ function ToggleGroupItem({
           }),
           className,
         )}
+        // @rn-primitives sets aria-disabled from the group only; an item's own `disabled` must reach screen readers.
+        aria-disabled={props.disabled}
         {...props}
       >
         {children}

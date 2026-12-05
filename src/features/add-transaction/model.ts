@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { useCreateTransaction } from "@/entities/transaction/model";
-import { ApiError } from "@/shared/api/client";
+import { problemMessage } from "@/shared/api/problem-message";
 import { todayISO } from "@/shared/lib/date";
 import { fromCents } from "@/shared/lib/tier";
 
@@ -21,8 +21,6 @@ const addTransactionSchema = z.object({
 export type AddTransactionValues = z.infer<typeof addTransactionSchema>;
 
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
-
-const messageOf = (error: Error) => (error instanceof ApiError && error.detail) || SAVE_FAILED;
 
 export const useAddTransactionForm = (onDone: () => void) => {
   const createTransaction = useCreateTransaction();
@@ -50,7 +48,7 @@ export const useAddTransactionForm = (onDone: () => void) => {
         });
     })();
 
-  const submitError = createTransaction.error ? messageOf(createTransaction.error) : null;
+  const submitError = createTransaction.error ? problemMessage(createTransaction.error, SAVE_FAILED) : null;
 
   return { form, onSubmit, createTransaction, submitError };
 };

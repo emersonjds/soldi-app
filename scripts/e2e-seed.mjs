@@ -49,6 +49,16 @@ await call("POST", "/api/transactions", {
   kind: "daily",
   category_id: daily.id,
 });
+// A 12-month series after the API's today (SOLM-33): Editar shows its series block; balances up to today stay.
+await call("POST", "/api/transactions", {
+  date: "2026-11-15",
+  amount: "39.90",
+  kind: "daily",
+  category_id: daily.id,
+  note: "Netflix",
+  repeat_months: 12,
+  repeat_every: "month",
+});
 
 // One fixed and one variable bill (SOLM-65): they recur, so Mês shows "Contas do mês" in the device's month too.
 const topLevelOneWord = (kind) =>

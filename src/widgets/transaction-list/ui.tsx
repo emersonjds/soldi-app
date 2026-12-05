@@ -28,6 +28,9 @@ const itemsOf = (transactions: Schemas["Transaction"][]): ListItem[] =>
 
 type TransactionListProps = { day?: string; categoryId?: string };
 
+const openTransaction = (transaction: Schemas["Transaction"]) =>
+  router.push({ pathname: "/transaction/[id]", params: { id: transaction.id, month: transaction.date.slice(0, 7) } });
+
 /** The whole month (or the day of `day`) with sticky day headers; `day` or `categoryId` shows a removable filter chip. */
 export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
   const selectedMonth = useSelectedMonth((state) => state.month);
@@ -85,7 +88,7 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
           item.type === "day" ? (
             <DayHeader label={dayLabel(item.date, today)} tier={tierOf(item.date)} />
           ) : (
-            <TransactionRow transaction={item.transaction} />
+            <TransactionRow transaction={item.transaction} onPress={openTransaction} />
           )
         }
       />
