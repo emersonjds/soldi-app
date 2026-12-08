@@ -2,6 +2,16 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.1] - 2026-12-08 (unreleased in the stores)
+
+### Added
+- Android pass: every Maestro flow runs on an Android emulator (Pixel 6a, API 35) through scripts/device-check.sh, which picks Android when an emulator is online, unlocks a cold-booted emulator and drives the fingerprint with `adb emu finger`; Android setup in docs/e2e.md. All 18 flows pass on Android and iOS (SOLM-87).
+- First EAS preview APK (build 070e766b), remote keystore and the preview channel (SOLM-87).
+
+### Fixed
+- Flows tapped the screen under a form sheet on Android, and the software keyboard or the pinned keypad covered sheet buttons on both platforms; taps are now scoped to the sheet and the keyboard is closed first (SOLM-87).
+- The development build opens straight into Metro and hides the dev tools button that covered the header avatar (SOLM-87).
+
 ## [0.3.0] - 2026-12-08 (unreleased in the stores)
 
 ### Added
