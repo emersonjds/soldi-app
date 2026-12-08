@@ -135,6 +135,36 @@ describe("EditCategorySheet", () => {
     );
   });
 
+  it("prefills the name and hands the created category back before closing", async () => {
+    mockApi();
+    const pharmacy = category("Farmácia", "daily", { parent_id: "id-Mercado" });
+    const post = jest.spyOn(api, "POST").mockImplementation(() => reply(pharmacy, 201));
+    const onSaved = jest.fn();
+    const { onClose, user } = await renderSheet({ initialKind: "daily", initialName: "Farmácia", onSaved });
+
+    expect(screen.getByLabelText("Nome")).toHaveDisplayValue("Farmácia");
+    await user.press(screen.getByText("Subcategoria"));
+    await user.press(await screen.findByRole("button", { name: "Mercado" }));
+    await user.press(screen.getByText("Criar"));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(pharmacy));
+    expect(post).toHaveBeenCalledWith("/api/categories", {
+      body: { name: "Farmácia", kind: "daily", icon: "circle-dashed", parent_id: "id-Mercado" },
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("hands nothing back when closed without saving", async () => {
+    mockApi();
+    const onSaved = jest.fn();
+    const { onClose, user } = await renderSheet({ onSaved });
+
+    await user.press(screen.getByRole("button", { name: "Fechar" }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it("asks for a name", async () => {
     mockApi();
     const post = jest.spyOn(api, "POST");

@@ -77,13 +77,21 @@ const editableKinds = (category?: Category): Schemas["CategoryKind"][] => {
   return category.kind === "income" ? [] : ["bill", "daily"];
 };
 
-type EditCategorySheetProps = CategoryStart & { category?: Category; onClose: () => void };
+type EditCategorySheetProps = CategoryStart & {
+  category?: Category;
+  onClose: () => void;
+  /** Runs with the saved category before `onClose`. */
+  onSaved?: (saved: Category) => void;
+};
 
 /** Nova/Editar categoria: a category with its kind and color, or a subcategory that takes its parent's (D26). */
-export const EditCategorySheet = ({ category, onClose, ...start }: EditCategorySheetProps) => {
+export const EditCategorySheet = ({ category, onClose, onSaved, ...start }: EditCategorySheetProps) => {
   const categories = useCategories();
   const all = categories.data ?? [];
-  const { form, onSubmit, pending, submitError } = useEditCategoryForm(category, start, all, onClose);
+  const { form, onSubmit, pending, submitError } = useEditCategoryForm(category, start, all, (saved) => {
+    onSaved?.(saved);
+    onClose();
+  });
   const [level, kind, parentId, color, icon] = useWatch({
     control: form.control,
     name: ["level", "kind", "parentId", "color", "icon"],

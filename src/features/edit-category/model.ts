@@ -26,16 +26,16 @@ const editCategorySchema = z
 export type EditCategoryValues = z.infer<typeof editCategorySchema>;
 
 /** A new category's starting point: the section or parent the list opened the sheet from. */
-export type CategoryStart = { initialKind?: Schemas["CategoryKind"]; initialParentId?: string };
+export type CategoryStart = { initialKind?: Schemas["CategoryKind"]; initialParentId?: string; initialName?: string };
 
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 const DUPLICATE_NAME = "Já existe uma categoria com esse nome.";
 
-const defaultsOf = (category: Category | undefined, { initialKind, initialParentId }: CategoryStart) => {
+const defaultsOf = (category: Category | undefined, { initialKind, initialParentId, initialName }: CategoryStart) => {
   const parentId = category ? (category.parent_id ?? "") : (initialParentId ?? "");
   return {
     level: parentId ? "subcategory" : "category",
-    name: category?.name ?? "",
+    name: category?.name ?? initialName ?? "",
     kind: category?.kind ?? initialKind ?? "daily",
     parentId,
     color: category?.color ?? "",
@@ -62,7 +62,7 @@ export const useEditCategoryForm = (
   category: Category | undefined,
   start: CategoryStart,
   categories: Category[],
-  onDone: () => void,
+  onDone: (saved: Category) => void,
 ) => {
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -87,9 +87,9 @@ export const useEditCategoryForm = (
                 },
           );
       await save.then(
-        () => {
+        (saved) => {
           haptic(Haptics.NotificationFeedbackType.Success);
-          onDone();
+          onDone(saved);
         },
         () => haptic(Haptics.NotificationFeedbackType.Error),
       );
