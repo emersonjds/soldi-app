@@ -4,6 +4,10 @@ Your month at a glance, on the phone: income, bills and day-to-day spending, wit
 
 Soldi App is the native companion to [Soldi](https://getsoldi.app). It calls the same REST API (`soldi-api`, OpenAPI), so every rule stays the same on phone and desktop: categories, recurring bills, tiers, projected balance.
 
+## Status
+
+Version 0.2.0 covers every screen of the interface v2 reference. It runs on iOS (simulator and dev builds) and is not in the App Store or Google Play yet. Android has not been tested so far. Release notes are in [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Screens
 
 | Area | Screens |
@@ -24,7 +28,7 @@ Every add or edit screen opens as a native iOS form sheet. The layouts follow th
 
 - **App:** Expo SDK 58, React Native 0.88, TypeScript strict, Expo Router (typed routes), React Compiler.
 - **UI:** [React Native Reusables](https://reactnativereusables.com) components in `src/shared/ui`, styled with [Uniwind](https://uniwind.dev) (Tailwind v4). Colors and type tokens are defined once, in `src/global.css`. The font is Inter.
-- **Data:** TanStack Query with `openapi-fetch`; `bun run gen:api` regenerates the types in `src/shared/api/schema.d.ts`. Money stays a Decimal string from the API and is only converted to integer cents.
+- **Data:** TanStack Query with `openapi-fetch`; `bun run gen:api` regenerates the types in `src/shared/api/schema.d.ts`. Money arrives from the API as a Decimal string; the app does arithmetic in integer cents, never in floats.
 - **Forms:** `react-hook-form` + `zod`.
 - **Session:** the API's session and trusted-device cookies, kept in `expo-secure-store`. `expo-local-authentication` locks the app on relaunch.
 - **Package manager:** bun.
@@ -67,7 +71,11 @@ bash scripts/device-check.sh lancar   # one flow: PASS/FAIL plus its screenshot 
 bun run e2e                           # every flow
 ```
 
-Setup is in `docs/e2e.md`. Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
+Setup is in `docs/e2e.md`.
+
+## Contributing
+
+Work branches start from `developer` and merge back into it; `main` holds releases. Commits follow Conventional Commits. Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
 
 ## License
 
