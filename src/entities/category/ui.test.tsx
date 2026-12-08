@@ -1,9 +1,14 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { useState } from "react";
 
 import type { Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
+import { usePendingPickStore } from "./pending-pick";
 import { CategoryChips, CategoryPicker } from "./ui";
+
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
 const category = (name: string): Schemas["Category"] => ({
   id: `id-${name}`,
@@ -139,5 +144,72 @@ describe("CategoryPicker", () => {
     expect(screen.getAllByRole("button", { name: "Mercado" })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Hortifruti" })).toBeOnTheScreen();
     expect(screen.queryByText("Combustível")).not.toBeOnTheScreen();
+  });
+});
+
+describe("CategoryPicker › Nova categoria", () => {
+  afterEach(() => {
+    jest.mocked(router.push).mockClear();
+    usePendingPickStore.setState({ pending: null });
+  });
+
+  it("opens the create sheet with the picker's kind, asking for the pick back", async () => {
+    const { user } = await renderPicker();
+
+    expect(screen.queryByRole("link", { name: "Nova categoria" })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("link", { name: "Ver todas" }));
+    await user.press(screen.getByRole("link", { name: "Nova categoria" }));
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/categories/new", params: { kind: "daily", pick: "1" } });
+  });
+
+  it("prefills the name with the search, also when nothing matches", async () => {
+    const { user } = await renderPicker();
+
+    await user.press(screen.getByRole("link", { name: "Ver todas" }));
+    await user.type(screen.getByPlaceholderText("Buscar categoria"), " Farmácia ");
+    expect(screen.getByText("Nenhuma categoria encontrada.")).toBeOnTheScreen();
+    await user.press(screen.getByRole("link", { name: "Nova categoria" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/categories/new",
+      params: { kind: "daily", pick: "1", name: "Farmácia" },
+    });
+  });
+
+  it("picks the category created for its kind, closes the list and clears the pick", async () => {
+    const onSelect = jest.fn();
+    const { user } = await renderPicker("", onSelect);
+    await user.press(screen.getByRole("link", { name: "Ver todas" }));
+
+    await act(() => usePendingPickStore.getState().offer({ categoryId: "id-Açougue", kind: "daily" }));
+
+    expect(onSelect).toHaveBeenCalledWith("id-Açougue");
+    expect(screen.queryByPlaceholderText("Buscar categoria")).not.toBeOnTheScreen();
+    expect(usePendingPickStore.getState().pending).toBeNull();
+  });
+
+  it("reads a created subcategory as Parent › Sub once picked", async () => {
+    const withPharmacy = [...family, node("Saúde", "daily"), node("Farmácia", "daily", { parent_id: "id-Saúde" })];
+    const Form = () => {
+      const [selectedId, setSelectedId] = useState("");
+      return <CategoryPicker categories={withPharmacy} kind="daily" selectedId={selectedId} onSelect={setSelectedId} />;
+    };
+    await render(<Form />, { wrapper: createWrapper() });
+
+    await act(() => usePendingPickStore.getState().offer({ categoryId: "id-Farmácia", kind: "daily" }));
+
+    expect(screen.getByText("Saúde › Farmácia")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Saúde" })).toBeSelected();
+  });
+
+  it("ignores a category created for another kind", async () => {
+    const onSelect = jest.fn();
+    await renderPicker("", onSelect);
+
+    await act(() => usePendingPickStore.getState().offer({ categoryId: "id-Aluguel", kind: "bill" }));
+
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(usePendingPickStore.getState().pending).toEqual({ categoryId: "id-Aluguel", kind: "bill" });
   });
 });
