@@ -2,6 +2,11 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.3] - 2026-12-08 (unreleased in the stores)
+
+### Added
+- Store listing content for App Store Connect and Google Play in docs/store/listing.md: pt-BR subtitle, description and keywords, screenshot plan, App Privacy and Data safety answers, review notes (SOLM-43).
+
 ## [0.3.2] - 2026-12-08 (unreleased in the stores)
 
 ### Removed
