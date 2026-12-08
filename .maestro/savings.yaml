@@ -23,12 +23,17 @@ name: Economia
 - tapOn:
     id: cofrinho-name
 - inputText: Viagem
-# The keyboard covers the sheet's lower half on Android; hideKeyboard is a back press there.
+# The keyboard covers the sheet's lower half: hideKeyboard is a back press on Android and fails on this iOS, where a tap outside the fields closes it.
 - runFlow:
     when:
       platform: Android
     commands:
       - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Nome
 - waitForAnimationToEnd
 - tapOn:
     id: create-cofrinho-submit
