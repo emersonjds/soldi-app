@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import type { Schemas } from "@/shared/api/client";
@@ -7,6 +8,8 @@ import { CategoryIcon } from "@/shared/ui/category-icon";
 import { Chip } from "@/shared/ui/chip";
 import { Input } from "@/shared/ui/input";
 import { Text } from "@/shared/ui/text";
+
+import { usePendingPickStore } from "./pending-pick";
 
 type CategoryChipsProps = {
   categories: Schemas["Category"][];
@@ -99,6 +102,22 @@ export const CategoryPicker = ({ categories, kind, selectedId, onSelect }: Categ
     setSearch("");
   };
 
+  const pending = usePendingPickStore((state) => state.pending);
+  const take = usePendingPickStore((state) => state.take);
+  useEffect(() => {
+    if (pending?.kind !== kind) return;
+    const categoryId = take(kind);
+    if (!categoryId) return;
+    onSelect(categoryId);
+    setOpen(false);
+    setSearch("");
+  }, [pending, kind, take, onSelect]);
+
+  const create = () => {
+    const name = search.trim();
+    router.push({ pathname: "/categories/new", params: { kind, pick: "1", ...(name && { name }) } });
+  };
+
   return (
     <View className="gap-2">
       <CategoryChips categories={row} selectedId={parent?.id ?? selectedId} onSelect={onSelect} />
@@ -139,6 +158,7 @@ export const CategoryPicker = ({ categories, kind, selectedId, onSelect }: Categ
               ) : null}
             </View>
           ))}
+          <Chip variant="link" label="Nova categoria" onPress={create} />
         </View>
       ) : null}
     </View>
