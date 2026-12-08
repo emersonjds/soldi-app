@@ -23,6 +23,6 @@ name: Sign in
     text: Not Now
     optional: true
 - assertVisible: Saldo hoje
-# The tab bar button reads "Mês, tab, 1 of 2" to VoiceOver.
-- assertVisible: Mês, tab.*
+# The tab bar button reads "Mês, tab, 1 of 2" to VoiceOver and "Mês" to TalkBack.
+- assertVisible: "Mês(, tab.*)?"
 - takeScreenshot: sign-in

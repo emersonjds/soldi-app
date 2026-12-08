@@ -31,7 +31,7 @@ name: Ajustes
     end: 80%, 50%
 - waitForAnimationToEnd
 - assertVisible: Saldo hoje
-- tapOn: "Ajustes, tab.*"
+- tapOn: "Ajustes(, tab.*)?"
 - assertVisible: "Faixas e saldo inicial.*"
 - takeScreenshot: settings
 # Termômetro: drop the last digit of Crítico (R$ -500,00 → R$ -50,00) and save.
