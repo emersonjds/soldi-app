@@ -4,6 +4,12 @@ Your month at a glance, on the phone: income, bills and day-to-day spending, wit
 
 Soldi App is the native companion to [Soldi](https://getsoldi.app). It calls the same REST API (`soldi-api`, OpenAPI), so every rule stays the same on phone and desktop: categories, recurring bills, tiers, projected balance.
 
+## How the repos fit
+
+- [soldi-web](https://github.com/emersonjds/soldi-web): the web app (Next.js, in `web/`) plus the original Rust server (`crates/`).
+- [soldi-api](https://github.com/emersonjds/soldi-api): the Node/Fastify API that production runs at https://getsoldi.app/api (health at `/api/health`).
+- [soldi-app](https://github.com/emersonjds/soldi-app): the Expo mobile app.
+
 ## Status
 
 Version 0.2.0 covers every screen of the interface v2 reference. It runs on iOS (simulator and dev builds) and is not in the App Store or Google Play yet. Android has not been tested so far. Release notes are in [`CHANGELOG.md`](CHANGELOG.md).
