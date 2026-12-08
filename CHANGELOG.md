@@ -2,6 +2,13 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.5] - 2026-12-08 (unreleased in the stores)
+
+### Changed
+- Licensed under AGPL-3.0-only like the other Soldi repos; the LICENSE file was still the Expo template's MIT (SOL-247).
+- README aligned with soldi-api and soldi-web, with license and open-source badges and the project's promise line (SOL-246, SOL-247).
+- Store listing says Soldi is free forever and open source, and that it shows ahead of time what comes in and goes out (SOL-247).
+
 ## [0.3.4] - 2026-12-08 (unreleased in the stores)
 
 ### Added
