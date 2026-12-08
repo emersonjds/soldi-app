@@ -228,7 +228,7 @@ describe("MonthAmountById", () => {
     const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
     const { user, onClose } = await renderAmountSheet({ adjusted: true, amount: "150.00" });
 
-    expect(screen.getByText(/^O normal é R\$\s180,00$/)).toBeOnTheScreen();
+    expect(await screen.findByText(/^O normal é R\$\s180,00$/)).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Voltar ao valor normal" }));
 
     expect(remove).toHaveBeenCalledWith(...deleteOf);
