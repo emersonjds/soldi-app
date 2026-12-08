@@ -2,7 +2,7 @@
 
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE) [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://opensource.org/license/agpl-v3)
 
-> **Soldi - Gestão Financeira Pessoal**: de graça pra sempre. Ajuda você a cuidar melhor do seu dinheiro e a saber com antecedência o que entra e o que sai.
+> **Soldi - Personal Finance Management**: free forever. It helps you take better care of your money and know ahead of time what comes in and what goes out.
 
 Your month at a glance, on the phone: income, bills and day-to-day spending, with a running balance that turns red before the money runs out. It uses the same thermometer as the web app, talks to the same API, and opens with Face ID.
 
