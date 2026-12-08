@@ -56,8 +56,10 @@ name: Editar lançamento
     id: transaction-row
     index: 1
 - assertVisible: Editar lançamento
+# The keypad is pinned over the form's bottom: center Excluir so the tap does not land on a key.
 - scrollUntilVisible:
     element: Excluir
+    centerElement: true
 - tapOn: Excluir
 - assertVisible: Lançamento excluído
 - tapOn: Desfazer
