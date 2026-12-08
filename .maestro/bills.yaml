@@ -56,6 +56,13 @@ name: Contas fixas
 - tapOn:
     id: bill-due-day
 - inputText: "15"
+# The keyboard covers the toggle on Android; hideKeyboard is a back press there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- waitForAnimationToEnd
 - tapOn: Paga sozinha no dia do vencimento.
 # Salvar sits pinned under the form, no scrolling.
 - tapOn: Salvar
