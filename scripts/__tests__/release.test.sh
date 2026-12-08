@@ -25,7 +25,7 @@ git init -q -b developer
 git config user.name test
 git config user.email test@example.com
 mkdir scripts
-cp "$scripts/release.sh" "$scripts/check-release.sh" scripts/
+cp "$scripts/release.sh" scripts/
 echo '{ "version": "0.2.0" }' >package.json
 echo '{ "expo": { "version": "0.2.0" } }' >app.json
 printf '# Changelog\n## [0.3.0] - 2026-12-08\n### Added\n- Store builds.\n' >CHANGELOG.md
