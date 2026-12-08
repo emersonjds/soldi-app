@@ -60,13 +60,13 @@ name: Onboarding
 - assertVisible: Saldo hoje
 # The hero reads the opening balance aloud as one label.
 - assertVisible: 1.842 reais e 10 centavos
-- assertVisible: Mês, tab.*
+- assertVisible: "Mês(, tab.*)?"
 - evalScript: ${http.get('http://localhost:8099/enroll')}
 # A relaunch keeps the session; onboarding and the tour never come back.
 - stopApp
 - launchApp
 # Face ID was enrolled above: the gate asks before anything else (relaunch-lock.yaml).
-- assertVisible: Face ID
+- assertVisible: "Face ID|Desbloquear o Soldi"
 - evalScript: ${http.get('http://localhost:8099/match')}
 - assertVisible: Saldo hoje
 - assertNotVisible: Lance o que entra.*

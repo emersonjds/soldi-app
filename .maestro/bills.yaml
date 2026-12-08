@@ -56,6 +56,18 @@ name: Contas fixas
 - tapOn:
     id: bill-due-day
 - inputText: "15"
+# The keyboard covers the toggle: hideKeyboard is a back press on Android and fails on this iOS, where a tap outside the fields closes it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Dia do vencimento
+- waitForAnimationToEnd
 - tapOn: Paga sozinha no dia do vencimento.
 # Salvar sits pinned under the form, no scrolling.
 - tapOn: Salvar
