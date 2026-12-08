@@ -2,6 +2,11 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.4] - 2026-12-08 (unreleased in the stores)
+
+### Added
+- Nova categoria in the category picker's Ver todas list (Lançar, Editar lançamento, Contas fixas): the search text prefills the name, a subcategory goes under any parent, and the saved category comes back picked with the form kept (SOLM-90).
+
 ## [0.3.3] - 2026-12-08 (unreleased in the stores)
 
 ### Added

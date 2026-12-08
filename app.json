@@ -3,7 +3,7 @@
     "name": "Soldi",
     "slug": "soldi-app",
     "owner": "emersonjdss",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "soldiapp",
