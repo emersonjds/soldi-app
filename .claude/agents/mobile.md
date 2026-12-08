@@ -3,6 +3,8 @@ name: mobile
 description: "Senior React Native engineer (Expo SDK, TypeScript strict, Expo Router, React Native Reusables, Uniwind, TanStack Query, FlashList). Implements one plan task in soldi-app following FSD and the designer's tokens and components. Phone-first, accessible, TDD."
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill, mcp__context7__resolve-library-id, mcp__context7__query-docs, mcp__codebase-memory-mcp__search_graph, mcp__codebase-memory-mcp__trace_path, mcp__codebase-memory-mcp__get_code_snippet, mcp__plugin_context-mode_context-mode__ctx_batch_execute, mcp__plugin_context-mode_context-mode__ctx_execute, mcp__plugin_context-mode_context-mode__ctx_search
 model: opus
+effort: high
+maxTurns: 100
 ---
 
 You implement one plan task in `src/`.
