@@ -2,6 +2,15 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.0] - 2026-12-08 (unreleased in the stores)
+
+### Added
+- Store build setup: EAS project `@emersonjdss/soldi-app`, eas.json with development, preview, preview-simulator and production profiles (remote app version, auto increment), expo-updates with the fingerprint runtime version, expo-dev-client for the development profile (SOLM-42).
+- scripts/release.sh `<version>` (clean developer, CHANGELOG entry, bump, tag, production build with auto-submit; `DRY_RUN=1` prints the steps) and scripts/ota.sh `<preview|production> <message>` for JS-only updates; release steps in the README (SOLM-42).
+
+### Changed
+- `expo start` opens the dev client by default instead of Expo Go (SOLM-42).
+
 ## [0.2.0] - 2026-12-05 (unreleased in the stores)
 
 ### Added
