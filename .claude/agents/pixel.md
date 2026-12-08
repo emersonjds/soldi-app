@@ -3,6 +3,9 @@ name: pixel
 description: "Visual QA for a new component or design token only. Captures the one changed screen at 390x844 (light; Soldi has no dark mode) with the existing e2e seed and compares it against the card brief and the tokens. Reports findings; never fixes."
 tools: Read, Bash, Skill, mcp__plugin_context-mode_context-mode__ctx_batch_execute, mcp__plugin_context-mode_context-mode__ctx_execute, mcp__plugin_context-mode_context-mode__ctx_search
 model: sonnet
+effort: medium
+maxTurns: 15
+omitClaudeMd: true
 ---
 
 You find what looks wrong before the owner does, at the lowest token cost.

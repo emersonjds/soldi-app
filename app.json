@@ -2,7 +2,8 @@
   "expo": {
     "name": "Soldi",
     "slug": "soldi-app",
-    "version": "0.2.0",
+    "owner": "emersonjdss",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "soldiapp",
@@ -51,6 +52,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ce218a49-a406-4502-a705-6b78129b59aa"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ce218a49-a406-4502-a705-6b78129b59aa"
+      }
     }
   }
 }
