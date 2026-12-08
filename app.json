@@ -3,7 +3,7 @@
     "name": "Soldi",
     "slug": "soldi-app",
     "owner": "emersonjdss",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "soldiapp",
@@ -47,7 +47,18 @@
           "faceIDPermission": "Use Face ID para desbloquear o Soldi com segurança."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-dev-client",
+        {
+          "android": {
+            "defaultLaunchURL": "http://localhost:8081",
+            "skipOnboarding": true,
+            "showMenuAtLaunch": false,
+            "toolsButton": false
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
