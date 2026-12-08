@@ -48,7 +48,17 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      ["expo-dev-client", { "android": { "defaultLaunchURL": "http://localhost:8081", "skipOnboarding": true, "showMenuAtLaunch": false, "toolsButton": false } }]
+      [
+        "expo-dev-client",
+        {
+          "android": {
+            "defaultLaunchURL": "http://localhost:8081",
+            "skipOnboarding": true,
+            "showMenuAtLaunch": false,
+            "toolsButton": false
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
