@@ -2,6 +2,11 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.6] - 2026-12-08 (unreleased in the stores)
+
+### Changed
+- README tagline in English, matching the GitHub description (SOL-248).
+
 ## [0.3.5] - 2026-12-08 (unreleased in the stores)
 
 ### Changed
