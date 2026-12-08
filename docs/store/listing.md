@@ -9,12 +9,12 @@ English, every string shown to store users is in pt-BR.
 - **App name:** Soldi (both stores)
 - **App Store subtitle** (max 30 chars) — **18 chars**:
   `Seu mês, sem susto`
-- **Play short description** (max 80 chars) — **65 chars**:
-  `Veja o que sobra no mês: contas, cofrinhos e fatura num só lugar.`
-- **Full description** (Play max 4000 chars; same text for App Store) — **878 chars**:
+- **Play short description** (max 80 chars) — **71 chars**:
+  `De graça pra sempre: veja o que sobra no mês e saiba o que entra e sai.`
+- **Full description** (Play max 4000 chars; same text for App Store) — **1063 chars**:
 
   ```
-  Soldi mostra o que sobra do seu mês, todo dia, sem planilha.
+  Soldi é gratuito pra sempre e de código aberto, e ajuda você a cuidar melhor do seu dinheiro. Ele mostra o que sobra do seu mês, todo dia, sem planilha, e avisa com antecedência o que entra e o que sai.
 
   Abra o app e veja o Saldo hoje: quanto entrou, quanto já saiu e o que falta até o fim
   do mês, com um termômetro que fica vermelho antes do dinheiro acabar. O saldo
@@ -32,7 +32,7 @@ English, every string shown to store users is in pt-BR.
   Veja pra onde o dinheiro vai, mês a mês, e Meu ano com a visão do ano inteiro. Antes
   de uma compra maior, o Posso comprar isso? diz se o saldo aguenta.
 
-  O app abre com Face ID, os dados ficam só entre você e o Soldi.
+  Soldi é de graça pra sempre e open source. O app abre com Face ID, os dados ficam só entre você e o Soldi.
   ```
 
 ## 2. Keywords, category, age rating
