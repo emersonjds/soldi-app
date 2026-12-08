@@ -2,6 +2,14 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.3.2] - 2026-12-08 (unreleased in the stores)
+
+### Removed
+- The mocked-screen guard (scripts/check-release.sh, the EAS pre-install hook) and the unused `mockResponse` helper: every screen reads and writes through soldi-api, all 36 contract paths are used and the Maestro flows pass against the local API (SOLM-88).
+
+### Fixed
+- A Contas fixas test read the normal amount before its query resolved and failed on slow CI runners.
+
 ## [0.3.1] - 2026-12-08 (unreleased in the stores)
 
 ### Added
