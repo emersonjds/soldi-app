@@ -1,5 +1,7 @@
 # Soldi App
 
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE) [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://opensource.org/license/agpl-v3)
+
 Your month at a glance, on the phone: income, bills and day-to-day spending, with a running balance that turns red before the money runs out. It uses the same thermometer as the web app, talks to the same API, and opens with Face ID.
 
 Soldi App is the native companion to [Soldi](https://getsoldi.app). It calls the same REST API (`soldi-api`, OpenAPI), so every rule stays the same on phone and desktop: categories, recurring bills, tiers, projected balance.
@@ -99,4 +101,4 @@ Work branches start from `developer` and merge back into it; `main` holds releas
 
 ## License
 
-AGPL-3.0-only, same as `soldi`.
+AGPL-3.0-only. See [`LICENSE`](LICENSE).
