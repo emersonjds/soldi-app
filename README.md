@@ -73,6 +73,20 @@ bun run e2e                           # every flow
 
 Setup is in `docs/e2e.md`.
 
+## Release
+
+EAS project `@emersonjdss/soldi-app`. Build profiles live in `eas.json`: `development` (dev client, iOS simulator), `preview` (internal; Android APK, `preview-simulator` for the iOS simulator) and `production` (store; Android app bundle). Build numbers are kept on EAS (`appVersionSource: remote`) and bumped by `preview` and `production`. Preview and production talk to `https://getsoldi.app`; development to the local API.
+
+Store release, from a clean, up-to-date `developer`:
+
+1. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` and merge it.
+2. `DRY_RUN=1 bash scripts/release.sh X.Y.Z` prints what will run; `bash scripts/release.sh X.Y.Z` bumps `package.json` and `app.json`, commits, tags `vX.Y.Z` and runs `eas build --profile production --platform all --auto-submit`. The first run asks for the Apple and Google Play credentials.
+3. `git push origin developer vX.Y.Z`, then open the `developer` → `main` PR.
+
+The script refuses a bad version, a branch other than `developer`, a dirty tree, a missing changelog entry and mocked screens; `scripts/check-release.sh` also runs on EAS before every production build (`eas-build-pre-install`). Its guards are tested by `bash scripts/__tests__/release.test.sh`.
+
+JS-only fix: `bash scripts/ota.sh <preview|production> "<message>"` publishes an over-the-air update. It reaches only binaries with the same fingerprint (`runtimeVersion.policy: fingerprint`); a native change (new native package, `app.json` native config or plugin, `package.json` scripts) needs a store release. That is why the release scripts stay out of `package.json`.
+
 ## Contributing
 
 Work branches start from `developer` and merge back into it; `main` holds releases. Commits follow Conventional Commits. Cards and sprints are tracked in santi under project `SOLM`, not GitHub Issues.
