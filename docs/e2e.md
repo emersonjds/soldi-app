@@ -7,6 +7,11 @@ Maestro flows drive the real app on the iOS simulator against a local soldi-api.
 - Maestro: `curl -fsSL https://get.maestro.mobile.dev | bash` (or Homebrew). Check with `maestro --version`.
 - Xcode with the "iPhone 17e" simulator (iOS 27.2), the lighter phone every screen is checked on.
 - soldi-api cloned next to this repo (`../soldi-api`), with its dependencies installed.
+- Android (no Android Studio): `brew install --cask android-commandlinetools`, `export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools` and `$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools` on `PATH`; `sdkmanager "platform-tools" "emulator" "platforms;android-35" "build-tools;35.0.0" "system-images;android-35;google_apis;arm64-v8a"`; `avdmanager create avd -n soldi-pixel6a -k "system-images;android-35;google_apis;arm64-v8a" -d pixel_6a`. Boot it with `emulator -avd soldi-pixel6a -no-snapshot-save -no-boot-anim` (shut the iOS simulator down first) and build with `bunx expo run:android`.
+
+## Android
+
+`scripts/device-check.sh` runs on the emulator whenever `adb devices` lists one online, else on the iOS simulator. On Android it runs `adb reverse` for 8080 (API) and 8081 (Metro), so the debug build keeps calling `localhost`, and enrolls a fingerprint once per emulator (PIN 1111, then the Settings screens); `/enroll` and `/match` send `adb -e emu finger touch 1`. Screenshots land in `.maestro/screenshots/<ios|android>/`. The dev client opens Metro directly and skips the dev menu at launch (`expo-dev-client` options in `app.json`), so `launchApp: clearState: true` reaches the app.
 
 ## 1. Start the API
 
@@ -53,7 +58,7 @@ bash scripts/device-check.sh sign-in
 
 - The dev client is built once (step 2); after that, start Metro from the card's worktree (`bunx expo start --dev-client`) so the simulator runs that card's code.
 - It fails fast without a booted simulator, seeds a fresh user (`scripts/e2e-seed.mjs`), runs `.maestro/<flow>.yaml` and prints `PASS <flow> <png>` or `FAIL <flow>: <failed step>`, exiting non-zero on failure.
-- Every flow ends with `takeScreenshot: <flow>`. Maestro writes it under `~/.maestro/tests/<run>/`; the script copies the newest `<flow>.png` to `.maestro/screenshots/` (git-ignored).
+- Every flow ends with `takeScreenshot: <flow>`. Maestro writes it under `~/.maestro/tests/<run>/`; the script copies the newest `<flow>.png` to `.maestro/screenshots/<ios|android>/` (git-ignored).
 
 ## Flows
 

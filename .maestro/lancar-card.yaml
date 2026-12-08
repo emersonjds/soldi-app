@@ -30,7 +30,11 @@ name: Lançar no cartão com subcategoria
 - scrollUntilVisible:
     element: Pagar com
     centerElement: true
-- tapOn: Nubank
+# Android exposes the screen under the sheet (its "Ver fatura Nubank" row) to Maestro: scope the tap to the toggle.
+- tapOn:
+    text: Nubank
+    below: Pagar com
+    above: Repetir
 - takeScreenshot: lancar-card-sheet
 - tapOn: Salvar
 # The sheet slides away before Mês is visible again.

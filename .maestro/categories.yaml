@@ -27,7 +27,12 @@ name: Categorias
 - inputText: Freela
 # A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS); it covers Criar.
 - tapOn: Tipo
-- tapOn: Entrada
+# On Android the sheet slides back down as the keyboard closes.
+- waitForAnimationToEnd
+# The list under the sheet also reads Entrada on Android.
+- tapOn:
+    text: Entrada
+    below: Tipo
 - tapOn: Cor 7
 - takeScreenshot: categories-sheet
 - scrollUntilVisible:
