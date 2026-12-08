@@ -16,6 +16,7 @@ name: Lançar parcelado e repetido
     optional: true
 - assertVisible: Saldo hoje
 # R$ 100,00 in 3 parcels: the last takes the cent.
+# Android exposes the screen under the sheet to Maestro, so sheet taps that could match it are scoped.
 - tapOn: Lançar
 - assertVisible: Fechar
 - assertVisible: Salvar
@@ -24,7 +25,10 @@ name: Lançar parcelado e repetido
 - tapOn: "00"
 - tapOn: "00"
 - assertVisible: R\$.100,00
-- tapOn: ${E2E_CATEGORY}
+- tapOn:
+    text: ${E2E_CATEGORY}
+    childOf:
+      id: category-row
 # The keypad and Salvar are pinned: the options scroll above them, and a switch turned on scrolls to its own.
 - swipe:
     start: 50%, 60%
@@ -48,7 +52,10 @@ name: Lançar parcelado e repetido
 - tapOn: "2"
 - tapOn: "00"
 - assertVisible: R\$.12,00
-- tapOn: ${E2E_CATEGORY}
+- tapOn:
+    text: ${E2E_CATEGORY}
+    childOf:
+      id: category-row
 - swipe:
     start: 50%, 60%
     end: 50%, 20%
