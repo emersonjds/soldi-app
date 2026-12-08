@@ -62,7 +62,7 @@ trap 'kill $face_id 2>/dev/null' EXIT
 # shellcheck disable=SC2086
 output=$(maestro test ".maestro/$flow.yaml" $args 2>&1)
 if [ $? -ne 0 ]; then
-  echo "FAIL $flow: $(grep -m1 -E 'FAILED|Error|Exception' <<<"$output" | sed 's/^[[:space:]]*//')"
+  echo "FAIL $flow: $({ grep -m1 -E 'FAILED|Error|Exception' <<<"$output" || tail -1 <<<"$output"; } | sed 's/^[[:space:]]*//')"
   exit 1
 fi
 
