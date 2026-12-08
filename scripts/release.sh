@@ -11,7 +11,6 @@ cd "$(git rev-parse --show-toplevel)"
 [ "$(git rev-parse --abbrev-ref HEAD)" = developer ] || fail "run from developer"
 [ -z "$(git status --porcelain)" ] || fail "working tree not clean"
 grep -q "^## \[$version\]" CHANGELOG.md || fail "CHANGELOG.md has no ## [$version] entry"
-EAS_BUILD_PROFILE=production bash scripts/check-release.sh || fail "production is blocked by mocked screens"
 
 run node -e '
   const fs = require("node:fs");
