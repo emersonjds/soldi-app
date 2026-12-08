@@ -22,9 +22,12 @@ name: Editar lançamento
       notVisible: novembro de 2026
     commands:
       - tapOn: Mês anterior
+# Android's tab bar covers the bottom of the list: center the second row so both rows are tappable.
 - scrollUntilVisible:
     element:
       id: transaction-row
+      index: 1
+    centerElement: true
 # Newest first: the seeded Netflix series (15/11) sits above the R$ 42,50 entry (10/11).
 - tapOn:
     id: transaction-row
@@ -53,8 +56,10 @@ name: Editar lançamento
     id: transaction-row
     index: 1
 - assertVisible: Editar lançamento
+# The keypad is pinned over the form's bottom: center Excluir so the tap does not land on a key.
 - scrollUntilVisible:
     element: Excluir
+    centerElement: true
 - tapOn: Excluir
 - assertVisible: Lançamento excluído
 - tapOn: Desfazer

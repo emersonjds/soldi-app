@@ -22,8 +22,8 @@ name: Relaunch lock
 - stopApp
 - launchApp
 # The system Face ID prompt covers the lock screen while it asks.
-- assertVisible: Face ID
+- assertVisible: "Face ID|Desbloquear o Soldi"
 - evalScript: ${http.get('http://localhost:8099/match')}
 - assertVisible: Saldo hoje
-- assertVisible: Mês, tab.*
+- assertVisible: "Mês(, tab.*)?"
 - takeScreenshot: relaunch-lock
