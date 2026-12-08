@@ -56,3 +56,7 @@ Native iOS/Android client for Soldi (personal-finance thermometer), consuming So
 ## Cost discipline
 
 Same as `soldi-web`'s global rules: one card per session, `/clear` at the end; graph (`search_graph`/`trace_path`/`get_code_snippet`) and context-mode (`ctx_batch_execute`/`ctx_execute`) for all navigation and bulk output; `qa` only for risky changes; `opus` for code that lands in the repo, `sonnet` for briefs/copy, never Fable in a subagent.
+
+# Compact instructions
+
+When compacting, keep: the active card key and its acceptance criteria, the current branch and its last commits, decisions made in this session and why, files touched, and open test or build failures. Drop raw tool output, file contents already committed, and exploration that led nowhere.
