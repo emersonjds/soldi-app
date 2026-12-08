@@ -29,7 +29,7 @@ enroll_fingerprint() {
   adb shell dumpsys fingerprint | grep -q '"count":[1-9]'
 }
 
-if adb devices 2>/dev/null | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
+if [ "${E2E_PLATFORM:-}" != ios ] && adb devices 2>/dev/null | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
   platform=android
   # The debug build calls localhost:8080 (API) and :8081 (Metro); reverse them onto the host.
   adb reverse tcp:8080 tcp:8080 >/dev/null && adb reverse tcp:8081 tcp:8081 >/dev/null
@@ -65,7 +65,7 @@ face_id=$!
 trap 'kill $face_id 2>/dev/null' EXIT
 
 # shellcheck disable=SC2086
-output=$(maestro test ".maestro/$flow.yaml" $args 2>&1)
+output=$(maestro -p "$platform" test ".maestro/$flow.yaml" $args 2>&1)
 if [ $? -ne 0 ]; then
   echo "FAIL $flow: $({ grep -m1 -E 'FAILED|Error|Exception' <<<"$output" || tail -1 <<<"$output"; } | sed 's/^[[:space:]]*//')"
   exit 1
