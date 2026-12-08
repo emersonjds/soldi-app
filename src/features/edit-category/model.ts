@@ -74,11 +74,16 @@ export const useEditCategoryForm = (
   const onSubmit = () =>
     form.handleSubmit(async (values) => {
       const parent = categories.find((candidate) => candidate.id === values.parentId);
+      const { initialKind } = start;
+      // soldi-api takes a subcategory of another kind on the same side (D26), but only Saída under Economia.
+      const openedKindFits =
+        initialKind && parent && !parent.is_savings && (parent.kind === "income") === (initialKind === "income");
+      const subcategoryKind = openedKindFits ? initialKind : (parent?.kind ?? values.kind);
       const save = category
         ? updateCategory.mutateAsync({ id: category.id, ...changesOf(category, values) })
         : createCategory.mutateAsync(
             values.level === "subcategory"
-              ? { name: values.name, kind: parent?.kind ?? values.kind, icon: values.icon, parent_id: values.parentId }
+              ? { name: values.name, kind: subcategoryKind, icon: values.icon, parent_id: values.parentId }
               : {
                   name: values.name,
                   kind: values.kind,

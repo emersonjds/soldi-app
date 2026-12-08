@@ -10,12 +10,13 @@ Create a category without leaving the form, and come back with it picked and the
 
 1. `CategoryPicker` (`src/entities/category/ui.tsx`): with the list open, a link chip `Nova categoria` (same `Chip variant="link"` as `Ver todas`) sits below the groups. It also shows when the list says `Nenhuma categoria encontrada.`
 2. Tapping it pushes `/categories/new` with `kind` = the picker's kind, `name` = the trimmed search text when not empty, and `pick=1`. No parent is prefilled: the user turns on Subcategoria in the sheet and picks Saúde (web parity).
-3. `EditCategorySheet` gets `initialName` (prefills Nome) and `onSaved(category)`, called with the POST/PATCH response body after a successful save, before `onClose`.
-4. The hand-back is a client-only zustand store, `src/entities/category/pending-pick.ts` (`usePendingPickStore`, modelled on `useLockStore`): `{ pending: { categoryId, kind } | null, offer(pick), take(kind) }`.
+3. A subcategory is created in the kind the sheet was opened for (`initialKind`) when its parent is on the same side and is not Economia; otherwise in its parent's kind, as before. soldi-web posts the picker's kind too, and without it a Diário Farmácia under Saúde (Conta) would come back as a Conta the Diário picker ignores. This also applies to Ajustes > Categorias when a section opens the sheet with its kind.
+4. `EditCategorySheet` gets `initialName` (prefills Nome) and `onSaved(category)`, called with the POST/PATCH response body after a successful save, before `onClose`.
+5. The hand-back is a client-only zustand store, `src/entities/category/pending-pick.ts` (`usePendingPickStore`, modelled on `useLockStore`): `{ pending: { categoryId, kind } | null, offer(pick), take(kind) }`.
    - The route `src/app/categories/new.tsx`, when `pick=1`, offers the saved category's id and kind, then closes as today.
    - `CategoryPicker` takes a pending pick whose kind matches its own, calls `onSelect(categoryId)`, clears it and closes the list.
    - FSD: the route (app layer) wires feature and store; the entity never imports a feature.
-5. The form underneath stays mounted, so amount, date and note are kept. Ajustes > Categorias creation does not pass `pick`, so it offers nothing.
+6. The form underneath stays mounted, so amount, date and note are kept. Ajustes > Categorias creation does not pass `pick`, so it offers nothing.
 
 ## Cases
 

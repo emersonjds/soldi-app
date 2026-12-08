@@ -154,6 +154,23 @@ describe("EditCategorySheet", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("creates a subcategory in the kind it was opened for when its parent is an outflow too", async () => {
+    mockApi();
+    const post = jest.spyOn(api, "POST").mockImplementation(() => reply(produce, 201));
+    const { user } = await renderSheet({ initialKind: "daily" });
+
+    await user.press(screen.getByText("Subcategoria"));
+    await user.type(screen.getByLabelText("Nome"), "Condomínio");
+    await user.press(await screen.findByRole("button", { name: "Moradia" }));
+    await user.press(screen.getByText("Criar"));
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/api/categories", {
+        body: { name: "Condomínio", kind: "daily", icon: "circle-dashed", parent_id: "id-Moradia" },
+      }),
+    );
+  });
+
   it("hands nothing back when closed without saving", async () => {
     mockApi();
     const onSaved = jest.fn();
