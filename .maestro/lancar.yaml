@@ -23,7 +23,32 @@ name: Lançar
 - tapOn: "5"
 - assertVisible: R\$.0,05
 - takeScreenshot: lancar-sheet
-- tapOn: ${E2E_CATEGORY}
+# A category made from the picker comes back picked and the amount stays (SOLM-90). Farmácia is a default one.
+- tapOn: Ver todas
+- tapOn: Buscar categoria
+- inputText: Drogaria
+- assertVisible: Nenhuma categoria encontrada.
+- pressKey: Enter
+# The pinned keypad covers the bottom of the list: bring the chip to the middle first.
+- scrollUntilVisible:
+    element: Nova categoria
+    centerElement: true
+- tapOn: Nova categoria
+- assertVisible: Nome
+- tapOn: Subcategoria
+# Dentro de is one horizontal row; Saúde starts off screen.
+- swipe:
+    from:
+      text: Assinaturas
+    direction: LEFT
+- tapOn: Saúde
+- scrollUntilVisible:
+    element: Criar
+- tapOn: Criar
+- extendedWaitUntil:
+    visible: Saúde › Drogaria
+    timeout: 15000
+- assertVisible: R\$.0,05
 - tapOn: Salvar
 # The sheet slides away before Mês is visible again.
 - extendedWaitUntil:

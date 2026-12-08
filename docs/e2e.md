@@ -11,7 +11,7 @@ Maestro flows drive the real app on the iOS simulator against a local soldi-api.
 
 ## Android
 
-`scripts/device-check.sh` runs on the emulator whenever `adb devices` lists one online, else on the iOS simulator. On Android it runs `adb reverse` for 8080 (API) and 8081 (Metro), so the debug build keeps calling `localhost`, and enrolls a fingerprint once per emulator (PIN 1111, then the Settings screens); `/enroll` and `/match` send `adb -e emu finger touch 1`. Screenshots land in `.maestro/screenshots/<ios|android>/`. The dev client opens Metro directly and skips the dev menu at launch (`expo-dev-client` options in `app.json`), so `launchApp: clearState: true` reaches the app.
+`scripts/device-check.sh` runs on the emulator whenever `adb devices` lists one online, else on the iOS simulator (`E2E_PLATFORM=ios` forces the simulator with an emulator online). On Android it runs `adb reverse` for 8080 (API) and 8081 (Metro), so the debug build keeps calling `localhost`, and enrolls a fingerprint once per emulator (PIN 1111, then the Settings screens); `/enroll` and `/match` send `adb -e emu finger touch 1`. Screenshots land in `.maestro/screenshots/<ios|android>/`. The dev client opens Metro directly and skips the dev menu at launch (`expo-dev-client` options in `app.json`), so `launchApp: clearState: true` reaches the app.
 
 ## 1. Start the API
 
