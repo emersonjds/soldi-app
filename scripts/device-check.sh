@@ -34,6 +34,11 @@ if adb devices 2>/dev/null | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; the
   # The debug build calls localhost:8080 (API) and :8081 (Metro); reverse them onto the host.
   adb reverse tcp:8080 tcp:8080 >/dev/null && adb reverse tcp:8081 tcp:8081 >/dev/null
   enroll_fingerprint || { echo "FAIL $flow: fingerprint enrollment"; exit 1; }
+  # A cold boot stops at the PIN lock screen, which Maestro cannot see past.
+  if adb shell dumpsys window | grep -q 'KeyguardShowing=true'; then
+    adb shell input keyevent 224 && adb shell input keyevent 82 && adb shell input swipe 540 1800 540 600 200
+    adb shell input text 1111 && adb shell input keyevent 66 && sleep 2
+  fi
 else
   platform=ios
   xcrun simctl list devices booted | grep -q Booted || { echo "FAIL $flow: no booted simulator or emulator"; exit 1; }
