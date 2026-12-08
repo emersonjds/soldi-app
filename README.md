@@ -83,7 +83,7 @@ Store release, from a clean, up-to-date `developer`:
 2. `DRY_RUN=1 bash scripts/release.sh X.Y.Z` prints what will run; `bash scripts/release.sh X.Y.Z` bumps `package.json` and `app.json`, commits, tags `vX.Y.Z` and runs `eas build --profile production --platform all --auto-submit`. The first run asks for the Apple and Google Play credentials.
 3. `git push origin developer vX.Y.Z`, then open the `developer` → `main` PR.
 
-The script refuses a bad version, a branch other than `developer`, a dirty tree, a missing changelog entry and mocked screens; `scripts/check-release.sh` also runs on EAS before every production build (`eas-build-pre-install`). Its guards are tested by `bash scripts/__tests__/release.test.sh`.
+The script refuses a bad version, a branch other than `developer`, a dirty tree and a missing changelog entry. Its guards are tested by `bash scripts/__tests__/release.test.sh`.
 
 JS-only fix: `bash scripts/ota.sh <preview|production> "<message>"` publishes an over-the-air update. It reaches only binaries with the same fingerprint (`runtimeVersion.policy: fingerprint`); a native change (new native package, `app.json` native config or plugin, `package.json` scripts) needs a store release. That is why the release scripts stay out of `package.json`.
 

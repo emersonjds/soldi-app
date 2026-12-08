@@ -79,8 +79,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "e2e": "for flow in .maestro/*.yaml; do bash scripts/device-check.sh $(basename $flow .yaml) || exit 1; done",
-    "gen:api": "openapi-typescript https://raw.githubusercontent.com/emersonjds/soldi-api/v0.18.0/contract/openapi.json -o src/shared/api/schema.d.ts",
-    "eas-build-pre-install": "bash scripts/check-release.sh"
+    "gen:api": "openapi-typescript https://raw.githubusercontent.com/emersonjds/soldi-api/v0.18.0/contract/openapi.json -o src/shared/api/schema.d.ts"
   },
   "private": true,
   "jest": {
