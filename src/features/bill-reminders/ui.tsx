@@ -12,10 +12,10 @@ import { useReminderSettings } from "./model";
 
 export const RemindersPrompt = ({ onClose }: { onClose: () => void }) => {
   const queryClient = useQueryClient();
-  const activate = async () => {
-    await enableReminders(queryClient);
-    onClose();
-  };
+  const activate = () =>
+    enableReminders(queryClient)
+      .catch(() => false)
+      .finally(onClose);
   return (
     <View className="flex-1 gap-5 bg-background p-4 pb-8">
       <SheetHeader title="Quer um lembrete na véspera?" onClose={onClose} />
@@ -43,8 +43,8 @@ const TIMINGS = [
 export const RemindersSettings = () => {
   const { settings, setEnabled, setTiming } = useReminderSettings();
   if (!settings.data) return null;
-  const { prefs, denied } = settings.data;
-  const on = prefs.enabled && !denied;
+  const { prefs, granted, denied } = settings.data;
+  const on = prefs.enabled && granted;
   return (
     <View className="gap-3 px-4 py-3">
       <View className="min-h-11 flex-row items-center gap-3">
@@ -52,7 +52,7 @@ export const RemindersSettings = () => {
         <Switch
           accessibilityLabel="Lembrar contas a vencer"
           checked={on}
-          onCheckedChange={(checked) => void setEnabled(checked)}
+          onCheckedChange={(checked) => void setEnabled(checked).catch(() => undefined)}
         />
       </View>
       {on ? (
@@ -62,7 +62,7 @@ export const RemindersSettings = () => {
               key={timing}
               label={label}
               selected={prefs.timing === timing}
-              onPress={() => void setTiming(timing)}
+              onPress={() => void setTiming(timing).catch(() => undefined)}
             />
           ))}
         </View>

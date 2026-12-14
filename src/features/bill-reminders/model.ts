@@ -38,8 +38,12 @@ const isRoute = (url: unknown): url is Href => typeof url === "string" && url.st
 export const useOpenTappedReminder = () => {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    const url = response?.notification.request.content.data?.url;
-    if (isRoute(url)) router.push(url);
+    if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    const url = response.notification.request.content.data?.url;
+    if (!isRoute(url)) return;
+    router.push(url);
+    // The response outlives the mount; cleared, a remount does not open the route again.
+    Notifications.clearLastNotificationResponse();
   }, [response]);
 };
 
@@ -57,10 +61,14 @@ export const useReminderSettings = () => {
   const queryClient = useQueryClient();
   const settings = useQuery({
     queryKey: SETTINGS_KEY,
-    queryFn: async () => ({
-      prefs: await readReminderPrefs(),
-      denied: (await Notifications.getPermissionsAsync()).status === Notifications.PermissionStatus.DENIED,
-    }),
+    queryFn: async () => {
+      const { status } = await Notifications.getPermissionsAsync();
+      return {
+        prefs: await readReminderPrefs(),
+        granted: status === Notifications.PermissionStatus.GRANTED,
+        denied: status === Notifications.PermissionStatus.DENIED,
+      };
+    },
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: SETTINGS_KEY });
 
