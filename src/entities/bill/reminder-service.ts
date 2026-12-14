@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 
 import { api, dataOrThrow } from "@/shared/api/client";
-import { addDays, addMonths, todayISO } from "@/shared/lib/date";
+import { addDays, addMonths, calendarDay } from "@/shared/lib/date";
 
 import { billsQuery } from "./queries";
 import { planReminders, type ReminderTiming } from "./reminders";
@@ -19,8 +19,12 @@ export const REMINDER_CHANNEL = "contas";
 export const readReminderPrefs = async (): Promise<ReminderPrefs> => {
   const stored = await SecureStore.getItemAsync(PREFS_KEY);
   if (!stored) return DEFAULT_PREFS;
-  const saved: Partial<ReminderPrefs> = JSON.parse(stored);
-  return { ...DEFAULT_PREFS, ...saved };
+  try {
+    const saved: Partial<ReminderPrefs> = JSON.parse(stored);
+    return { ...DEFAULT_PREFS, ...saved };
+  } catch {
+    return DEFAULT_PREFS;
+  }
 };
 
 export const saveReminderPrefs = async (change: Partial<ReminderPrefs>) => {
@@ -38,9 +42,9 @@ export const createReminderChannel = () =>
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
   });
 
-/** The months holding a due date from tomorrow through the next 31 days. */
+/** The months holding a due date from today through the next 31 days. */
 const windowMonths = (today: string) => {
-  const first = addDays(today, 1).slice(0, 7);
+  const first = today.slice(0, 7);
   const last = addDays(today, 31).slice(0, 7);
   return [0, 1, 2].map((offset) => addMonths(first, offset)).filter((month) => month <= last);
 };
@@ -51,18 +55,24 @@ const fetchMonth = (queryClient: QueryClient, month: string) =>
     queryFn: async () => dataOrThrow(await api.GET("/api/months/{month}", { params: { path: { month } } })),
   });
 
-/** Idempotent: wipes every pending reminder and schedules the plan again (reboots and OEM killers drop alarms). */
-export const replanReminders = async (queryClient: QueryClient) => {
+let latestRun = 0;
+let cancelGeneration = 0;
+let runQueue: Promise<void> = Promise.resolve();
+
+const runReplan = async (queryClient: QueryClient, run: number, generation: number) => {
+  const stopped = async () =>
+    run !== latestRun || generation !== cancelGeneration || !(await readReminderPrefs()).enabled;
+  if (await stopped()) return;
   const prefs = await readReminderPrefs();
-  if (!prefs.enabled) return;
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;
-  const today = todayISO();
+  // Device-local, like the 09:00 the plan schedules.
+  const today = calendarDay(new Date());
   const [bills, ...months] = await Promise.all([
     queryClient.fetchQuery(billsQuery),
     ...windowMonths(today).map((month) => fetchMonth(queryClient, month)),
   ]);
-  // At most 31 items keeps under iOS's cap of 64 pending notifications.
+  // At most 32 items keeps under iOS's cap of 64 pending notifications.
   const reminders = planReminders(
     bills,
     months.flatMap((view) => view.bills_of_month),
@@ -70,12 +80,28 @@ export const replanReminders = async (queryClient: QueryClient) => {
     prefs.timing,
   ).filter((reminder) => reminder.date.getTime() > Date.now());
   await createReminderChannel();
+  if (await stopped()) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const { date, title, body, url } of reminders)
+  for (const { date, title, body, url } of reminders) {
+    if (await stopped()) return;
     await Notifications.scheduleNotificationAsync({
       content: { title, body, data: { url } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: REMINDER_CHANNEL },
     });
+  }
+};
+
+/**
+ * Idempotent: wipes every pending reminder and schedules the plan again (reboots and OEM killers drop alarms).
+ * Runs one at a time; a run stops scheduling once a newer run is queued, a cancel lands or reminders turn off.
+ */
+export const replanReminders = (queryClient: QueryClient) => {
+  latestRun += 1;
+  const run = latestRun;
+  const generation = cancelGeneration;
+  const result = runQueue.then(() => runReplan(queryClient, run, generation));
+  runQueue = result.catch(() => undefined);
+  return result;
 };
 
 /** Waits for the screen to settle; a failed replan keeps what is already scheduled. */
@@ -93,7 +119,10 @@ export const enableReminders = async (queryClient: QueryClient) => {
   return true;
 };
 
-export const cancelReminders = () => Notifications.cancelAllScheduledNotificationsAsync();
+export const cancelReminders = () => {
+  cancelGeneration += 1;
+  return Notifications.cancelAllScheduledNotificationsAsync();
+};
 
 /** Replans on mount and every time the app comes back to the foreground (a timezone change included). */
 export const useReplanOnForeground = () => {

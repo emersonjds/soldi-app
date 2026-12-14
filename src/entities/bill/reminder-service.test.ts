@@ -102,9 +102,41 @@ describe("reminder preferences", () => {
       askCount: 0,
     });
   });
+
+  it("fall back to the defaults when the stored JSON is corrupt", async () => {
+    mockStore.set("soldi-reminder-prefs", "{not json");
+
+    await expect(readReminderPrefs()).resolves.toEqual({
+      enabled: false,
+      timing: "day-before",
+      askedAt: null,
+      askCount: 0,
+    });
+  });
 });
 
 describe("replanReminders", () => {
+  it("schedules the plan once when two replans overlap", async () => {
+    await saveReminderPrefs({ enabled: true });
+    const queryClient = seededClient();
+
+    await Promise.all([replanReminders(queryClient), replanReminders(queryClient)]);
+
+    expect(notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("schedules nothing after a cancel lands while a replan is in flight", async () => {
+    await saveReminderPrefs({ enabled: true });
+    notifications.setNotificationChannelAsync.mockImplementationOnce(async () => {
+      await cancelReminders();
+      return null;
+    });
+
+    await replanReminders(seededClient());
+
+    expect(notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
   it("schedules nothing and creates no channel while reminders are off", async () => {
     await replanReminders(seededClient());
 
