@@ -15,6 +15,9 @@ name: Onboarding
 - tapOn:
     id: sign-up-password
 - inputText: ${E2E_PASSWORD}
+- tapOn:
+    id: sign-up-password-confirmation
+- inputText: ${E2E_PASSWORD}
 # A tap outside the fields closes the keyboard (hideKeyboard fails on this iOS).
 - tapOn: Seu mês no verde.
 - assertVisible: ${output.email}
