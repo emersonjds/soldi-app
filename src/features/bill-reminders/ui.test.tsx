@@ -23,7 +23,7 @@ jest.mock("expo-notifications", () => ({
   AndroidImportance: { DEFAULT: 3 },
   AndroidNotificationVisibility: { PRIVATE: 0 },
   SchedulableTriggerInputTypes: { DATE: "date" },
-  PermissionStatus: { DENIED: "denied", GRANTED: "granted" },
+  PermissionStatus: { DENIED: "denied", GRANTED: "granted", UNDETERMINED: "undetermined" },
 }));
 
 const notifications = jest.mocked(Notifications);
@@ -95,6 +95,20 @@ describe("RemindersSettings", () => {
     await user.press(screen.getByRole("button", { name: "No dia" }));
 
     await waitFor(() => expect(storedPrefs().timing).toBe("due-day"));
+  });
+
+  it("shows the switch off while the OS permission is still undetermined", async () => {
+    mockStore.set("soldi-reminder-prefs", JSON.stringify({ enabled: true }));
+    notifications.getPermissionsAsync.mockResolvedValueOnce({
+      granted: false,
+      status: Notifications.PermissionStatus.UNDETERMINED,
+      canAskAgain: true,
+      expires: "never",
+    });
+    await render(<RemindersSettings />, { wrapper: createWrapper() });
+
+    expect(await screen.findByRole("switch", { name: "Lembrar contas a vencer" })).not.toBeChecked();
+    expect(screen.queryByRole("button", { name: "No dia" })).toBeNull();
   });
 
   it("points to the phone settings when the OS permission was denied", async () => {

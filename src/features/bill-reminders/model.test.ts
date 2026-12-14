@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react-native";
+import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 
 import { createWrapper } from "@/shared/testing/providers";
@@ -15,9 +16,18 @@ jest.mock("expo-secure-store", () => ({
 }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 // Only the fields the tap handler reads.
-let mockResponse: { notification: { request: { content: { data: { url: string } } } } } | null = null;
+let mockResponse: {
+  actionIdentifier: string;
+  notification: { request: { content: { data: { url: string } } } };
+} | null = null;
 
-jest.mock("expo-notifications", () => ({ useLastNotificationResponse: () => mockResponse }));
+jest.mock("expo-notifications", () => ({
+  DEFAULT_ACTION_IDENTIFIER: "default",
+  useLastNotificationResponse: () => mockResponse,
+  clearLastNotificationResponse: jest.fn(() => {
+    mockResponse = null;
+  }),
+}));
 
 const push = jest.mocked(router.push);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -71,10 +81,27 @@ describe("offerReminders", () => {
 
 describe("useOpenTappedReminder", () => {
   it("opens the route the tapped reminder carries", async () => {
-    mockResponse = { notification: { request: { content: { data: { url: "/bills/abc/pay?month=2026-12" } } } } };
+    mockResponse = {
+      actionIdentifier: "default",
+      notification: { request: { content: { data: { url: "/bills/abc/pay?month=2026-12" } } } },
+    };
 
     await renderHook(() => useOpenTappedReminder(), { wrapper: createWrapper() });
 
     expect(push).toHaveBeenCalledWith("/bills/abc/pay?month=2026-12");
+  });
+
+  it("opens the tapped reminder once, even when the hook mounts again", async () => {
+    mockResponse = {
+      actionIdentifier: "default",
+      notification: { request: { content: { data: { url: "/bills" } } } },
+    };
+
+    const first = await renderHook(() => useOpenTappedReminder(), { wrapper: createWrapper() });
+    await first.unmount();
+    await renderHook(() => useOpenTappedReminder(), { wrapper: createWrapper() });
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
   });
 });
