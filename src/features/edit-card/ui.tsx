@@ -22,11 +22,11 @@ const PRIMARY = "h-13 rounded-[14px] bg-brand active:bg-brand-hover";
 const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
 const INPUT = "h-12 rounded-xl";
 
-type EditCardSheetProps = { card?: Card; onClose: () => void; onDeleted: () => void };
+type EditCardSheetProps = { card?: Card; onClose: () => void; onDeleted: () => void; onCreated?: () => void };
 
 /** Novo cartão (no `card`) or Editar cartão: name, closing and due days; an existing card can be deleted. */
-export const EditCardSheet = ({ card, onClose, onDeleted }: EditCardSheetProps) => {
-  const { form, onSubmit, remove, pending, submitError } = useEditCardForm(card, onClose, onDeleted);
+export const EditCardSheet = ({ card, onClose, onDeleted, onCreated }: EditCardSheetProps) => {
+  const { form, onSubmit, remove, pending, submitError } = useEditCardForm(card, onClose, onDeleted, onCreated);
   const { errors } = form.formState;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
