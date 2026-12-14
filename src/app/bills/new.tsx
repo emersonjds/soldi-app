@@ -19,7 +19,7 @@ export default function NewBillScreen() {
         onClose={close}
         onCreated={() => {
           close();
-          void offerReminders();
+          void offerReminders().catch(() => undefined);
         }}
       />
       <PrivacyCover />

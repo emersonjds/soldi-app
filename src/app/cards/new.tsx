@@ -17,7 +17,7 @@ export default function NewCardScreen() {
         onDeleted={close}
         onCreated={() => {
           close();
-          void offerReminders();
+          void offerReminders().catch(() => undefined);
         }}
       />
       <PrivacyCover />
