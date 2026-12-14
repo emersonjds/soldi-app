@@ -78,7 +78,12 @@ const planOf = (values: EditBillValues, bill?: Bill) => {
   };
 };
 
-export const useEditBillForm = (bill: Bill | undefined, onDone: () => void, prefill?: BillPrefill) => {
+export const useEditBillForm = (
+  bill: Bill | undefined,
+  onDone: () => void,
+  prefill?: BillPrefill,
+  onCreated = onDone,
+) => {
   const createBill = useCreateBill();
   const updateBill = useUpdateBill();
   const showToast = useToastStore((state) => state.show);
@@ -104,7 +109,7 @@ export const useEditBillForm = (bill: Bill | undefined, onDone: () => void, pref
         ...planOf(values, bill),
       };
       await (bill ? updateBill.mutateAsync({ id: bill.id, ...fields }) : createBill.mutateAsync(fields))
-        .then(onDone, () => undefined)
+        .then(bill ? onDone : onCreated, () => undefined)
         .finally(() => {
           saving.current = false;
         });

@@ -62,6 +62,21 @@ describe("EditCardSheet", () => {
     expect(post).toHaveBeenCalledWith("/api/bills", { body: { name: "Nubank", closing_day: 8, due_day: 15 } });
   });
 
+  it("hands a new card to onCreated instead of onClose", async () => {
+    jest.spyOn(api, "POST").mockImplementation(() => ok(nubank));
+    const onClose = jest.fn();
+    const onCreated = jest.fn();
+    await render(<EditCardSheet onClose={onClose} onDeleted={jest.fn()} onCreated={onCreated} />, {
+      wrapper: createWrapper(),
+    });
+    const user = userEvent.setup();
+    await fill(user, "Nubank", "8", "15");
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("asks for a name and rejects days outside 1 to 31", async () => {
     const post = jest.spyOn(api, "POST");
     const { user } = await renderSheet();

@@ -30,10 +30,15 @@ const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
 const INPUT = "h-12 rounded-xl";
 
 /** Add (no `bill`) or edit a recurring bill; an existing one can be paused, resumed or excluded. */
-type EditBillSheetProps = { bill?: Bill; prefill?: BillPrefill; onClose: () => void };
+type EditBillSheetProps = { bill?: Bill; prefill?: BillPrefill; onClose: () => void; onCreated?: () => void };
 
-export const EditBillSheet = ({ bill, prefill, onClose }: EditBillSheetProps) => {
-  const { form, onSubmit, setActive, onDelete, pending, submitError } = useEditBillForm(bill, onClose, prefill);
+export const EditBillSheet = ({ bill, prefill, onClose, onCreated }: EditBillSheetProps) => {
+  const { form, onSubmit, setActive, onDelete, pending, submitError } = useEditBillForm(
+    bill,
+    onClose,
+    prefill,
+    onCreated,
+  );
   const [variable, amountCents, parcelado, installments, current, dueDay] = useWatch({
     control: form.control,
     name: ["variable", "amountCents", "parcelado", "installments", "current", "dueDay"],

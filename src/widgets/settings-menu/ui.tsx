@@ -15,6 +15,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { useSession, useSignOut } from "@/entities/session/model";
 import { useSettings } from "@/entities/settings/model";
+import { RemindersSettings } from "@/features/bill-reminders/ui";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
@@ -73,6 +74,9 @@ export const SettingsMenu = () => {
             caption={settings.data && `Crítico abaixo de ${formatBRL(settings.data.tier_red)}`}
             onPress={() => router.push("/thermometer")}
           />
+        </Section>
+        <Section title="Lembretes">
+          <RemindersSettings />
         </Section>
         <Section title="Dados">
           <MenuRow

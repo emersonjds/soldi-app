@@ -4,6 +4,9 @@ import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
+import { billsQuery } from "./queries";
+import { scheduleReplan } from "./reminder-service";
+
 export type Bill = Schemas["Bill"];
 export type BillOfMonth = Schemas["BillOfMonth"];
 
@@ -11,8 +14,7 @@ export type BillOfMonth = Schemas["BillOfMonth"];
 export const useBills = () => {
   const pendingIds = useToastStore((state) => state.pendingIds);
   return useQuery({
-    queryKey: ["bills"],
-    queryFn: async () => dataOrThrow(await api.GET("/api/bills", { params: { query: { include_inactive: true } } })),
+    ...billsQuery,
     select: (bills) => bills.filter((bill) => bill.closing_day == null && !pendingIds.has(bill.id)),
   });
 };
@@ -22,8 +24,7 @@ export type Card = Bill & { closing_day: number };
 /** D28: a card is a bill with a closing day, created and edited like any bill. */
 export const useCards = () =>
   useQuery({
-    queryKey: ["bills"],
-    queryFn: async () => dataOrThrow(await api.GET("/api/bills", { params: { query: { include_inactive: true } } })),
+    ...billsQuery,
     select: (bills) =>
       bills.flatMap((bill): Card[] => (bill.closing_day == null ? [] : [{ ...bill, closing_day: bill.closing_day }])),
   });
@@ -39,12 +40,14 @@ export const useFatura = (month: string, cardId: string) =>
   });
 
 // A bill changes the projection of every month it falls in; a payment is a transaction.
-const refresh = (client: QueryClient) =>
-  Promise.all(
+const refresh = async (client: QueryClient) => {
+  await Promise.all(
     ["bills", "month", "transactions", "transaction-count", "forecast", "report", "cofrinhos"].map((key) =>
       client.invalidateQueries({ queryKey: [key] }),
     ),
   );
+  scheduleReplan(client);
+};
 
 export const useCreateBill = () => {
   const client = useQueryClient();

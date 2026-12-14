@@ -1,6 +1,7 @@
 import { Redirect, router } from "expo-router";
 
 import { useLockStore } from "@/entities/session/lock";
+import { offerReminders } from "@/features/bill-reminders/model";
 import { EditCardSheet } from "@/features/edit-card/ui";
 import { PrivacyCover } from "@/widgets/app-shell/privacy-cover";
 
@@ -11,7 +12,14 @@ export default function NewCardScreen() {
   if (locked) return <Redirect href="/(tabs)/month" />;
   return (
     <>
-      <EditCardSheet onClose={close} onDeleted={close} />
+      <EditCardSheet
+        onClose={close}
+        onDeleted={close}
+        onCreated={() => {
+          close();
+          void offerReminders().catch(() => undefined);
+        }}
+      />
       <PrivacyCover />
     </>
   );
