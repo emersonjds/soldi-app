@@ -39,8 +39,8 @@ const reminderOf = (rows: BillOfMonth[], date: Date, timing: ReminderTiming): Re
 };
 
 /**
- * One reminder a day at 09:00 local for the unpaid bills and faturas due from tomorrow through the next 31 days,
- * same-day ones grouped. `monthRows` are the month views' rows: their due dates come clamped by the server, and
+ * One reminder a day at 09:00 local for the unpaid bills and faturas due through the next 31 days, from tomorrow on
+ * the day before and from today on the due day (the caller drops a 09:00 already past), same-day ones grouped. `monthRows` are the month views' rows: their due dates come clamped by the server, and
  * they carry paid, skipped and the amount (a card's row is its fatura).
  */
 export const planReminders = (
@@ -50,7 +50,7 @@ export const planReminders = (
   timing: ReminderTiming,
 ): Reminder[] => {
   const activeIds = new Set(bills.filter((bill) => bill.active).map((bill) => bill.id));
-  const [firstDue, lastDue] = [addDays(today, 1), addDays(today, 31)];
+  const [firstDue, lastDue] = [timing === "due-day" ? today : addDays(today, 1), addDays(today, 31)];
   const rowsByDueDate = new Map<string, Map<string, BillOfMonth>>();
   for (const row of monthRows) {
     if (row.paid || row.skipped || !activeIds.has(row.bill_id)) continue;

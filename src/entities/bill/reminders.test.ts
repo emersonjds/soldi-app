@@ -149,6 +149,17 @@ describe("planReminders", () => {
     expect(days(reminders)).toEqual(["2026-11-10", "2026-12-10"]);
   });
 
+  it("keeps today's bill on the due day, so opening the app before 09:00 still reminds", () => {
+    const reminders = planReminders(
+      [bill("yesterday"), bill("today")],
+      [row("yesterday", "2026-11-09"), row("today", TODAY)],
+      TODAY,
+      "due-day",
+    );
+
+    expect(days(reminders)).toEqual([TODAY]);
+  });
+
   it("returns at most 31 reminders when a bill is due every day", () => {
     const bills = Array.from({ length: 40 }, (_, index) => bill(`bill-${index}`));
     const rows = bills.map((dailyBill, index) => row(dailyBill.id, calendarDay(new Date(2026, 10, 11 + index))));
