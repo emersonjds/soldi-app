@@ -7,6 +7,7 @@ import { createTestQueryClient, createWrapper } from "@/shared/testing/providers
 
 import {
   cancelReminders,
+  enableReminders,
   readReminderPrefs,
   replanReminders,
   saveReminderPrefs,
@@ -23,6 +24,7 @@ jest.mock("expo-secure-store", () => ({
 }));
 jest.mock("expo-notifications", () => ({
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   setNotificationChannelAsync: jest.fn(async () => null),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => "notification-id"),
@@ -81,14 +83,24 @@ afterEach(() => jest.useRealTimers());
 
 describe("reminder preferences", () => {
   it("start disabled, on the day before, never asked", async () => {
-    await expect(readReminderPrefs()).resolves.toEqual({ enabled: false, timing: "day-before", askedAt: null });
+    await expect(readReminderPrefs()).resolves.toEqual({
+      enabled: false,
+      timing: "day-before",
+      askedAt: null,
+      askCount: 0,
+    });
   });
 
   it("keep what was saved", async () => {
     await saveReminderPrefs({ enabled: true });
     await saveReminderPrefs({ timing: "due-day" });
 
-    await expect(readReminderPrefs()).resolves.toEqual({ enabled: true, timing: "due-day", askedAt: null });
+    await expect(readReminderPrefs()).resolves.toEqual({
+      enabled: true,
+      timing: "due-day",
+      askedAt: null,
+      askCount: 0,
+    });
   });
 });
 
@@ -145,6 +157,48 @@ describe("replanReminders", () => {
 
     await replanReminders(queryClient);
 
+    expect(notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it("plans a bill due early next month from the next month's rows", async () => {
+    jest.setSystemTime(new Date("2026-11-28T12:00:00-03:00"));
+    await saveReminderPrefs({ enabled: true });
+    const queryClient = seededClient();
+    queryClient.setQueryData(["month", "2026-11"], monthOf([]));
+    queryClient.setQueryData(["month", "2026-12"], monthOf([row("rent", "2026-12-03")]));
+
+    await replanReminders(queryClient);
+
+    expect(notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({ data: { url: "/bills/rent/pay?month=2026-12" } }),
+        trigger: { type: "date", date: new Date(2026, 11, 2, 9), channelId: "contas" },
+      }),
+    );
+  });
+});
+
+describe("enableReminders", () => {
+  it("creates the channel, then asks for the permission, then turns reminders on and schedules", async () => {
+    await expect(enableReminders(seededClient())).resolves.toBe(true);
+
+    const [channelOrder] = notifications.setNotificationChannelAsync.mock.invocationCallOrder;
+    expect(channelOrder).toBeLessThan(notifications.requestPermissionsAsync.mock.invocationCallOrder[0]);
+    expect((await readReminderPrefs()).enabled).toBe(true);
+    await waitFor(() => expect(notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps reminders off when the OS permission is refused", async () => {
+    notifications.requestPermissionsAsync.mockResolvedValueOnce({
+      granted: false,
+      status: Notifications.PermissionStatus.DENIED,
+      canAskAgain: false,
+      expires: "never",
+    });
+
+    await expect(enableReminders(seededClient())).resolves.toBe(false);
+
+    expect((await readReminderPrefs()).enabled).toBe(false);
     expect(notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 });

@@ -10,10 +10,10 @@ import { addDays, addMonths, todayISO } from "@/shared/lib/date";
 import { billsQuery } from "./queries";
 import { planReminders, type ReminderTiming } from "./reminders";
 
-export type ReminderPrefs = { enabled: boolean; timing: ReminderTiming; askedAt: string | null };
+export type ReminderPrefs = { enabled: boolean; timing: ReminderTiming; askedAt: string | null; askCount: number };
 
 const PREFS_KEY = "soldi-reminder-prefs";
-const DEFAULT_PREFS: ReminderPrefs = { enabled: false, timing: "day-before", askedAt: null };
+const DEFAULT_PREFS: ReminderPrefs = { enabled: false, timing: "day-before", askedAt: null, askCount: 0 };
 export const REMINDER_CHANNEL = "contas";
 
 export const readReminderPrefs = async (): Promise<ReminderPrefs> => {
@@ -82,6 +82,15 @@ export const replanReminders = async (queryClient: QueryClient) => {
 export const scheduleReplan = (queryClient: QueryClient) => {
   // InteractionManager is gone from React Native; idle time is its replacement.
   requestIdleCallback(() => void replanReminders(queryClient).catch(() => undefined));
+};
+
+export const enableReminders = async (queryClient: QueryClient) => {
+  await createReminderChannel();
+  const { granted } = await Notifications.requestPermissionsAsync();
+  if (!granted) return false;
+  await saveReminderPrefs({ enabled: true });
+  scheduleReplan(queryClient);
+  return true;
 };
 
 export const cancelReminders = () => Notifications.cancelAllScheduledNotificationsAsync();
