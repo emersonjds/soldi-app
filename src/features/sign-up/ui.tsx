@@ -17,7 +17,7 @@ const FieldError = ({ message }: { message?: string }) =>
 
 const backToSignIn = () => router.dismissTo("/sign-in");
 
-/** Criar conta: name, e-mail and password; the submit sits at the bottom of the screen. */
+/** Criar conta: name, e-mail, password and its confirmation; the submit sits at the bottom of the screen. */
 export const SignUpForm = () => {
   const { form, onSubmit, signUp } = useSignUpForm();
   const { errors } = form.formState;
@@ -98,8 +98,9 @@ export const SignUpForm = () => {
               testID="sign-up-password"
               autoComplete="new-password"
               textContentType="newPassword"
-              returnKeyType="go"
-              onSubmitEditing={() => onSubmit()}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => form.setFocus("passwordConfirmation")}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
@@ -109,6 +110,31 @@ export const SignUpForm = () => {
             ) : (
               <Text className="text-body-md text-muted-foreground">Pelo menos 8 caracteres</Text>
             )}
+          </View>
+        )}
+      />
+
+      <Controller
+        control={form.control}
+        name="passwordConfirmation"
+        render={({ field }) => (
+          <View className="gap-2">
+            <Text className="text-label-md font-semibold">Confirmar senha</Text>
+            <PasswordInput
+              ref={field.ref}
+              testID="sign-up-password-confirmation"
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="go"
+              onSubmitEditing={() => onSubmit()}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={() => {
+                field.onBlur();
+                void form.trigger("passwordConfirmation");
+              }}
+            />
+            <FieldError message={errors.passwordConfirmation?.message} />
           </View>
         )}
       />

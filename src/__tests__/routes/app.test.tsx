@@ -289,6 +289,7 @@ describe("sign-in route", () => {
     await fireEvent.changeText(screen.getByTestId("sign-up-name"), "Ana");
     await fireEvent.changeText(screen.getByTestId("sign-up-email"), "ana@example.com");
     await fireEvent.changeText(screen.getByTestId("sign-up-password"), "secret12");
+    await fireEvent.changeText(screen.getByTestId("sign-up-password-confirmation"), "secret12");
     await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
 
     expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", expect.anything());
@@ -380,6 +381,7 @@ describe("onboarding route", () => {
     await fireEvent.changeText(screen.getByTestId("sign-up-name"), "Ana");
     await fireEvent.changeText(screen.getByTestId("sign-up-email"), "ana@example.com");
     await fireEvent.changeText(screen.getByTestId("sign-up-password"), "secret12");
+    await fireEvent.changeText(screen.getByTestId("sign-up-password-confirmation"), "secret12");
     await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
 
     expect(router.getPathname()).toBe("/onboarding");
