@@ -20,7 +20,12 @@ type EditCardValues = z.infer<typeof editCardSchema>;
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
 /** A card is a bill with a closing day and no amount; without `category_id` the API files it under the card group. */
-export const useEditCardForm = (card: Card | undefined, onDone: () => void, onDeleted: () => void) => {
+export const useEditCardForm = (
+  card: Card | undefined,
+  onDone: () => void,
+  onDeleted: () => void,
+  onCreated = onDone,
+) => {
   const createBill = useCreateBill();
   const updateBill = useUpdateBill();
   const deleteBill = useDeleteBill(onDeleted);
@@ -40,7 +45,7 @@ export const useEditCardForm = (card: Card | undefined, onDone: () => void, onDe
       saving.current = true;
       const fields = { name: values.name, closing_day: Number(values.closingDay), due_day: Number(values.dueDay) };
       await (card ? updateBill.mutateAsync({ id: card.id, ...fields }) : createBill.mutateAsync(fields))
-        .then(onDone, () => undefined)
+        .then(card ? onDone : onCreated, () => undefined)
         .finally(() => {
           saving.current = false;
         });

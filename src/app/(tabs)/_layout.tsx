@@ -3,6 +3,7 @@ import { CalendarDays, ChartPie, type LucideIcon, PiggyBank, Settings } from "lu
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 
+import { useReplanOnForeground } from "@/entities/bill/reminder-service";
 import { useLockStore } from "@/entities/session/lock";
 import { useRelockOnResume } from "@/features/biometric-unlock/model";
 import { BiometricLockScreen } from "@/features/biometric-unlock/ui";
@@ -25,6 +26,7 @@ export default function TabsLayout() {
   ]);
   const insets = useSafeAreaInsets();
   useRelockOnResume();
+  useReplanOnForeground();
   if (locked) return <BiometricLockScreen />;
   return (
     <Tabs

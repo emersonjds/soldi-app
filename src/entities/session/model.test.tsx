@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
@@ -23,6 +24,7 @@ import {
 } from "./model";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true } }));
+jest.mock("expo-notifications", () => ({ cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined) }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -318,6 +320,17 @@ describe("useSignOut", () => {
     expect(useSelectedMonth.getState().month).toBe("2026-12");
   });
 
+  it("cancels every scheduled bill reminder", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+
+    const { result } = await renderHook(() => useSignOut(), { wrapper: createWrapper(createTestQueryClient()) });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+
+    expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
+  });
+
   it("clears the stored cookie and every cached query, then returns to sign-in", async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(["session"], user);
@@ -424,6 +437,7 @@ describe("useDeleteAccount", () => {
     expect(router.dismissAll).toHaveBeenCalledTimes(1);
     expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
     expect(useToastStore.getState().toast?.message).toBe("Conta excluída");
+    expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
   });
 
   it("signs out without reporting the account deleted when the session is already gone (401)", async () => {
