@@ -9,7 +9,6 @@ import { splitOf } from "@/entities/month/split";
 import { todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents } from "@/shared/lib/tier";
-import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Card } from "@/shared/ui/card";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Icon } from "@/shared/ui/icon";
@@ -79,15 +78,15 @@ export const HeroCard = ({ month }: { month: string }) => {
           </Figure>
         </View>
         {alert ? (
-          <Alert
+          <View
             testID="alert-banner"
-            icon={TriangleAlert}
-            iconClassName="text-expense-text"
-            className="flex-row flex-wrap items-center gap-2 rounded-xl border-expense bg-expense-soft"
+            role="alert"
+            className="flex-row items-center gap-3 rounded-xl border border-expense bg-expense-soft px-4 py-3"
           >
-            <AlertDescription className="flex-1 pb-0 text-label-md text-expense-text">
+            <Icon as={TriangleAlert} className="size-5 text-expense-text" />
+            <Text className="flex-1 text-label-md text-expense-text">
               {`Dia ${Number(alert.firstRed.date.slice(8, 10))} fica no vermelho: ${formatBRL(alert.firstRed.balance)}`}
-            </AlertDescription>
+            </Text>
             <TextLink
               accessibilityLabel="Ver o dia"
               className="text-expense-text"
@@ -95,7 +94,7 @@ export const HeroCard = ({ month }: { month: string }) => {
             >
               Ver o dia ›
             </TextLink>
-          </Alert>
+          </View>
         ) : null}
         {split ? (
           <View className="gap-2">
