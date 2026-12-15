@@ -1,7 +1,7 @@
 # Soldi App
 
 
-> **Soldi - Personal Finance Management**: free forever. It helps you take better care of your money and know ahead of time what comes in and what goes out.
+> **Soldi - Personal Finance Management**: free to use. It helps you take better care of your money and know ahead of time what comes in and what goes out.
 
 Your month at a glance, on the phone: income, bills and day-to-day spending, with a running balance that turns red before the money runs out. It uses the same thermometer as the web app, talks to the same API, and opens with Face ID.
 
