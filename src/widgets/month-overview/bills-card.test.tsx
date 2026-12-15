@@ -95,6 +95,15 @@ describe("BillsCard", () => {
     });
   });
 
+  it("opens Editar conta when a bill row is tapped", async () => {
+    mockMonth(monthViewFixture);
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("button", { name: "Abrir Aluguel" }));
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/[id]/edit", params: { id: "bill-aluguel" } });
+  });
+
   it("marks an unpaid variable bill as an estimate and asks its amount before paying", async () => {
     mockMonth(monthViewFixture);
     const user = await renderCard();

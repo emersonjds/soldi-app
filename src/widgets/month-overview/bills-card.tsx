@@ -88,15 +88,19 @@ export const BillsCard = ({ month }: { month: string }) => {
               }
             />
           );
-          if (!row.is_card) return listRow;
           return (
             <Pressable
               key={row.bill_id}
               accessibilityRole="button"
-              accessibilityLabel={`Ver fatura ${row.name}`}
+              accessibilityLabel={`${row.is_card ? "Ver fatura" : "Abrir"} ${row.name}`}
               className="active:bg-muted"
               onPress={() =>
-                router.push({ pathname: "/cards/[id]", params: { id: row.bill_id, month: row.due_date.slice(0, 7) } })
+                row.is_card
+                  ? router.push({
+                      pathname: "/cards/[id]",
+                      params: { id: row.bill_id, month: row.due_date.slice(0, 7) },
+                    })
+                  : router.push({ pathname: "/bills/[id]/edit", params: { id: row.bill_id } })
               }
             >
               {listRow}
