@@ -2,6 +2,22 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.4.0] - 2026-12-15 (unreleased in the stores)
+
+### Added
+- Bill-due reminders: local notifications for the next 31 days, a Lembretes section in Ajustes, an offer after creating a bill or card, and a tap that opens the bill (SOLM-41).
+- Criar conta asks to confirm the password.
+- A bill row in Contas do mês opens Editar conta (SOLM-92).
+
+### Changed
+- Category colors re-toned to the honey, peach and mint families of the logo.
+- Entrar, Criar conta and Redefinir senha show the official brand mark above the name (SOLM-91).
+- The pay pill is lower and wider, keeping its 44 pt target (SOLM-92).
+- The project is proprietary, all rights reserved; the store listing and README no longer promise free forever or open source (SOLM-93).
+
+### Fixed
+- The red-day warning icon on Mês no longer shows as a single stroke (SOLM-92).
+
 ## [0.3.6] - 2026-12-08 (unreleased in the stores)
 
 ### Changed
