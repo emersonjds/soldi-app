@@ -1,7 +1,7 @@
 {
   "name": "soldi-app",
   "version": "0.3.6",
-  "license": "AGPL-3.0-only",
+  "license": "UNLICENSED",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
@@ -81,7 +81,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "e2e": "for flow in .maestro/*.yaml; do bash scripts/device-check.sh $(basename $flow .yaml) || exit 1; done",
-    "gen:api": "openapi-typescript https://raw.githubusercontent.com/emersonjds/soldi-api/v0.18.0/contract/openapi.json -o src/shared/api/schema.d.ts"
+    "gen:api": "mkdir -p node_modules/.cache && gh api -H 'Accept: application/vnd.github.raw' 'repos/emersonjds/soldi-api/contents/contract/openapi.json?ref=v0.18.0' > node_modules/.cache/soldi-openapi.json && openapi-typescript node_modules/.cache/soldi-openapi.json -o src/shared/api/schema.d.ts"
   },
   "private": true,
   "jest": {
