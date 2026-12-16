@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCSSVariable } from "uniwind";
 
 import { homeFor, useSession } from "@/entities/session/model";
+import { showRemindersInForeground, useOpenTappedReminder } from "@/features/bill-reminders/model";
 import { AppProviders } from "@/widgets/app-shell/app-providers";
 import { PrivacyCover } from "@/widgets/app-shell/privacy-cover";
 
@@ -16,6 +17,8 @@ const FORM_SHEET = {
   sheetCornerRadius: 24,
 };
 
+showRemindersInForeground();
+
 /** An account that never onboarded reaches nothing but onboarding, whatever link opened the app. */
 const OnboardingGate = () => {
   const { data: session } = useSession();
@@ -26,6 +29,7 @@ const OnboardingGate = () => {
 
 export default function RootLayout() {
   const [card] = useCSSVariable(["--color-card"]);
+  useOpenTappedReminder();
   const nativeHeader = {
     headerShown: true,
     headerTransparent: false,
@@ -59,6 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="cofrinhos/new" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
           <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
+          <Stack.Screen name="reminders-prompt" options={{ ...FORM_SHEET, sheetAllowedDetents: [0.45] }} />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
           <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
           <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />

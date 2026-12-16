@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
+import { cancelReminders } from "@/entities/bill/@x/session";
 import { resetSelectedMonth } from "@/entities/month/@x/session";
 import { ApiError, api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { sessionCookieStore } from "@/shared/api/cookie-middleware";
@@ -92,8 +93,9 @@ export const useRequestPasswordReset = () =>
     mutationFn: async (email: string) => okOrThrow(await api.POST("/api/auth/password-reset", { body: { email } })),
   });
 
-/** Nothing of the previous account survives: cache, picked month, the screens stacked above the tabs, then Entrar. */
+/** Nothing of the previous account survives: bill reminders, cache, picked month, the screens stacked above the tabs, then Entrar. */
 const leave = (queryClient: QueryClient) => {
+  void cancelReminders().catch(() => undefined);
   queryClient.clear();
   resetSelectedMonth();
   if (router.canDismiss()) router.dismissAll();

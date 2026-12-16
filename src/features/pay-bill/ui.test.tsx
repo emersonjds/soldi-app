@@ -170,6 +170,15 @@ describe("BillPayPill", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it("draws a low, wide pill and keeps a 44 pt target through its hit slop", async () => {
+    await renderPill({ paid: true });
+
+    const pill = screen.getByRole("button", { name: "Pago, Internet: não paguei" });
+    expect(pill).toHaveProp("className", expect.stringContaining("h-8"));
+    expect(pill).toHaveProp("className", expect.stringContaining("px-4"));
+    expect(pill).toHaveProp("hitSlop", 6);
+  });
+
   it("labels a paid variable bill without the undo hint", async () => {
     await renderPill({ variable: true, paid: true });
 
@@ -203,15 +212,6 @@ describe("BillPayPill", () => {
 
     expect(screen.getByText("Pulada")).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("keeps a 44 px touch target", async () => {
-    await renderPill();
-
-    expect(screen.getByRole("button", { name: "Pagar Internet" })).toHaveProp(
-      "className",
-      expect.stringContaining("min-h-11"),
-    );
   });
 });
 

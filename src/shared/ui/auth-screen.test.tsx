@@ -27,4 +27,16 @@ describe("AuthScreen", () => {
     expect(screen.getByText("Form")).toBeOnTheScreen();
     expect(screen.getByTestId("keyboard-avoiding-view")).toHaveProp("behavior", behavior);
   });
+
+  it("draws the brand mark above the name, like the web's stacked wordmark", async () => {
+    const { toJSON } = await render(
+      <AuthScreen>
+        <Text>Form</Text>
+      </AuthScreen>,
+    );
+
+    const tree = JSON.stringify(toJSON());
+    expect(tree.match(/"r":/g)).toHaveLength(5);
+    expect(tree.indexOf('"r":')).toBeLessThan(tree.indexOf("Soldi"));
+  });
 });
