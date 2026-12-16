@@ -21,6 +21,7 @@ const renderForm = async () => {
     nameInput: screen.getByTestId("sign-up-name"),
     emailInput: screen.getByTestId("sign-up-email"),
     passwordInput: screen.getByTestId("sign-up-password"),
+    confirmationInput: screen.getByTestId("sign-up-password-confirmation"),
   };
 };
 
@@ -29,6 +30,7 @@ const fillValidForm = async () => {
   await fireEvent.changeText(inputs.nameInput, "Ana");
   await fireEvent.changeText(inputs.emailInput, "ana@example.com");
   await fireEvent.changeText(inputs.passwordInput, "secret12");
+  await fireEvent.changeText(inputs.confirmationInput, "secret12");
   return inputs;
 };
 
@@ -61,7 +63,7 @@ describe("SignUpForm", () => {
     const postSpy = jest
       .spyOn(api, "POST")
       .mockResolvedValue({ data: undefined, error: {}, response: new Response(null, { status: 500 }) });
-    const { nameInput, emailInput, passwordInput } = await fillValidForm();
+    const { nameInput, emailInput, passwordInput, confirmationInput } = await fillValidForm();
 
     expect(nameInput).toHaveProp("autoComplete", "name");
     expect(nameInput).toHaveProp("returnKeyType", "next");
@@ -69,15 +71,40 @@ describe("SignUpForm", () => {
     expect(emailInput).toHaveProp("keyboardType", "email-address");
     expect(passwordInput).toHaveProp("autoComplete", "new-password");
     expect(passwordInput).toHaveProp("secureTextEntry", true);
+    expect(passwordInput).toHaveProp("returnKeyType", "next");
+    expect(confirmationInput).toHaveProp("autoComplete", "new-password");
+    expect(confirmationInput).toHaveProp("textContentType", "newPassword");
+    expect(confirmationInput).toHaveProp("secureTextEntry", true);
     await fireEvent(nameInput, "submitEditing");
     await fireEvent(emailInput, "submitEditing");
-    expect(postSpy).not.toHaveBeenCalled();
     await fireEvent(passwordInput, "submitEditing");
+    expect(postSpy).not.toHaveBeenCalled();
+    await fireEvent(confirmationInput, "submitEditing");
 
     expect(await screen.findByText("Não foi possível criar a conta. Tente de novo.")).toBeOnTheScreen();
     expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", {
       body: { name: "Ana", email: "ana@example.com", password: "secret12" },
     });
+  });
+
+  it("says the passwords do not match when Confirmar senha loses focus", async () => {
+    const { confirmationInput } = await fillValidForm();
+
+    await fireEvent.changeText(confirmationInput, "secret13");
+    await fireEvent(confirmationInput, "blur");
+
+    expect(await screen.findByText("As senhas não conferem.")).toBeOnTheScreen();
+  });
+
+  it("does not create the account while the passwords do not match", async () => {
+    const postSpy = jest.spyOn(api, "POST");
+    const { confirmationInput } = await fillValidForm();
+    await fireEvent.changeText(confirmationInput, "different");
+
+    await fireEvent.press(submitButton());
+
+    expect(await screen.findByText("As senhas não conferem.")).toBeOnTheScreen();
+    expect(postSpy).not.toHaveBeenCalled();
   });
 
   it("says the e-mail already has an account and links to Entrar on a 409", async () => {
@@ -142,7 +169,7 @@ describe("SignUpForm", () => {
 
   it("caps the name at 100 and the password at 128 characters, counting an emoji as one", async () => {
     const postSpy = jest.spyOn(api, "POST");
-    const { nameInput, emailInput, passwordInput } = await renderForm();
+    const { nameInput, emailInput, passwordInput, confirmationInput } = await renderForm();
     expect(passwordInput).not.toHaveProp("maxLength");
 
     await fireEvent.changeText(nameInput, "a".repeat(101));
@@ -157,6 +184,7 @@ describe("SignUpForm", () => {
     postSpy.mockReturnValue(new Promise(() => undefined));
     await fireEvent.changeText(nameInput, "🙂".repeat(100));
     await fireEvent.changeText(passwordInput, "🙂".repeat(128));
+    await fireEvent.changeText(confirmationInput, "🙂".repeat(128));
     await fireEvent.press(submitButton());
 
     expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", {

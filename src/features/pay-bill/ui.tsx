@@ -62,7 +62,8 @@ export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; na
       accessibilityLabel={pill.label}
       disabled={busy}
       onPress={press}
-      className={cn("h-auto min-h-11 rounded-full px-3", pill.pillClass)}
+      hitSlop={6}
+      className={cn("h-8 min-h-0 rounded-full px-4 py-0", pill.pillClass)}
     >
       <Text className={cn("text-label-sm font-semibold", pill.textClass)}>{pill.text}</Text>
     </Button>

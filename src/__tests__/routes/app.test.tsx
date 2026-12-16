@@ -34,6 +34,7 @@ import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
 import OnboardingScreen from "@/app/onboarding";
+import RemindersPromptScreen from "@/app/reminders-prompt";
 import EraseTransactionsScreen from "@/app/settings/erase-transactions";
 import ThermometerScreen from "@/app/thermometer";
 import TourScreen from "@/app/tour";
@@ -49,6 +50,13 @@ import { transactionsMockFixture } from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 
 jest.mock("@/global.css", () => ({}));
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  useLastNotificationResponse: () => null,
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, status: "undetermined" })),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  PermissionStatus: { DENIED: "denied" },
+}));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -207,6 +215,7 @@ const appRoutes = {
   "cards/[id]/index": FaturaScreen,
   "cards/[id]/edit": EditCardScreen,
   "cards/new": NewCardScreen,
+  "reminders-prompt": RemindersPromptScreen,
   "cofrinhos/new": NewCofrinhoScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
@@ -289,6 +298,7 @@ describe("sign-in route", () => {
     await fireEvent.changeText(screen.getByTestId("sign-up-name"), "Ana");
     await fireEvent.changeText(screen.getByTestId("sign-up-email"), "ana@example.com");
     await fireEvent.changeText(screen.getByTestId("sign-up-password"), "secret12");
+    await fireEvent.changeText(screen.getByTestId("sign-up-password-confirmation"), "secret12");
     await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
 
     expect(postSpy).toHaveBeenCalledWith("/api/auth/sign-up", expect.anything());
@@ -380,6 +390,7 @@ describe("onboarding route", () => {
     await fireEvent.changeText(screen.getByTestId("sign-up-name"), "Ana");
     await fireEvent.changeText(screen.getByTestId("sign-up-email"), "ana@example.com");
     await fireEvent.changeText(screen.getByTestId("sign-up-password"), "secret12");
+    await fireEvent.changeText(screen.getByTestId("sign-up-password-confirmation"), "secret12");
     await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
 
     expect(router.getPathname()).toBe("/onboarding");
