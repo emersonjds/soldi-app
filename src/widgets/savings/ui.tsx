@@ -196,7 +196,7 @@ export const SavingsScreen = () => {
       <ScreenHeader title="Economia" onAvatarPress={() => router.push("/account")} />
       <ScrollView
         testID="savings-scroll"
-        contentContainerClassName="grow gap-3 px-4 pb-6"
+        contentContainerClassName="grow gap-3 px-4 pt-4 pb-6"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColorClassName="accent-brand" />
         }
