@@ -1,7 +1,7 @@
 import { usePreventRemove } from "expo-router";
 import { Circle, CircleDot } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
@@ -35,6 +35,9 @@ const CURRENCIES = [
   { label: "Euro", available: false },
 ];
 
+/** The person going back; every other removal is the app's own, such as a session that ended. */
+const BACK_ACTIONS = ["GO_BACK", "POP"];
+
 const SectionLabel = ({ children }: { children: string }) => (
   <Text className="px-1 text-label-md font-semibold text-foreground">{children}</Text>
 );
@@ -62,19 +65,16 @@ const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] }) => {
   const month = useMonth();
   const [editing, setEditing] = useState<ThermometerField | null>(null);
 
-  usePreventRemove(dirty, ({ repeat }) =>
-    Alert.alert("Descartar alterações?", undefined, [
-      { text: "Continuar editando", style: "cancel" },
-      {
-        text: "Descartar",
-        style: "destructive",
-        onPress: () => {
-          form.reset();
-          repeat();
-        },
-      },
-    ]),
-  );
+  const [leave, setLeave] = useState<(() => void) | null>(null);
+
+  usePreventRemove(dirty, ({ data, repeat }) => {
+    const discardAndLeave = () => {
+      form.reset();
+      repeat();
+    };
+    if (BACK_ACTIONS.includes(data.action.type)) setLeave(() => discardAndLeave);
+    else discardAndLeave();
+  });
 
   // Today's balance as if the edited Saldo inicial were saved, in integer cents.
   const previewBalance =
@@ -169,15 +169,30 @@ const ThermometerForm = ({ settings }: { settings: Schemas["Settings"] }) => {
         </View>
       </ScrollView>
       <SafeAreaView edges={["bottom"]} className="border-t border-border bg-background px-4 pt-3">
-        <Button
-          testID="thermometer-save"
-          className="mb-3 h-13 rounded-[14px] bg-brand active:bg-brand-hover"
-          disabled={!dirty || orderError !== undefined || pending}
-          onPress={() => onSubmit()}
-        >
-          {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
-          <Text className="text-base leading-6 font-semibold text-brand-foreground">Salvar</Text>
-        </Button>
+        {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
+        {leave ? (
+          <View className="mb-3 gap-3">
+            <Text className="text-base leading-6 font-semibold text-foreground">Descartar alterações?</Text>
+            <View className="flex-row gap-3">
+              <Button variant="outline" className="h-12 flex-1 px-2" onPress={() => setLeave(null)}>
+                <Text>Continuar editando</Text>
+              </Button>
+              <Button variant="destructive" className="h-12 flex-1" onPress={leave}>
+                <Text>Descartar</Text>
+              </Button>
+            </View>
+          </View>
+        ) : (
+          <Button
+            testID="thermometer-save"
+            className="mb-3 h-13 rounded-[14px] bg-brand active:bg-brand-hover"
+            disabled={!dirty || orderError !== undefined || pending}
+            onPress={() => onSubmit()}
+          >
+            {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
+            <Text className="text-base leading-6 font-semibold text-brand-foreground">Salvar</Text>
+          </Button>
+        )}
       </SafeAreaView>
     </View>
   );
