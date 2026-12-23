@@ -45,92 +45,94 @@ English, every string shown to store users is in pt-BR.
 
 ## 3. Screenshots
 
-### Required sizes
+### Sizes the stores accept (read on 2026-12-23)
 
-- iPhone 6.9"/6.7": **1290×2796**
-- iPhone 6.5": **1284×2778** or **1242×2688**
-- Android phone: Google Play accepts 320–3840px per side, JPG or 24-bit PNG, up to 8 images
-  (no fixed pixel requirement like Apple's).
+- **App Store:** the large Dynamic Island iPhone set, 1260×2736, 1290×2796 or **1320×2868** (used here, iPhone 17 Pro
+  Max). The smaller iPhone sizes are scaled from it, so no second set. No alpha channel. From April 2027, apps built
+  with the iOS 27.1 SDK or later also need iPhone Duo screenshots. Source:
+  <https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/>
+- **Google Play:** 2 to 8 phone screenshots, PNG or JPEG, up to 8 MB, each side 320 to 3840 px, 9:16 in portrait; at
+  least 4 of **1080×1920** or larger to be eligible for promotion. Source:
+  <https://support.google.com/googleplay/android-developer/answer/9866151?hl=en>
 
-The dev simulator ("iPhone 17e", per `docs/e2e.md`) is not one of these sizes. Boot a
-simulator that matches before capturing, e.g.:
+### Files
+
+Upload in this order. pt-BR, light theme, invented data (`scripts/store-seed.mjs`: Marina, no real person, bank or brand).
+
+| Screen | App Store (1320×2868) | Google Play (1080×1920) |
+|---|---|---|
+| Mês | `screenshots/ios/1-month.png` | not captured yet |
+| Lançar | `screenshots/ios/2-add.png` | not captured yet |
+| Contas fixas | `screenshots/ios/3-bills.png` | not captured yet |
+| Cofrinhos | `screenshots/ios/4-savings.png` | not captured yet |
+| Posso comprar isso? | `screenshots/ios/5-can-i-afford.png` | not captured yet |
+| Para onde vai | `screenshots/ios/6-spending.png` | not captured yet |
+
+### How to repeat
+
+1. Start soldi-api (`docs/e2e.md`, "Start the API") on a free port, with its own database and `SOLDI_TODAY` set to the
+   device's day. After the 20th the month looks full: the seed only writes entries up to today.
+2. Make a release build that calls it. `EXPO_PUBLIC_API_URL` is fixed at build time.
+   - iOS: `bunx expo prebuild -p ios`, then `EXPO_PUBLIC_API_URL=http://localhost:8090 xcodebuild -workspace
+     ios/Soldi.xcworkspace -scheme Soldi -configuration Release -sdk iphonesimulator -derivedDataPath <folder> build`.
+     Keep the ad-hoc signing: without it the Keychain refuses the session and sign-in fails.
+   - Android: `bunx expo prebuild -p android`, then `./gradlew :app:assembleRelease` with the same variable. A release
+     build refuses plain HTTP: for this local build only, allow it with `android:usesCleartextTraffic="true"` in
+     `android/app/src/release/AndroidManifest.xml`, written after the prebuild (which clears that generated folder),
+     and delete the file afterwards.
+3. Capture. The iOS run creates the simulator "Soldi store shots" and deletes it at the end; no other one may be booted.
+   The Android run uses the emulator that is online; it has not been run to the end yet, only up to the sign-in screen.
 
 ```sh
-xcrun simctl boot "iPhone 17 Pro Max"   # 6.9"/6.7" → 1290x2796
-xcrun simctl boot "iPhone 11 Pro Max"   # 6.5" → 1242x2688
+E2E_API_URL=http://localhost:8090 scripts/store-screenshots.sh ios <folder>/Build/Products/Release-iphonesimulator/Soldi.app
+E2E_API_URL=http://localhost:8090 scripts/store-screenshots.sh android android/app/build/outputs/apk/release/app-release.apk
 ```
 
-For Android, the existing `soldi-pixel6a` emulator (`docs/e2e.md`) already produces a
-phone-shaped screenshot; Google Play has no exact pixel requirement to match.
-
-### Which 5 screens
-
-The spec's pick list is Mês, Lançar, Contas fixas, Cofrinhos/Guardar, Meu ano or Posso
-gastar. There is no `meu-ano` Maestro flow, so the fifth is Posso gastar
-(`can-i-afford.yaml`, the "Posso comprar isso?" screen):
-
-| Screen | Flow |
-|---|---|
-| Mês (Saldo hoje + termômetro) | `.maestro/month.yaml` |
-| Lançar | `.maestro/lancar.yaml` |
-| Contas fixas | `.maestro/bills.yaml` |
-| Cofrinhos (Guardar) | `.maestro/savings.yaml` |
-| Posso comprar isso? | `.maestro/can-i-afford.yaml` |
-
-### How to capture
-
-Each flow already ends with `takeScreenshot: <flow>` (see `docs/e2e.md`). With the API
-running (`docs/e2e.md` § "1. Start the API") and the right simulator/emulator booted:
-
-```sh
-bash scripts/device-check.sh month
-bash scripts/device-check.sh lancar
-bash scripts/device-check.sh bills
-bash scripts/device-check.sh savings
-bash scripts/device-check.sh can-i-afford
-```
-
-Each run prints `PASS <flow> .maestro/screenshots/<ios|android>/<flow>.png` or
-`FAIL <flow>: <reason>`. Do not run the simulator/emulator as part of this card — these
-are the commands to run later, once a matching device is booted.
-
-Note: `.maestro/screenshots/<ios|android>/` already has PNGs from prior dev runs on the
-"iPhone 17e" / default emulator; those are not store-size and need re-capture on the
-simulators above.
+The flow is `.maestro/store/store.yaml`. Needs `ffmpeg`, which removes the alpha channel.
 
 ## 4. App Privacy (Apple) / Data safety (Google)
 
-Checked against the code, not assumed:
+Checked on 2026-12-23 against this app and soldi-api v0.24.0 (`src/shared/db/schema.ts`), from the code. The production
+environment values were not read, so the services marked "when set" are to be confirmed there.
 
-- **Data collected:** email address (`session.email`, used for the account — see
-  `src/widgets/account/ui.tsx`); financial data the user enters — transactions, fixed
-  bills, cofrinhos/savings goals (same REST API, `src/shared/api/client.ts` +
-  `schema.d.ts`).
-- **Tracking:** none. `app.json` plugins are `expo-router`, `expo-splash-screen`,
-  `expo-secure-store`, `expo-local-authentication`, `@react-native-community/datetimepicker`,
-  `expo-dev-client` — no ad or attribution SDK, no App Tracking Transparency usage.
-- **Analytics / crash reporting:** none found. `package.json` dependencies and
-  devDependencies have no Sentry, Firebase, Amplitude, Mixpanel, PostHog, Bugsnag,
-  Datadog or Segment package (checked by name, not just the jest `transformIgnorePatterns`
-  regex, which lists `sentry-expo` only as a pattern for node_modules transform exclusion
-  and is not an installed dependency).
-- **Third-party sharing:** none — the app talks only to `soldi-api` (`https://getsoldi.app`
-  in production, per `src/shared/api/client.ts`).
-- **Ads:** none.
-- **Encryption in transit:** yes — HTTPS to `getsoldi.app`; the session cookie is the only
-  credential, handled by `cookieMiddleware` (`src/shared/api/cookie-middleware.ts`) and
-  `credentials: "omit"` (native cookie jar is bypassed on purpose, see comment in
-  `client.ts`).
-- **Account deletion in-app:** yes. Ajustes → Minha conta → Excluir conta, confirmed with
-  the account password (`src/widgets/settings-menu/ui.tsx` → `/account` →
-  `src/widgets/account/ui.tsx` "Excluir conta" row → `/account/delete` →
-  `src/features/delete-account/ui.tsx`, which calls the delete-account mutation with the
-  typed password standing in for a confirmation word).
+### What is collected
 
-Apple nutrition-label mapping: Contact Info (email, linked to identity) and Financial Info
-(transactions/bills/savings, linked to identity); "Data Used to Track You": No.
-Google Data safety mapping: Personal info (email) and Financial info (other financial
-info); collected, not shared; encrypted in transit; user can request deletion in-app.
+Every row is linked to the account, except the install id.
+
+| Data | Where | Apple | Google |
+|---|---|---|---|
+| Name | sign-up, Minha conta | Contact Info: Name | Personal info: Name |
+| Email address | sign-up, Minha conta | Contact Info: Email Address | Personal info: Email address |
+| Account id | created by the server | Identifiers: User ID | Personal info: User IDs |
+| Entries, bills, cards (name, closing and due day; never the card number), cofrinhos, opening balance, limits and targets | typed by the user | Financial Info: Other Financial Info | Financial info: Other financial info |
+| Notes on entries, months and cofrinhos; names of categories, bills and cofrinhos | typed by the user | User Content: Other User Content | App activity: Other user-generated content |
+| Install id (`EAS-Client-ID`) | sent by `expo-updates` to `u.expo.dev` when it checks for an update | Identifiers: Device ID | Device or other IDs |
+
+- **Purpose:** App Functionality for every row (Google: App functionality, Account management). The install id is not
+  joined to the account by soldi-api; it is listed because it leaves the device.
+- **Also stored, no separate label:** password hash (argon2), hashes of the session, trusted-device, email-verification
+  and password-reset tokens, and their dates. The IP address is used in memory to limit attempts and is not stored.
+- **Not collected:** location, contacts, photos, card numbers, bank credentials, advertising id. Face ID / fingerprint
+  is checked by the device and never reaches the app or the server. Bill reminders are local notifications; no push
+  token is requested.
+
+### Answers
+
+- **Tracking:** no. No ad, attribution or analytics SDK in `package.json`; no App Tracking Transparency prompt.
+- **Analytics:** none. **Ads:** none.
+- **Crash reporting:** none in the app. The server reports its own errors to Sentry when `SENTRY_DSN` is set, with user,
+  cookies, headers, bodies and query data switched off.
+- **Companies that process data for Soldi:** Resend receives the email address to send the account mails (when
+  `RESEND_API_KEY` is set); Expo receives the update checks above; Railway hosts the server and its database; Sentry as
+  above. The app itself talks to `getsoldi.app` and `u.expo.dev`.
+- **Google "shared with third parties":** no, as long as these companies act only as service providers, which Google
+  does not count as sharing. Nothing in the code sells data or passes it on for another purpose.
+- **Encryption in transit:** yes, HTTPS to both hosts.
+- **Account deletion in-app:** yes. Ajustes → Minha conta → Excluir conta, confirmed with the password
+  (`src/features/delete-account/ui.tsx`, `DELETE /api/me`); the user's rows are deleted with the account.
+
+Review this section when soldi-api ships the data consent (SOL-251): a new use of the data changes the purposes and
+possibly the sharing answer.
 
 ## 5. Privacy policy URL
 
@@ -158,4 +160,8 @@ grepped for "privacidade", "termos de uso", "privacy policy" and listed every ro
 - Demo account for review — create in production before submission.
 - Privacy policy page — none found at `getsoldi.app`; both stores require one before
   submission.
-- Final screenshots — capture per § 3 once a store-size simulator/emulator is available.
+- Confirm in production which of Resend and Sentry are on, and that § 4 matches the privacy policy text.
+- The descriptions in § 1 say "os dados ficam só entre você e o Soldi", while § 4 lists companies that process data for
+  Soldi: keep or reword.
+- iPhone Duo screenshots, needed from April 2027 when building with the iOS 27.1 SDK or later.
+- Google Play screenshots: capture per § 3.
