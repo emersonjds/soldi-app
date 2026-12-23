@@ -5,7 +5,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
-    "@expo/ui": "~58.1.2",
+    "@expo/ui": "~58.2.1",
     "@hookform/resolvers": "^7.0.10",
     "@react-native-community/datetimepicker": "9.2.1",
     "@rn-primitives/portal": "^1.5.3",
