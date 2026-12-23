@@ -11,6 +11,7 @@ import { useToastStore } from "@/shared/ui/undo-toast";
 import { useLockStore } from "./lock";
 import {
   homeFor,
+  leaveWhenSessionEnds,
   useChangePassword,
   useCompleteOnboarding,
   useDeleteAccount,
@@ -95,6 +96,8 @@ describe("useSession", () => {
 
 describe("a session the server ended", () => {
   afterEach(() => jest.restoreAllMocks());
+
+  beforeEach(() => leaveWhenSessionEnds(createTestQueryClient()));
 
   it("cancels the bill reminders, whichever request reads the 401", async () => {
     mockedStore.getItemAsync.mockResolvedValue("soldi_session=old");
