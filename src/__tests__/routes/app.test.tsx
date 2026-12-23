@@ -64,8 +64,8 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn(),
 }));
 jest.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: jest.fn(),
-  isEnrolledAsync: jest.fn(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(),
   authenticateAsync: jest.fn(),
 }));
 jest.mock("@/widgets/settings-menu/confirm-sign-out", () => ({
@@ -80,8 +80,7 @@ jest.mock("expo-haptics", () => ({
 const mockedAuthentication = jest.mocked(LocalAuthentication);
 
 const promptResolvesTo = (success: boolean) => {
-  mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-  mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+  mockedAuthentication.getEnrolledLevelAsync.mockResolvedValue(LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG);
   mockedAuthentication.authenticateAsync.mockResolvedValue(
     success ? { success: true } : { success: false, error: "user_cancel" },
   );
