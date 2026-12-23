@@ -1,6 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { usePreventRemove } from "expo-router";
-import { Alert } from "react-native";
 
 import { monthViewFixture } from "@/entities/month/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
@@ -52,6 +51,11 @@ const eraseAll = async (user: ReturnType<typeof userEvent.setup>) => {
   for (let index = 0; index < 8; index += 1) await user.press(screen.getByRole("button", { name: "Apagar" }));
 };
 const lastPreventRemove = () => jest.mocked(usePreventRemove).mock.calls.at(-1);
+const leaveBy = async (type: string) => {
+  const repeat = jest.fn();
+  await act(async () => lastPreventRemove()?.[1]?.({ data: { action: { type } }, repeat }));
+  return repeat;
+};
 
 beforeEach(() => useToastStore.setState({ toast: null }));
 afterEach(() => jest.restoreAllMocks());
@@ -164,21 +168,44 @@ describe("EditThermometer", () => {
     expect(saveButton()).toBeEnabled();
   });
 
-  it("asks before discarding unsaved changes", async () => {
+  const renderEdited = async () => {
     mockApi();
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const user = await renderThermometer();
     await user.press(row("Crítico abaixo de"));
     await user.press(screen.getByRole("button", { name: "Apagar" }));
-    const repeat = jest.fn();
+    return user;
+  };
 
-    lastPreventRemove()?.[1]?.({ data: { action: { type: "GO_BACK" } }, repeat });
-    const [title, , buttons] = alert.mock.calls[0];
-    expect(title).toBe("Descartar alterações?");
-    expect(buttons?.map((button) => button.text)).toEqual(["Continuar editando", "Descartar"]);
-    buttons?.[1].onPress?.();
+  it.each(["GO_BACK", "POP"])("asks on the screen itself before %s discards unsaved changes", async (type) => {
+    const user = await renderEdited();
 
-    expect(repeat).toHaveBeenCalled();
+    const repeat = await leaveBy(type);
+    expect(screen.getByText("Descartar alterações?")).toBeOnTheScreen();
+    expect(repeat).not.toHaveBeenCalled();
+    await user.press(screen.getByRole("button", { name: "Descartar" }));
+
+    expect(repeat).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the edits on Continuar editando", async () => {
+    const user = await renderEdited();
+
+    const repeat = await leaveBy("GO_BACK");
+    await user.press(screen.getByRole("button", { name: "Continuar editando" }));
+
+    expect(repeat).not.toHaveBeenCalled();
+    expect(screen.queryByText("Descartar alterações?")).not.toBeOnTheScreen();
+    expect(row("Crítico abaixo de")).toHaveAccessibleName(/50,00/);
+    expect(saveButton()).toBeEnabled();
+  });
+
+  it.each(["POP_TO_TOP", "REPLACE"])("lets an ended session leave by %s without asking", async (type) => {
+    await renderEdited();
+
+    const repeat = await leaveBy(type);
+
+    expect(repeat).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Descartar alterações?")).not.toBeOnTheScreen();
   });
 
   it("offers a retry when the settings fail to load", async () => {
