@@ -58,6 +58,7 @@ jest.mock("expo-notifications", () => ({
   PermissionStatus: { DENIED: "denied" },
 }));
 jest.mock("expo-secure-store", () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
@@ -278,7 +279,9 @@ describe("sign-in route", () => {
     await fireEvent.changeText(passwordInput, "secret");
     await fireEvent.press(screen.getByText("Entrar"));
 
-    expect(store.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc");
+    expect(store.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc", {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
     expect(pathnamesWhenCookieSaved).toEqual(["/sign-in"]);
     expect(router.getPathname()).toBe("/month");
   });
