@@ -36,7 +36,7 @@ expect "missing changelog entry" 1 "CHANGELOG.md has no ## [0.4.0] entry" bash s
 touch dirty && expect "dirty tree" 1 "working tree not clean" bash scripts/release.sh 0.3.0 && rm dirty
 git switch -qc main && expect "not on developer" 1 "run from developer" bash scripts/release.sh 0.3.0 && git switch -q developer
 expect "dry run tags" 0 "+ git tag -a v0.3.0" env DRY_RUN=1 bash scripts/release.sh 0.3.0
-expect "dry run builds" 0 "+ bunx eas-cli build --profile production --platform all --auto-submit" env DRY_RUN=1 bash scripts/release.sh 0.3.0
+expect "dry run builds" 0 "+ bunx eas-cli@28.5.0 build --profile production --platform all --auto-submit" env DRY_RUN=1 bash scripts/release.sh 0.3.0
 expect "dry run leaves no tag" 0 "" test -z "$(git tag)"
 expect "dry run leaves the tree clean" 0 "" test -z "$(git status --porcelain)"
 
