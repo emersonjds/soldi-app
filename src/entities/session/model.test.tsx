@@ -11,6 +11,7 @@ import { useToastStore } from "@/shared/ui/undo-toast";
 import { useLockStore } from "./lock";
 import {
   homeFor,
+  leaveWhenSessionEnds,
   useChangePassword,
   useCompleteOnboarding,
   useDeleteAccount,
@@ -24,7 +25,10 @@ import {
 } from "./model";
 
 jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true } }));
-jest.mock("expo-notifications", () => ({ cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined) }));
+jest.mock("expo-notifications", () => ({
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
+}));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -87,6 +91,35 @@ describe("useSession", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(ApiError);
+  });
+});
+
+describe("a session the server ended", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  beforeEach(() => leaveWhenSessionEnds(createTestQueryClient()));
+
+  it("cancels the bill reminders, whichever request reads the 401", async () => {
+    mockedStore.getItemAsync.mockResolvedValue("soldi_session=old");
+    jest.spyOn(globalThis, "fetch").mockResolvedValue(responseOf(401));
+
+    await api.GET("/api/bills");
+
+    expect(Notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the reminders when a late 401 answers an older session", async () => {
+    let storedCookie = "soldi_session=old";
+    mockedStore.getItemAsync.mockImplementation(async () => storedCookie);
+    jest.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      storedCookie = "soldi_session=fresh";
+      return responseOf(401);
+    });
+
+    await api.GET("/api/bills");
+
+    expect(Notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
   });
 });
 

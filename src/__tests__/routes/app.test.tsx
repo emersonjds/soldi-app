@@ -55,20 +55,19 @@ jest.mock("expo-notifications", () => ({
   useLastNotificationResponse: () => null,
   getPermissionsAsync: jest.fn(async () => ({ granted: false, status: "undetermined" })),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
   PermissionStatus: { DENIED: "denied" },
 }));
 jest.mock("expo-secure-store", () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
 jest.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: jest.fn(),
-  isEnrolledAsync: jest.fn(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(),
   authenticateAsync: jest.fn(),
-}));
-jest.mock("@/widgets/settings-menu/confirm-sign-out", () => ({
-  confirmSignOut: (signOut: () => void) => signOut(),
 }));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(async () => undefined),
@@ -79,8 +78,7 @@ jest.mock("expo-haptics", () => ({
 const mockedAuthentication = jest.mocked(LocalAuthentication);
 
 const promptResolvesTo = (success: boolean) => {
-  mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-  mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+  mockedAuthentication.getEnrolledLevelAsync.mockResolvedValue(LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG);
   mockedAuthentication.authenticateAsync.mockResolvedValue(
     success ? { success: true } : { success: false, error: "user_cancel" },
   );
@@ -189,6 +187,11 @@ const mockApi = (overrides: Record<string, unknown> = {}) =>
 
 const tab = (label: string) => screen.getByRole(/^(button|tab)$/, { name: new RegExp(`^${label}(, tab|$)`) });
 
+const signOutFromAjustes = async () => {
+  await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+};
+
 const appRoutes = {
   _layout: RootLayout,
   index: Index,
@@ -278,7 +281,9 @@ describe("sign-in route", () => {
     await fireEvent.changeText(passwordInput, "secret");
     await fireEvent.press(screen.getByText("Entrar"));
 
-    expect(store.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc");
+    expect(store.setItemAsync).toHaveBeenCalledWith("soldi-session-cookie", "__Host-soldi_session=abc", {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
     expect(pathnamesWhenCookieSaved).toEqual(["/sign-in"]);
     expect(router.getPathname()).toBe("/month");
   });
@@ -939,7 +944,7 @@ describe("settings screen", () => {
     jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
     const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
 
-    await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
 
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
     expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
@@ -953,7 +958,7 @@ describe("settings screen", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
     await act(() => navigation.push("/(tabs)/settings"));
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
 
     expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/sign-in");
@@ -965,7 +970,7 @@ describe("settings screen", () => {
     jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
     const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
 
-    await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
 
     expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
@@ -990,7 +995,7 @@ describe("settings screen", () => {
     });
 
     await fireEvent.press(tab("Ajustes"));
-    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
     await screen.findByText("Seu mês no verde.");
     const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
     await fireEvent.changeText(emailInput, "bia@example.com");
@@ -1295,6 +1300,7 @@ describe("bill sheet routes", () => {
     ["/cofrinhos/new", "Novo cofrinho"],
     ["/cofrinhos/cof-Viagem/save", "Guardar em Viagem"],
     ["/cofrinhos/cof-Viagem/withdraw", "Resgatar de Viagem"],
+    ["/reminders-prompt", "Quer um lembrete na véspera?"],
   ])("keeps a deep link to %s behind the lock screen", async (initialUrl, sheetTitle) => {
     useLockStore.getState().lock();
     promptResolvesTo(false);

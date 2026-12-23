@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Runs one Maestro flow on the booted iOS simulator or Android emulator and keeps its screenshot. See docs/e2e.md.
-# Usage: scripts/device-check.sh <flow>   (runs .maestro/<flow>.yaml, which ends with `takeScreenshot: <flow>`)
+# Usage: scripts/device-check.sh <flow>   (runs .maestro/<flow>.yaml, which ends with `takeScreenshot: <flow>`,
+# or its last part for a flow in a folder)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 flow="${1:?usage: scripts/device-check.sh <flow>}"
+name=$(basename "$flow")
+api_url="${E2E_API_URL:-http://localhost:8080}"
 
 # Taps the first on-screen node whose text matches the regex $1 (Android Settings has no Maestro flow of ours).
 tap_text() {
@@ -32,7 +35,7 @@ enroll_fingerprint() {
 if [ "${E2E_PLATFORM:-}" != ios ] && adb devices 2>/dev/null | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
   platform=android
   # The debug build calls localhost:8080 (API) and :8081 (Metro); reverse them onto the host.
-  adb reverse tcp:8080 tcp:8080 >/dev/null && adb reverse tcp:8081 tcp:8081 >/dev/null
+  adb reverse "tcp:${api_url##*:}" "tcp:${api_url##*:}" >/dev/null && adb reverse tcp:8081 tcp:8081 >/dev/null
   enroll_fingerprint || { echo "FAIL $flow: fingerprint enrollment"; exit 1; }
   # A cold boot stops at the PIN lock screen, which Maestro cannot see past.
   if adb shell dumpsys window | grep -q 'KeyguardShowing=true'; then
@@ -72,8 +75,8 @@ if [ $? -ne 0 ]; then
 fi
 
 # Maestro 2.10 writes takeScreenshot files under ~/.maestro/tests/<run>/<flow name>/takeScreenshot/.
-shot=$(find ~/.maestro/tests -name "$flow.png" -print0 | xargs -0 ls -t | head -1)
-[ -n "$shot" ] || { echo "FAIL $flow: no $flow.png screenshot"; exit 1; }
+shot=$(find ~/.maestro/tests -name "$name.png" -print0 | xargs -0 ls -t | head -1)
+[ -n "$shot" ] || { echo "FAIL $flow: no $name.png screenshot"; exit 1; }
 mkdir -p ".maestro/screenshots/$platform"
-cp "$shot" ".maestro/screenshots/$platform/$flow.png"
-echo "PASS $flow .maestro/screenshots/$platform/$flow.png"
+cp "$shot" ".maestro/screenshots/$platform/$name.png"
+echo "PASS $flow .maestro/screenshots/$platform/$name.png"
