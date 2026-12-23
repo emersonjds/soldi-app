@@ -56,6 +56,8 @@ name: Store screenshots
     visible: em 2 cofrinhos
     timeout: 15000
 - waitForAnimationToEnd
+# The Android scroll bar fades out after the animations end.
+- evalScript: ${const start = Date.now(); while (Date.now() - start < 2000) {}}
 - takeScreenshot: store-4-savings
 - tapOn:
     id: tab-spending
@@ -63,6 +65,7 @@ name: Store screenshots
     visible: Total de saídas
     timeout: 15000
 - waitForAnimationToEnd
+- evalScript: ${const start = Date.now(); while (Date.now() - start < 2000) {}}
 - takeScreenshot: store-6-spending
 - tapOn: Mês(, tab.*)?
 - scrollUntilVisible:
@@ -73,6 +76,17 @@ name: Store screenshots
     visible: Editar Aluguel
     timeout: 15000
 - waitForAnimationToEnd
+# On the 9:16 screen the add button covers a value until the list moves; slow, so it stops without a fling.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - swipe:
+          start: 50%, 80%
+          end: 50%, 48%
+          duration: 5000
+      - assertVisible: Editar Academia
+- evalScript: ${const start = Date.now(); while (Date.now() - start < 2000) {}}
 - takeScreenshot: store-3-bills
 - runFlow:
     when:
