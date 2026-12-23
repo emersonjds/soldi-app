@@ -1,0 +1,104 @@
+appId: app.getsoldi.mobile
+name: Store screenshots
+---
+# Run by scripts/store-screenshots.sh with the invented data of scripts/store-seed.mjs. In a folder of its own,
+# out of `bun run e2e`, whose flows use another seed.
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Not Now
+          timeout: 15000
+          optional: true
+      - tapOn:
+          text: Not Now
+          optional: true
+- extendedWaitUntil:
+    visible: Saldo hoje
+    timeout: 20000
+- assertVisible: Olá, Marina
+- waitForAnimationToEnd
+- takeScreenshot: store-1-month
+- tapOn: Lançar
+- assertVisible: Fechar
+# Never the key 0: an iOS switch that is off also answers to "0".
+- tapOn: "4"
+- tapOn: "8"
+- tapOn: "9"
+- tapOn: "5"
+- assertVisible: R\$.48,95
+- tapOn: Alimentação
+- waitForAnimationToEnd
+- takeScreenshot: store-2-add
+- tapOn: Fechar
+- waitForAnimationToEnd
+- tapOn:
+    id: tab-savings
+- extendedWaitUntil:
+    visible: em 2 cofrinhos
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: store-4-savings
+- tapOn:
+    id: tab-spending
+- extendedWaitUntil:
+    visible: Total de saídas
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: store-6-spending
+- tapOn: Mês(, tab.*)?
+- scrollUntilVisible:
+    element: Ver todas
+- waitForAnimationToEnd
+- tapOn: Ver todas
+- extendedWaitUntil:
+    visible: Editar Aluguel
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: store-3-bills
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 1%, 50%
+          end: 80%, 50%
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Posso comprar isso\?.*
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn: Posso comprar isso\?.*
+- assertVisible: Simule uma compra. Nada é lançado.
+- tapOn: "1"
+- tapOn: "2"
+- tapOn: "00"
+- tapOn: "00"
+- assertVisible: R\$.1\.200,00
+- tapOn: Parcelado
+- tapOn: Mais uma parcela
+- tapOn: Mais uma parcela
+- tapOn: Simular
+- extendedWaitUntil:
+    visible: Com a compra
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: store-5-can-i-afford
+- takeScreenshot: store

@@ -1,5 +1,7 @@
 // Seeds a fresh user on the local soldi-api and prints Maestro's `-e` args. See docs/e2e.md.
-const API = "http://localhost:8080";
+import { seedStoreAccount } from "./store-seed.mjs";
+
+const API = process.env.E2E_API_URL ?? "http://localhost:8080";
 const METRO = "http://localhost:8081";
 const PASSWORD = "Senha-forte-123";
 
@@ -20,7 +22,8 @@ const reachable = async (url) => {
 if (!(await reachable(`${API}/api/health`))) {
   fail(`soldi-api is not answering at ${API}/api/health. Start it first (docs/e2e.md).`);
 }
-if (!(await reachable(`${METRO}/status`))) {
+// A release build carries its own bundle: no Metro.
+if (!process.env.E2E_RELEASE && !(await reachable(`${METRO}/status`))) {
   fail(`Metro is not answering at ${METRO}. Start it with \`bunx expo start\` (docs/e2e.md).`);
 }
 
@@ -37,13 +40,22 @@ const call = async (method, path, body) => {
   return response.status === 204 ? null : response.json();
 };
 
+const store = process.env.E2E_SEED === "store";
 const email = `e2e+${Date.now()}@soldi.test`;
 await call("POST", "/api/auth/sign-up", { email, password: PASSWORD });
-await call("POST", "/api/onboarding", { opening_balance: "1500.00", opening_date: "2026-11-01" });
+await call("POST", "/api/onboarding", {
+  opening_balance: store ? "3800.00" : "1500.00",
+  opening_date: "2026-11-01",
+});
 await call("POST", "/api/me/tour-seen");
 // The API's today (SOLDI_TODAY), which the device's month should match (docs/e2e.md).
 const { today } = await call("GET", "/api/forecast");
 const categories = await call("GET", "/api/categories");
+if (store) {
+  await seedStoreAccount({ call, categories, today });
+  console.log(`-e E2E_EMAIL=${email} -e E2E_PASSWORD=${PASSWORD}`);
+  process.exit(0);
+}
 const daily = categories.find((category) => category.kind === "daily");
 if (!daily) fail("the new user has no daily category");
 await call("POST", "/api/transactions", {
