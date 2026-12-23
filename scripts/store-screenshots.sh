@@ -32,7 +32,7 @@ android)
   demo enter
   demo clock -e hhmm 0941
   demo battery -e level 100 -e plugged false
-  demo network -e wifi show -e level 4
+  demo network -e wifi show -e level 4 -e fully true
   demo notifications -e visible false
   ;;
 *) echo "usage: scripts/store-screenshots.sh ios|android <build>" && exit 1 ;;
