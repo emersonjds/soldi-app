@@ -15,8 +15,6 @@ const SESSION_QUERY_KEY = ["session"] as const;
 
 const dropReminders = () => void cancelReminders().catch(() => undefined);
 
-onSessionEnded(dropReminders);
-
 export const useSession = () =>
   useQuery({
     queryKey: SESSION_QUERY_KEY,
@@ -105,6 +103,9 @@ const leave = (queryClient: QueryClient) => {
   if (router.canDismiss()) router.dismissAll();
   router.replace("/(auth)/sign-in");
 };
+
+/** The app's one query client registers here; a session the server ends leaves the way sign-out does. */
+export const leaveWhenSessionEnds = (queryClient: QueryClient) => onSessionEnded(() => leave(queryClient));
 
 export const useSignOut = () => {
   const queryClient = useQueryClient();
