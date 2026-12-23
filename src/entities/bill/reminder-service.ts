@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 
 import { api, dataOrThrow } from "@/shared/api/client";
+import { sessionCookieStore } from "@/shared/api/cookie-middleware";
 import { addDays, addMonths, calendarDay } from "@/shared/lib/date";
 
 import { billsQuery } from "./queries";
@@ -63,6 +64,8 @@ const runReplan = async (queryClient: QueryClient, run: number, generation: numb
   const stopped = async () =>
     run !== latestRun || generation !== cancelGeneration || !(await readReminderPrefs()).enabled;
   if (await stopped()) return;
+  // Cached bills outlive a session the server ended.
+  if (!(await sessionCookieStore.read())) return;
   const prefs = await readReminderPrefs();
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;
@@ -121,7 +124,10 @@ export const enableReminders = async (queryClient: QueryClient) => {
 
 export const cancelReminders = () => {
   cancelGeneration += 1;
-  return Notifications.cancelAllScheduledNotificationsAsync();
+  return Promise.all([
+    Notifications.cancelAllScheduledNotificationsAsync(),
+    Notifications.dismissAllNotificationsAsync(),
+  ]);
 };
 
 /** Replans on mount and every time the app comes back to the foreground (a timezone change included). */

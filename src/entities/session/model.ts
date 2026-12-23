@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { cancelReminders } from "@/entities/bill/@x/session";
 import { resetSelectedMonth } from "@/entities/month/@x/session";
 import { ApiError, api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
-import { sessionCookieStore } from "@/shared/api/cookie-middleware";
+import { onSessionEnded, sessionCookieStore } from "@/shared/api/cookie-middleware";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useLockStore } from "./lock";
@@ -12,6 +12,10 @@ import { useLockStore } from "./lock";
 export type Session = Schemas["User"];
 
 const SESSION_QUERY_KEY = ["session"] as const;
+
+const dropReminders = () => void cancelReminders().catch(() => undefined);
+
+onSessionEnded(dropReminders);
 
 export const useSession = () =>
   useQuery({
@@ -95,7 +99,7 @@ export const useRequestPasswordReset = () =>
 
 /** Nothing of the previous account survives: bill reminders, cache, picked month, the screens stacked above the tabs, then Entrar. */
 const leave = (queryClient: QueryClient) => {
-  void cancelReminders().catch(() => undefined);
+  dropReminders();
   queryClient.clear();
   resetSelectedMonth();
   if (router.canDismiss()) router.dismissAll();

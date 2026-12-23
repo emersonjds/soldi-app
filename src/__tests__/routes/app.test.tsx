@@ -55,6 +55,7 @@ jest.mock("expo-notifications", () => ({
   useLastNotificationResponse: () => null,
   getPermissionsAsync: jest.fn(async () => ({ granted: false, status: "undetermined" })),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
   PermissionStatus: { DENIED: "denied" },
 }));
 jest.mock("expo-secure-store", () => ({
