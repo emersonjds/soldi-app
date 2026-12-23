@@ -14,9 +14,9 @@ export type UnlockOutcome = "unlocked" | "refused" | "interrupted";
 const INTERRUPTIONS = new Set(["system_cancel", "app_cancel"]);
 
 export const unlockWithBiometrics = async (): Promise<UnlockOutcome> => {
-  const hasHardware = await LocalAuthentication.hasHardwareAsync();
-  const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-  if (!hasHardware || !isEnrolled) return "unlocked";
+  // Biometrics also read as missing when the person denies Face ID to the app; only NONE means no screen lock.
+  const enrolledLevel = await LocalAuthentication.getEnrolledLevelAsync();
+  if (enrolledLevel === LocalAuthentication.SecurityLevel.NONE) return "unlocked";
 
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: "Desbloquear o Soldi",

@@ -16,8 +16,8 @@ jest.mock("expo-secure-store", () => ({
   deleteItemAsync: jest.fn(),
 }));
 jest.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: jest.fn(),
-  isEnrolledAsync: jest.fn(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(),
   authenticateAsync: jest.fn(),
 }));
 
@@ -28,8 +28,7 @@ const renderLockScreen = () => render(<BiometricLockScreen />, { wrapper: create
 describe("BiometricLockScreen", () => {
   beforeEach(() => {
     useLockStore.setState({ locked: true });
-    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-    mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
+    mockedAuthentication.getEnrolledLevelAsync.mockResolvedValue(LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -95,6 +94,19 @@ describe("BiometricLockScreen", () => {
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Desbloquear" })).toBeEnabled());
     expect(useLockStore.getState().locked).toBe(true);
+  });
+
+  it("offers a retry and the password when the device cannot say how it is protected", async () => {
+    mockedAuthentication.getEnrolledLevelAsync.mockRejectedValueOnce(new Error("not available"));
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true });
+    await renderLockScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Desbloquear" })).toBeEnabled());
+    expect(useLockStore.getState().locked).toBe(true);
+    expect(screen.getByRole("button", { name: "Entrar com senha" })).toBeEnabled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Desbloquear" }));
+
+    await waitFor(() => expect(useLockStore.getState().locked).toBe(false));
   });
 
   it("disables unlock while the prompt is open", async () => {
