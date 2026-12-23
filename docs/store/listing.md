@@ -32,7 +32,8 @@ English, every string shown to store users is in pt-BR.
   Veja pra onde o dinheiro vai, mês a mês, e Meu ano com a visão do ano inteiro. Antes
   de uma compra maior, o Posso comprar isso? diz se o saldo aguenta.
 
-  Soldi é gratuito e sem anúncios. O app abre com Face ID, os dados ficam só entre você e o Soldi.
+  Soldi é gratuito e sem anúncios. O app abre com Face ID, e você
+  pode excluir a conta e os dados quando quiser.
   ```
 
 ## 2. Keywords, category, age rating
@@ -161,7 +162,5 @@ grepped for "privacidade", "termos de uso", "privacy policy" and listed every ro
 - Privacy policy page — none found at `getsoldi.app`; both stores require one before
   submission.
 - Confirm in production which of Resend and Sentry are on, and that § 4 matches the privacy policy text.
-- The descriptions in § 1 say "os dados ficam só entre você e o Soldi", while § 4 lists companies that process data for
-  Soldi: keep or reword.
 - iPhone Duo screenshots, needed from April 2027 when building with the iOS 27.1 SDK or later.
 - Google Play screenshots: capture per § 3.
