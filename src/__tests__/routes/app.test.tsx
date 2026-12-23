@@ -1297,6 +1297,7 @@ describe("bill sheet routes", () => {
     ["/cofrinhos/new", "Novo cofrinho"],
     ["/cofrinhos/cof-Viagem/save", "Guardar em Viagem"],
     ["/cofrinhos/cof-Viagem/withdraw", "Resgatar de Viagem"],
+    ["/reminders-prompt", "Quer um lembrete na véspera?"],
   ])("keeps a deep link to %s behind the lock screen", async (initialUrl, sheetTitle) => {
     useLockStore.getState().lock();
     promptResolvesTo(false);
