@@ -7,19 +7,20 @@ import { RELOCK_AFTER_MS, useLockStore } from "@/entities/session/lock";
 import { unlockWithBiometrics, useRelockOnResume } from "./model";
 
 jest.mock("expo-local-authentication", () => ({
-  hasHardwareAsync: jest.fn(),
-  isEnrolledAsync: jest.fn(),
+  SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 },
+  getEnrolledLevelAsync: jest.fn(),
   authenticateAsync: jest.fn(),
 }));
 
 const mockedAuthentication = jest.mocked(LocalAuthentication);
 
+const { SecurityLevel } = LocalAuthentication;
+
 describe("unlockWithBiometrics", () => {
+  beforeEach(() => mockedAuthentication.getEnrolledLevelAsync.mockResolvedValue(SecurityLevel.BIOMETRIC_STRONG));
   afterEach(() => jest.clearAllMocks());
 
   it("unlocks when the biometric check succeeds", async () => {
-    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-    mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
     mockedAuthentication.authenticateAsync.mockResolvedValue({ success: true });
 
     await expect(unlockWithBiometrics()).resolves.toBe("unlocked");
@@ -29,16 +30,12 @@ describe("unlockWithBiometrics", () => {
   });
 
   it("keeps the gate closed when the biometric check fails", async () => {
-    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-    mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
     mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
 
     await expect(unlockWithBiometrics()).resolves.toBe("refused");
   });
 
   it("reports an interruption when the system or the app cancelled the check", async () => {
-    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-    mockedAuthentication.isEnrolledAsync.mockResolvedValue(true);
     mockedAuthentication.authenticateAsync.mockResolvedValueOnce({ success: false, error: "system_cancel" });
     mockedAuthentication.authenticateAsync.mockResolvedValueOnce({ success: false, error: "app_cancel" });
 
@@ -46,17 +43,24 @@ describe("unlockWithBiometrics", () => {
     await expect(unlockWithBiometrics()).resolves.toBe("interrupted");
   });
 
-  it("skips the gate when the device has no biometric hardware", async () => {
-    mockedAuthentication.hasHardwareAsync.mockResolvedValue(false);
-    mockedAuthentication.isEnrolledAsync.mockResolvedValue(false);
+  it("asks for the device passcode when Face ID is denied to the app or nothing but a passcode is set", async () => {
+    mockedAuthentication.getEnrolledLevelAsync.mockResolvedValue(SecurityLevel.SECRET);
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "user_cancel" });
 
-    await expect(unlockWithBiometrics()).resolves.toBe("unlocked");
-    expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();
+    await expect(unlockWithBiometrics()).resolves.toBe("refused");
+    expect(mockedAuthentication.authenticateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ disableDeviceFallback: false }),
+    );
   });
 
-  it("skips the gate when no biometrics are enrolled", async () => {
-    mockedAuthentication.hasHardwareAsync.mockResolvedValue(true);
-    mockedAuthentication.isEnrolledAsync.mockResolvedValue(false);
+  it("keeps the gate closed when authentication is not available", async () => {
+    mockedAuthentication.authenticateAsync.mockResolvedValue({ success: false, error: "not_available" });
+
+    await expect(unlockWithBiometrics()).resolves.toBe("refused");
+  });
+
+  it("skips the gate only when the device has no screen lock at all", async () => {
+    mockedAuthentication.getEnrolledLevelAsync.mockResolvedValue(SecurityLevel.NONE);
 
     await expect(unlockWithBiometrics()).resolves.toBe("unlocked");
     expect(mockedAuthentication.authenticateAsync).not.toHaveBeenCalled();

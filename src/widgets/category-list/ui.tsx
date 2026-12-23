@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useArchiveCategory, useCategories } from "@/entities/category/model";
+import { useLockStore } from "@/entities/session/lock";
 import type { Schemas } from "@/shared/api/client";
 import { problemMessage } from "@/shared/api/problem-message";
 import { cn } from "@/shared/lib/utils";
@@ -154,6 +155,11 @@ const renderItemWith =
     );
   };
 
+// The native sheet draws above the lock and stays tappable there.
+const unlessLocked = (action: () => void) => () => {
+  if (!useLockStore.getState().locked) action();
+};
+
 /** Categorias: every active category by section, reached from Ajustes › Organização. */
 export const CategoryList = () => {
   const categories = useCategories();
@@ -168,8 +174,8 @@ export const CategoryList = () => {
   // Undo per 2026-12-04 §2.0: hidden now, archived when the toast expires (the API hides the subcategories too).
   const openOptions = (category: Category) =>
     showCategoryOptions(category.name, {
-      onEdit: () => router.push({ pathname: "/categories/[id]/edit", params: { id: category.id } }),
-      onArchive: () => {
+      onEdit: unlessLocked(() => router.push({ pathname: "/categories/[id]/edit", params: { id: category.id } })),
+      onArchive: unlessLocked(() => {
         const hidden = [
           category.id,
           ...(categories.data ?? []).filter((child) => child.parent_id === category.id).map((child) => child.id),
@@ -182,7 +188,7 @@ export const CategoryList = () => {
           onUndo: () => setPending(hidden, false),
           onExpire: () => archive.mutate({ id: category.id, hidden }),
         });
-      },
+      }),
     });
 
   const refresh = async () => {

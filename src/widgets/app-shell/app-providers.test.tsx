@@ -1,8 +1,23 @@
-import { render, screen } from "@testing-library/react-native";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { act, render, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 
+import { api, dataOrThrow } from "@/shared/api/client";
 import { Text } from "@/shared/ui/text";
 
 import { AppProviders } from "./app-providers";
+
+jest.mock("expo-router", () => ({ router: { replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true } }));
+jest.mock("expo-notifications", () => ({
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
+}));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
 
 const mockUseFonts = jest.fn((_fonts: Record<string, number>): [boolean, Error | null] => [true, null]);
 jest.mock("@expo-google-fonts/inter", () => ({
@@ -13,7 +28,45 @@ jest.mock("@expo-google-fonts/inter", () => ({
   Inter_700Bold: 4,
 }));
 
+let appQueryClient: QueryClient;
+
+const Settings = () => {
+  appQueryClient = useQueryClient();
+  const settings = useQuery({
+    queryKey: ["settings"],
+    queryFn: async () => dataOrThrow(await api.GET("/api/settings")),
+    retry: false,
+  });
+  return <Text>{settings.isError ? "Erro" : settings.data?.opening_balance}</Text>;
+};
+
 describe("AppProviders", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("forgets the money data and opens sign-in once, without an error, when the server ends the session", async () => {
+    const stored = new Map([["soldi-session-cookie", "soldi_session=abc"]]);
+    jest.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => stored.get(key) ?? null);
+    jest.mocked(SecureStore.deleteItemAsync).mockImplementation(async (key) => void stored.delete(key));
+    const request = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ opening_balance: "1200.00" }))
+      .mockImplementation(async () => Response.json({}, { status: 401 }));
+    await render(
+      <AppProviders>
+        <Settings />
+      </AppProviders>,
+    );
+    expect(await screen.findByText("1200.00")).toBeOnTheScreen();
+
+    await act(() => appQueryClient.refetchQueries({ queryKey: ["settings"] }));
+
+    expect(appQueryClient.getQueryData(["settings"])).toBeUndefined();
+    expect(screen.queryByText("Erro")).not.toBeOnTheScreen();
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("waits for the Inter weights before rendering", async () => {
     mockUseFonts.mockReturnValueOnce([false, null]);
     await render(

@@ -11,6 +11,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { useSession, useSignOut } from "@/entities/session/model";
@@ -18,13 +19,12 @@ import { useSettings } from "@/entities/settings/model";
 import { RemindersSettings } from "@/features/bill-reminders/ui";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Icon } from "@/shared/ui/icon";
 import { SafeAreaView } from "@/shared/ui/safe-area-view";
 import { ScreenHeader } from "@/shared/ui/screen-header";
 import { Text } from "@/shared/ui/text";
-
-import { confirmSignOut } from "./confirm-sign-out";
 
 type MenuRowProps = { icon: LucideIcon; title: string; caption?: string; destructive?: boolean; onPress: () => void };
 
@@ -57,6 +57,7 @@ export const SettingsMenu = () => {
   const session = useSession();
   const settings = useSettings();
   const signOut = useSignOut();
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
@@ -97,15 +98,40 @@ export const SettingsMenu = () => {
             onPress={() => router.push("/account")}
           />
         </Section>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sair"
-          testID="sign-out"
-          onPress={() => confirmSignOut(() => signOut.mutate())}
-          className="min-h-11 justify-center self-start px-1"
-        >
-          <Text className="text-body-lg font-semibold text-destructive">Sair</Text>
-        </Pressable>
+        {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
+        {confirmingSignOut ? (
+          <View className="gap-3">
+            <Text className="text-base leading-6 font-semibold text-foreground">Sair da conta?</Text>
+            <View className="flex-row gap-3">
+              <Button
+                variant="outline"
+                className="h-12 flex-1"
+                disabled={signOut.isPending}
+                onPress={() => setConfirmingSignOut(false)}
+              >
+                <Text>Cancelar</Text>
+              </Button>
+              <Button
+                variant="destructive"
+                className="h-12 flex-1"
+                disabled={signOut.isPending}
+                onPress={() => signOut.mutate()}
+              >
+                <Text>Sair</Text>
+              </Button>
+            </View>
+          </View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Sair"
+            testID="sign-out"
+            onPress={() => setConfirmingSignOut(true)}
+            className="min-h-11 justify-center self-start px-1"
+          >
+            <Text className="text-body-lg font-semibold text-destructive">Sair</Text>
+          </Pressable>
+        )}
         {Constants.expoConfig?.version ? (
           <Text className="text-center text-body-md text-muted-foreground">{`Versão ${Constants.expoConfig.version}`}</Text>
         ) : null}

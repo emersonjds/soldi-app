@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
+import { useLockStore } from "@/entities/session/lock";
 import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 import { useToastStore } from "@/shared/ui/undo-toast";
@@ -67,6 +68,7 @@ const choose = (option: "edit" | "archive") =>
     .mocked(showCategoryOptions)
     .mockImplementation((_name, actions) => (option === "edit" ? actions.onEdit() : actions.onArchive()));
 
+beforeEach(() => useLockStore.setState({ locked: false }));
 afterEach(() => {
   jest.restoreAllMocks();
   useToastStore.setState({ toast: null, pendingIds: new Set() });
@@ -152,6 +154,21 @@ describe("CategoryList", () => {
 
     expect(showCategoryOptions).toHaveBeenCalledWith("Mercado", expect.anything());
     expect(router.push).toHaveBeenCalledWith({ pathname: "/categories/[id]/edit", params: { id: "id-Mercado" } });
+  });
+
+  it.each(["edit", "archive"] as const)("ignores %s chosen in a sheet left open over the lock", async (option) => {
+    mockApi();
+    choose(option);
+    const user = await renderList();
+    const options = await screen.findByRole("button", { name: "Opções de Mercado" });
+    useLockStore.getState().lock();
+
+    await user.press(options);
+
+    expect(showCategoryOptions).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toast).toBeNull();
+    expect(screen.getByText("Mercado")).toBeOnTheScreen();
   });
 
   it("leaves the card group without options", async () => {

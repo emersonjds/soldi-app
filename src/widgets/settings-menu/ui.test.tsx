@@ -15,7 +15,6 @@ jest.mock("expo-secure-store", () => ({
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), canDismiss: () => false },
 }));
-jest.mock("./confirm-sign-out", () => ({ confirmSignOut: jest.fn((signOut: () => void) => signOut()) }));
 jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "0.1.0" } } }));
 
 const user: Schemas["User"] = {
@@ -95,6 +94,20 @@ describe("SettingsMenu", () => {
     expect(router.push).toHaveBeenCalledWith(route);
   });
 
+  it("asks before signing out, inside the screen, and Cancelar takes it back", async () => {
+    mockApi();
+    const signOut = jest.spyOn(api, "POST");
+    const press = await renderMenu();
+
+    await press.press(screen.getByRole("button", { name: "Sair" }));
+    expect(screen.getByText("Sair da conta?")).toBeOnTheScreen();
+    await press.press(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByText("Sair da conta?")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Sair" })).toBeOnTheScreen();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
   it("signs out after the confirm", async () => {
     mockApi();
     const signOut = jest
@@ -102,6 +115,8 @@ describe("SettingsMenu", () => {
       .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
     const press = await renderMenu();
 
+    await press.press(screen.getByRole("button", { name: "Sair" }));
+    expect(signOut).not.toHaveBeenCalled();
     await press.press(screen.getByRole("button", { name: "Sair" }));
 
     expect(signOut).toHaveBeenCalledWith("/api/auth/sign-out");

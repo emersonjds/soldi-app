@@ -23,4 +23,4 @@ if [ "${DRY_RUN:-}" = 1 ] || ! git diff --quiet -- package.json app.json; then
   run git commit -m "chore(release): v$version" -- package.json app.json
 fi
 run git tag -a "v$version" -m "v$version"
-run bunx eas-cli build --profile production --platform all --auto-submit
+run bunx eas-cli@28.5.0 build --profile production --platform all --auto-submit

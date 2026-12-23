@@ -2,6 +2,24 @@
 
 All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
+## [0.5.0] - 2026-12-23 (unreleased in the stores)
+
+### Added
+- Reaching the ceiling of 300 contas and cards, 500 categories or 100 cofrinhos says so, instead of a generic error (SOLM-97).
+- Six App Store screenshots, a script that repeats them, and privacy answers that match what is stored (SOLM-43).
+
+### Changed
+- The session stays on this device: it is no longer copied to another phone by a backup (SOLM-95).
+- The lock asks for the phone's passcode when Face ID is denied or missing; only a phone without a screen lock opens unasked (SOLM-95).
+- Android no longer asks for the overlay and storage permissions, which the app never used (SOLM-95).
+- Expo SDK patch versions. This version needs a new store build; an over-the-air update does not reach 0.4.0 (SOLM-95).
+
+### Fixed
+- When the server ends the session, the money data and the bill reminders leave the phone with it (SOLM-95).
+- A wrong password at sign-in no longer drops the stored session (SOLM-95).
+- Confirmations and the reminders offer wait behind the lock (SOLM-95).
+- The first control on Mês, Para onde vai and Economia no longer touches the header line (SOLM-98).
+
 ## [0.4.0] - 2026-12-15 (unreleased in the stores)
 
 ### Added
