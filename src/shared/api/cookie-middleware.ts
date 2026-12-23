@@ -69,6 +69,11 @@ export const onSessionEnded = (listener: () => void) => {
   sessionEnded = listener;
 };
 
+type ResponseContext = { request: Request; response: Response; schemaPath: string };
+
+/** Its 401 is a wrong password, not an ended session. */
+const WRONG_PASSWORD_PATH = "/api/auth/sign-in";
+
 export const cookieMiddleware = {
   async onRequest({ request }: { request: Request }) {
     const storedPairs = [await sessionCookieStore.read(), await SecureStore.getItemAsync(DEVICE_COOKIE_KEY)];
@@ -79,10 +84,10 @@ export const cookieMiddleware = {
 
   // Returns nothing: openapi-fetch rejects a returned response that fails `instanceof Response`, and React
   // Native's fetch Response is not the global class (SOLM-54).
-  async onResponse({ request, response }: { request: Request; response: Response }): Promise<void> {
+  async onResponse({ request, response, schemaPath }: ResponseContext): Promise<void> {
     const setCookie = response.headers.get("set-cookie");
     if (setCookie) await sessionCookieStore.save(setCookie);
-    if (response.status !== 401) return;
+    if (response.status !== 401 || schemaPath === WRONG_PASSWORD_PATH) return;
     // A late 401 to a request sent before a re-sign-in must not drop the fresh session.
     const storedSession = await sessionCookieStore.read();
     const sentPairs = request.headers.get("Cookie")?.split("; ") ?? [];
