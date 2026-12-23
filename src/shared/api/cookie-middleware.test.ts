@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-import { cookieMiddleware, sessionCookieStore } from "./cookie-middleware";
+import { cookieMiddleware, onSessionEnded, sessionCookieStore } from "./cookie-middleware";
 
 jest.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
@@ -142,7 +142,7 @@ describe("cookieMiddleware", () => {
   it("stores a new session cookie from a successful response", async () => {
     const response = new Response(null, { headers: { "set-cookie": "__Host-soldi_session=new; Path=/" } });
 
-    await cookieMiddleware.onResponse({ request: sentWith(), response });
+    await cookieMiddleware.onResponse({ request: sentWith(), response, schemaPath: "/api/bills" });
 
     expect(mockedStore.setItemAsync).toHaveBeenCalledWith(
       "soldi-session-cookie",
@@ -159,7 +159,7 @@ describe("cookieMiddleware", () => {
       ],
     });
 
-    await cookieMiddleware.onResponse({ request: sentWith(), response });
+    await cookieMiddleware.onResponse({ request: sentWith(), response, schemaPath: "/api/bills" });
 
     expect(mockedStore.setItemAsync).toHaveBeenCalledWith(
       "soldi-session-cookie",
@@ -179,6 +179,7 @@ describe("cookieMiddleware", () => {
     await cookieMiddleware.onResponse({
       request: sentWith("soldi_session=abc; soldi_device=dev1"),
       response: new Response(null, { status: 401 }),
+      schemaPath: "/api/bills",
     });
 
     expect(mockedStore.deleteItemAsync).toHaveBeenCalledTimes(1);
@@ -191,15 +192,35 @@ describe("cookieMiddleware", () => {
     await cookieMiddleware.onResponse({
       request: sentWith("soldi_session=old"),
       response: new Response(null, { status: 401 }),
+      schemaPath: "/api/bills",
     });
 
     expect(mockedStore.deleteItemAsync).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["keeps", "/api/auth/sign-in", 0],
+    ["ends", "/api/auth/sign-in-methods", 1],
+    ["ends", "/api/bills", 1],
+  ])("%s the stored session on a 401 from %s", async (_outcome, schemaPath, timesEnded) => {
+    storeHolds({ "soldi-session-cookie": "soldi_session=abc" });
+    const sessionEnded = jest.fn();
+    onSessionEnded(sessionEnded);
+
+    await cookieMiddleware.onResponse({
+      request: sentWith("soldi_session=abc"),
+      response: new Response(null, { status: 401 }),
+      schemaPath,
+    });
+
+    expect(mockedStore.deleteItemAsync).toHaveBeenCalledTimes(timesEnded);
+    expect(sessionEnded).toHaveBeenCalledTimes(timesEnded);
+  });
+
   it("returns nothing from onResponse so openapi-fetch keeps the native response", async () => {
     const response = new Response(null, { headers: { "set-cookie": "__Host-soldi_session=new; Path=/" } });
 
-    const result = await cookieMiddleware.onResponse({ request: sentWith(), response });
+    const result = await cookieMiddleware.onResponse({ request: sentWith(), response, schemaPath: "/api/bills" });
 
     expect(result).toBeUndefined();
   });
