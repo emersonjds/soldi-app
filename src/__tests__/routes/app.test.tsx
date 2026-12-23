@@ -69,9 +69,6 @@ jest.mock("expo-local-authentication", () => ({
   getEnrolledLevelAsync: jest.fn(),
   authenticateAsync: jest.fn(),
 }));
-jest.mock("@/widgets/settings-menu/confirm-sign-out", () => ({
-  confirmSignOut: (signOut: () => void) => signOut(),
-}));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(async () => undefined),
   impactAsync: jest.fn(async () => undefined),
@@ -189,6 +186,11 @@ const mockApi = (overrides: Record<string, unknown> = {}) =>
   });
 
 const tab = (label: string) => screen.getByRole(/^(button|tab)$/, { name: new RegExp(`^${label}(, tab|$)`) });
+
+const signOutFromAjustes = async () => {
+  await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+};
 
 const appRoutes = {
   _layout: RootLayout,
@@ -942,7 +944,7 @@ describe("settings screen", () => {
     jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
     const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
 
-    await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
 
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
     expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
@@ -956,7 +958,7 @@ describe("settings screen", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Minha conta" }));
     await act(() => navigation.push("/(tabs)/settings"));
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
 
     expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/sign-in");
@@ -968,7 +970,7 @@ describe("settings screen", () => {
     jest.spyOn(api, "POST").mockRejectedValue(new TypeError("Network request failed"));
     const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
 
-    await fireEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
 
     expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
     expect(jest.mocked(SecureStore).deleteItemAsync).toHaveBeenCalledWith("soldi-session-cookie");
@@ -993,7 +995,7 @@ describe("settings screen", () => {
     });
 
     await fireEvent.press(tab("Ajustes"));
-    await fireEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await signOutFromAjustes();
     await screen.findByText("Seu mês no verde.");
     const [emailInput, passwordInput] = screen.getAllByDisplayValue("");
     await fireEvent.changeText(emailInput, "bia@example.com");
