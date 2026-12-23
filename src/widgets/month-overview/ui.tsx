@@ -41,7 +41,7 @@ export const MonthOverview = () => {
       <ScrollView
         ref={scrollRef}
         testID="month-scroll"
-        contentContainerClassName="gap-3 px-4 pb-6"
+        contentContainerClassName="gap-3 px-4 pt-4 pb-6"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColorClassName="accent-brand" />
         }
