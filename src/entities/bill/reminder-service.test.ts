@@ -27,6 +27,7 @@ jest.mock("expo-notifications", () => ({
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   setNotificationChannelAsync: jest.fn(async () => null),
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => "notification-id"),
   AndroidImportance: { DEFAULT: 3 },
   AndroidNotificationVisibility: { PRIVATE: 0 },
@@ -74,6 +75,7 @@ const seededClient = () => {
 
 beforeEach(() => {
   mockStore.clear();
+  mockStore.set("soldi-session-cookie", "soldi_session=abc");
   jest.useFakeTimers({
     now: new Date("2026-11-10T12:00:00-03:00"),
     doNotFake: ["nextTick", "setImmediate", "queueMicrotask", "setTimeout", "setInterval"],
@@ -142,6 +144,15 @@ describe("replanReminders", () => {
 
     expect(notifications.setNotificationChannelAsync).not.toHaveBeenCalled();
     expect(notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    expect(notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it("schedules nothing from the cache once the session is gone", async () => {
+    await saveReminderPrefs({ enabled: true });
+    mockStore.delete("soldi-session-cookie");
+
+    await replanReminders(seededClient());
+
     expect(notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
@@ -236,10 +247,11 @@ describe("enableReminders", () => {
 });
 
 describe("cancelReminders", () => {
-  it("cancels every scheduled reminder", async () => {
+  it("cancels every scheduled reminder and dismisses the delivered ones", async () => {
     await cancelReminders();
 
     expect(notifications.cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
+    expect(notifications.dismissAllNotificationsAsync).toHaveBeenCalled();
   });
 });
 

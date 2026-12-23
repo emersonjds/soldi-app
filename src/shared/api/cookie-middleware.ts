@@ -62,6 +62,13 @@ export const sessionCookieStore = {
   },
 };
 
+let sessionEnded: () => void = () => undefined;
+
+/** What else must go when the server ends the stored session; `shared` cannot import the entities that know. */
+export const onSessionEnded = (listener: () => void) => {
+  sessionEnded = listener;
+};
+
 export const cookieMiddleware = {
   async onRequest({ request }: { request: Request }) {
     const storedPairs = [await sessionCookieStore.read(), await SecureStore.getItemAsync(DEVICE_COOKIE_KEY)];
@@ -79,6 +86,8 @@ export const cookieMiddleware = {
     // A late 401 to a request sent before a re-sign-in must not drop the fresh session.
     const storedSession = await sessionCookieStore.read();
     const sentPairs = request.headers.get("Cookie")?.split("; ") ?? [];
-    if (storedSession && sentPairs.includes(storedSession)) await sessionCookieStore.clear();
+    if (!storedSession || !sentPairs.includes(storedSession)) return;
+    await sessionCookieStore.clear();
+    sessionEnded();
   },
 };
