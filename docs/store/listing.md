@@ -62,27 +62,38 @@ Upload in this order. pt-BR, light theme, invented data (`scripts/store-seed.mjs
 
 | Screen | App Store (1320×2868) | Google Play (1080×1920) |
 |---|---|---|
-| Mês | `screenshots/ios/1-month.png` | not captured yet |
-| Lançar | `screenshots/ios/2-add.png` | not captured yet |
-| Contas fixas | `screenshots/ios/3-bills.png` | not captured yet |
-| Cofrinhos | `screenshots/ios/4-savings.png` | not captured yet |
-| Posso comprar isso? | `screenshots/ios/5-can-i-afford.png` | not captured yet |
-| Para onde vai | `screenshots/ios/6-spending.png` | not captured yet |
+| Mês | `screenshots/ios/1-month.png` | `screenshots/android/1-month.png` |
+| Lançar | `screenshots/ios/2-add.png` | `screenshots/android/2-add.png` |
+| Contas fixas | `screenshots/ios/3-bills.png` | `screenshots/android/3-bills.png` |
+| Cofrinhos | `screenshots/ios/4-savings.png` | `screenshots/android/4-savings.png` |
+| Posso comprar isso? | `screenshots/ios/5-can-i-afford.png` | `screenshots/android/5-can-i-afford.png` |
+| Para onde vai | `screenshots/ios/6-spending.png` | `screenshots/android/6-spending.png` |
 
 ### How to repeat
 
 1. Start soldi-api (`docs/e2e.md`, "Start the API") on a free port, with its own database and `SOLDI_TODAY` set to the
-   device's day. After the 20th the month looks full: the seed only writes entries up to today.
+   device's day. After the 20th the month looks full: the seed only writes entries up to today. A port other than 8080
+   also needs the public URL: `PORT=8090 SOLDI_PUBLIC_URL=http://localhost:8090`.
 2. Make a release build that calls it. `EXPO_PUBLIC_API_URL` is fixed at build time.
    - iOS: `bunx expo prebuild -p ios`, then `EXPO_PUBLIC_API_URL=http://localhost:8090 xcodebuild -workspace
      ios/Soldi.xcworkspace -scheme Soldi -configuration Release -sdk iphonesimulator -derivedDataPath <folder> build`.
      Keep the ad-hoc signing: without it the Keychain refuses the session and sign-in fails.
-   - Android: `bunx expo prebuild -p android`, then `./gradlew :app:assembleRelease` with the same variable. A release
-     build refuses plain HTTP: for this local build only, allow it with `android:usesCleartextTraffic="true"` in
-     `android/app/src/release/AndroidManifest.xml`, written after the prebuild (which clears that generated folder),
-     and delete the file afterwards.
+   - Android: a release build refuses plain HTTP, so this local build only allows it in a manifest written after the
+     prebuild (which clears that generated folder) and deleted after the build. `arm64-v8a` is the emulator's architecture.
+
+     ```sh
+     export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+     bunx expo prebuild -p android
+     mkdir -p android/app/src/release
+     echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="true" /></manifest>' \
+       > android/app/src/release/AndroidManifest.xml
+     (cd android && EXPO_PUBLIC_API_URL=http://localhost:8090 ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a)
+     rm -r android/app/src/release
+     ```
 3. Capture. The iOS run creates the simulator "Soldi store shots" and deletes it at the end; no other one may be booted.
-   The Android run uses the emulator that is online; it has not been run to the end yet, only up to the sign-in screen.
+   The Android run uses the emulator that is online: `emulator -avd soldi-pixel6a -no-snapshot-save -no-boot-anim`
+   (`docs/e2e.md`). It sets the screen to 1080×1920 for the run and scrolls Contas fixas, where the add button would
+   cover a value.
 
 ```sh
 E2E_API_URL=http://localhost:8090 scripts/store-screenshots.sh ios <folder>/Build/Products/Release-iphonesimulator/Soldi.app
@@ -137,7 +148,7 @@ possibly the sharing answer.
 
 ## 5. Privacy policy URL
 
-Searched `../soldi-web` (`web/`, `crates/`, `docs/`) for an existing privacy policy page —
+Searched `../soldi-web` (`web/`, `docs/`) for an existing privacy policy page —
 grepped for "privacidade", "termos de uso", "privacy policy" and listed every route under
 `web/src/app`. No privacy policy route exists (only `(app)`, `(auth)` and the marketing
 `page.tsx`). See Open items.
@@ -163,4 +174,4 @@ grepped for "privacidade", "termos de uso", "privacy policy" and listed every ro
   submission.
 - Confirm in production which of Resend and Sentry are on, and that § 4 matches the privacy policy text.
 - iPhone Duo screenshots, needed from April 2027 when building with the iOS 27.1 SDK or later.
-- Google Play screenshots: capture per § 3.
+- Google Play: the screenshots are ready (§ 3); uploading them waits for the Play Console account.
