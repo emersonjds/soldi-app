@@ -1,6 +1,6 @@
 # Soldi App (mobile)
 
-Native iOS/Android client for Soldi (personal-finance thermometer), consuming Soldi's REST API (`soldi-api`: Node.js, Fastify, OpenAPI; the Rust server in `soldi-web` until the cutover, D62). React Native + Expo (D61 in `soldi-web`'s `docs/specs/decisions.md`). Global rules in `~/.claude/CLAUDE.md` apply; this file holds only the delta.
+Native iOS/Android client for Soldi (personal-finance thermometer), consuming Soldi's REST API (`soldi-api`: Node.js, Fastify, OpenAPI). React Native + Expo (D61 in `soldi-web`'s `docs/specs/decisions.md`). Global rules in `~/.claude/CLAUDE.md` apply; this file holds only the delta.
 
 ## Backlog: cards live in santi
 
