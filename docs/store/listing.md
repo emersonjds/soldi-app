@@ -148,7 +148,7 @@ possibly the sharing answer.
 
 ## 5. Privacy policy URL
 
-Searched `../soldi-web` (`web/`, `crates/`, `docs/`) for an existing privacy policy page —
+Searched `../soldi-web` (`web/`, `docs/`) for an existing privacy policy page —
 grepped for "privacidade", "termos de uso", "privacy policy" and listed every route under
 `web/src/app`. No privacy policy route exists (only `(app)`, `(auth)` and the marketing
 `page.tsx`). See Open items.
