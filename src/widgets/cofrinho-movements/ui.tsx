@@ -1,13 +1,15 @@
 import { FlashList } from "@shopify/flash-list";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
+import { PiggyBank } from "lucide-react-native";
 import { View } from "react-native";
 
 import { useCofrinhos } from "@/entities/cofrinho/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useMovements } from "@/entities/transaction/model";
 import { toneOf } from "@/entities/transaction/ui";
-import type { Schemas } from "@/shared/api/client";
+import { ApiError, type Schemas } from "@/shared/api/client";
 import { nearDay, todayISO } from "@/shared/lib/date";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { ListRow } from "@/shared/ui/list-row";
 import { Money } from "@/shared/ui/money";
@@ -33,6 +35,9 @@ const MovementRow = ({ movement, today }: { movement: Schemas["Transaction"]; to
   );
 };
 
+const isUnknownCofrinho = (error: unknown) =>
+  error instanceof ApiError && (error.status === 404 || error.type === "urn:soldi:error:not-a-cofrinho");
+
 /** A cofrinho's history, read-only: what went in, what came back and what is scheduled; title is its name. */
 export const CofrinhoMovements = ({ cofrinhoId }: { cofrinhoId: string }) => {
   const month = useSelectedMonth((state) => state.month);
@@ -43,6 +48,15 @@ export const CofrinhoMovements = ({ cofrinhoId }: { cofrinhoId: string }) => {
   const today = todayISO();
 
   const body = () => {
+    if (isUnknownCofrinho(movements.error))
+      return (
+        <EmptyState
+          icon={PiggyBank}
+          title="Cofrinho não encontrado"
+          body="Ele pode ter sido arquivado."
+          action={{ label: "Voltar", onPress: () => router.back() }}
+        />
+      );
     if (movements.isError) return <ErrorState error={movements.error} onRetry={() => void movements.refetch()} />;
     if (!movements.data)
       return (
