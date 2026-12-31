@@ -8,6 +8,7 @@ import { z } from "zod";
 import { dayIn } from "@/entities/bill/fatura";
 import { askMonth, type PaymentKind, paymentRefusal } from "@/entities/bill/month-question";
 import { billsQuery } from "@/entities/bill/queries";
+import { scheduleReplan } from "@/entities/bill/reminder-service";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import {
@@ -89,7 +90,8 @@ const usePaidMonth = (transaction: Schemas["Transaction"], date: string) => {
         })
       : null;
   const month = question?.month ?? stored;
-  const kind: PaymentKind = bill?.closing_day == null ? "conta" : "fatura";
+  const isFatura = bill ? bill.closing_day != null : transaction.category.is_card_group;
+  const kind: PaymentKind = isFatura ? "fatura" : "conta";
   const named = !bills.isPending && !waiting && (question !== null || month !== dateMonth);
   return { kind, question, month, waiting, noteMonth: named ? month : undefined, choose: setChosen };
 };
@@ -155,6 +157,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
             if (moved) message = `Série movida para o dia ${Number(values.date.slice(8, 10))}`;
             if (resized) message = `Série ajustada para ${values.months} meses`;
             showToast({ message });
+            if (paid.month) scheduleReplan(queryClient);
             // The user may have closed the sheet mid-save; closing again would pop the screen below.
             if (open.current) onDone();
           },
@@ -178,7 +181,13 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
     showToast({
       message: count === 1 ? "Lançamento excluído" : `${count} lançamentos excluídos`,
       onUndo: () => unhideTransactions(hidden),
-      onExpire: () => deleteTransaction.mutate({ id: transaction.id, scope, hidden }),
+      onExpire: () =>
+        void deleteTransaction.mutateAsync({ id: transaction.id, scope, hidden }).then(
+          () => {
+            if (transaction.recurring_bill_id) scheduleReplan(queryClient);
+          },
+          () => undefined,
+        ),
     });
     onDone();
   };

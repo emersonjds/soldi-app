@@ -1,5 +1,6 @@
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 
+import { scheduleReplan } from "@/entities/bill/reminder-service";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 import { useToastStore } from "@/shared/ui/undo-toast";
@@ -25,6 +26,8 @@ jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
   NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
+
+jest.mock("@/entities/bill/reminder-service", () => ({ scheduleReplan: jest.fn() }));
 
 const gas: Schemas["Bill"] = {
   id: "bill-gas",
@@ -125,6 +128,7 @@ describe("EditTransactionSheet of a bill payment", () => {
     useToastStore.setState({ toast: null });
     jest.useRealTimers();
     jest.restoreAllMocks();
+    jest.mocked(scheduleReplan).mockClear();
   });
 
   it("settles January when December's gas moves from 30/12 to 04/01, the day January's is due", async () => {
@@ -137,6 +141,34 @@ describe("EditTransactionSheet of a bill payment", () => {
     await save();
 
     expect(sent()).toEqual(bodyWith({ date: "2027-01-04", bill_month: "2027-01" }));
+  });
+
+  it("plans the reminders again once a payment is saved", async () => {
+    mockGet();
+    const { save } = await openSheet();
+    await save();
+
+    await waitFor(() => expect(scheduleReplan).toHaveBeenCalledTimes(1));
+  });
+
+  it("plans the reminders again once a payment is deleted", async () => {
+    mockGet();
+    jest.spyOn(api, "DELETE").mockReturnValue(ok(undefined));
+    const { user } = await openSheet();
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+    expect(scheduleReplan).not.toHaveBeenCalled();
+    await act(() => useToastStore.getState().toast?.onExpire?.());
+
+    await waitFor(() => expect(scheduleReplan).toHaveBeenCalledTimes(1));
+  });
+
+  it("leaves the reminders alone when the entry pays no bill", async () => {
+    mockGet();
+    const { save, onClose } = await openSheet({ ...payment, recurring_bill_id: null, bill_month: null });
+    await save();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(scheduleReplan).not.toHaveBeenCalled();
   });
 
   it("keeps December when the user says so, naming it, and forgets the choice in another month", async () => {
@@ -242,6 +274,14 @@ describe("EditTransactionSheet of a bill payment", () => {
     await pick("2027-01-04");
 
     expect(await screen.findByLabelText("Esta fatura é de qual mês?")).toBeOnTheScreen();
+  });
+
+  it("still words a fatura when the bills fail", async () => {
+    mockGet({ bills: "failed" });
+    const { pick } = await openSheet({ ...payment, category: { ...payment.category, is_card_group: true } });
+    await pick("2027-01-04");
+
+    expect(await screen.findByText(/^Paga a fatura de dezembro\./)).toBeOnTheScreen();
   });
 
   it("bounds the picker by the opening date and 2100", async () => {
