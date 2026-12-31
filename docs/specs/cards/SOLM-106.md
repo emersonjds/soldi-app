@@ -45,8 +45,8 @@ Where a deleted conta still shows:
 Other findings:
 - Web, bug today: `Desfazer` after deleting a conta payment makes a loose entry (`entry-actions.tsx:50-55,69`). The month stays deleted and the link is lost.
 - Web: a paid conta's amount opens a sheet with no delete at all (`bills-of-month.tsx:650` passes no `onDelete`). A paid variable amount is not a button (`:352`).
-- App, `Pular` today: a switch in Editar conta (`this-month.tsx:88-95`) sends `PUT skipped: true`, toast `pulada em`, `Desfazer` works. The section is hidden when paid (`:110`).
-- App, deleting an entry: the request waits for the toast to expire (`edit-transaction/model.ts:181-191`), so `Desfazer` sends nothing and loses nothing.
+- App, `Pular` today: a switch in Editar conta (`this-month.tsx:88-95`) sends `PUT skipped: true`, toast `pulada em`, `Desfazer` works. The section is hidden when paid (`:110`); A1 changes that.
+- App, deleting an entry: the request waits for the toast to expire (`edit-transaction/model.ts:181-191`), so `Desfazer` sends nothing and loses nothing. Leaving the app sends it at once.
 - Reminders: none for a deleted month. `reminders.ts:56` drops it and each bill change replans (`entities/bill/model.ts:49`). One made on another device still fires until this app next replans.
 - Month question: with `date` in January, December stays preselected (`askMonth`, pay mode, both clients).
 
@@ -74,6 +74,7 @@ Other findings:
 | Series delete | `Excluir conta de todos os meses`; line below: `Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos.` |
 | Month question, app | `fora do saldo` replaces `pulada` |
 | Contas fixas pill, app | `Fora do saldo` replaces `Pulada` |
+| Paid month in Editar conta, app | `Ver pagamento de dezembro`: the tap opens the payment, it does not delete |
 | Retired | `Pular`, `Pulada`, `pulada em`, `volta a cobrar` |
 
 Never: `atrasada`, `venceu`, `deve`, red or a badge on a removed conta. Offline: the same error toasts, nothing queued. Pending: buttons disabled.
@@ -115,7 +116,7 @@ Repo `soldi-app/src`.
 |---|---|
 | `entities/bill/change-month.ts` (new) | Move `useChangeMonth` from `features/edit-bill/this-month.tsx:33-49`: two features need it and features cannot import each other. Failure message becomes a parameter. |
 | `features/pay-bill/ui.tsx` | `PayBillById` (229) accepts a removed conta; a removed fatura stays out. `PayAmountSheet`, conta only: ghost buttons `Excluir só de <mês>`, `Editar conta`; removed: the sheet of the copy table, date today. Pill text at 57. |
-| `features/edit-bill/this-month.tsx` | Switch (88-95) becomes an `ActionRow`: `Excluir só de <mês>`, or `Colocar de volta` when removed and due >= today. `Pagar em outra data ou valor` also shows when removed. |
+| `features/edit-bill/this-month.tsx` | Switch (88-95) becomes an `ActionRow`: `Excluir só de <mês>`, or `Colocar de volta` when removed and due >= today. `Pagar em outra data ou valor` also shows when removed. When paid, the section holds one row, `Ver pagamento de <mês>`, which opens `/transaction/[id]` in the month of `payment_date`: the month delete lives there, with no second delete path. Hidden while that delete waits on its toast. |
 | `features/edit-bill/ui.tsx:271` | Copy of D6, with its line below. |
 | `entities/bill/month-question.tsx:15,20` | `fora do saldo`. |
 | `entities/bill/model.ts:149` | `skipped: false` in `usePayBill.onMutate`, as on web. |
@@ -127,7 +128,9 @@ Failing tests first: pay sheet deletes the month and closes; `Desfazer` restores
 
 | File | Change |
 |---|---|
-| `widgets/month-overview/bills-card.tsx` | Removed rows leave the list, the chips and both counts. Below: a closed line, `Pressable` with `useState` and `accessibilityState.expanded`; no new dependency. Row tap: card as now; paid = `/transaction/[id]` with `transaction_id` and the month of `payment_date`; else `/bills/[id]/pay`. Also hide a row whose `transaction_id` is in `pendingIds`. All removed: no rows, closed line stays. |
+| `widgets/month-overview/bills-card.tsx` | Removed rows leave the list, the chips and both counts. Below: a closed line, `Pressable` with `useState` and `accessibilityState.expanded`; no new dependency. Row tap: card as now; paid = `/transaction/[id]` with `transaction_id` and the month of `payment_date`; else `/bills/[id]/pay`. Also hide a row whose `transaction_id` is in `pendingIds`. All removed: no rows, closed line stays. A conta removed from another month is in neither. |
+| `widgets/bill-list/ui.tsx` | A row whose `transaction_id` is in `pendingIds` reads as removed: pill `Fora do saldo`, out of the totals. The row stays. |
+| `shared/ui/undo-toast.tsx` | A waiting delete is sent on `background`, once, and its toast goes. Not on `inactive`: iOS reports it for the control centre and always reports `background` before suspending. |
 | `features/edit-transaction/ui.tsx:320`, `model.ts:182` | Conta payment: label `Excluir só de <mês>` and toast `<conta> saiu de <mês>`. Fatura and archived conta unchanged. |
 
 Failing tests first: a removed conta is in no filter and no count; the closed line opens it; unpaid row pushes the pay route and paid row the entry route (replaces `bills-card.test.tsx:98`); undo before expiry sends no request; expiry sends one `DELETE`. Update `.maestro/bills.yaml`.
