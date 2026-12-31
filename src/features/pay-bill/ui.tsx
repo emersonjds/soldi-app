@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { CalendarClock } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 
 import { type BillOfMonth, isScheduled, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
@@ -112,9 +112,16 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
   const [chosenMonth, setChosenMonth] = useState<string>();
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<string>();
-  // Held while paying: the optimistic patch settles this row at once, which would move the question off it.
+  // The optimistic patch marks this row paid before the server answers.
   const [heldRow, setHeldRow] = useState<BillOfMonth>();
   const paying = useRef(false);
+  const open = useRef(true);
+  useEffect(
+    () => () => {
+      open.current = false;
+    },
+    [],
+  );
 
   const rowMonth = row.due_date.slice(0, 7);
   const dateMonth = date.slice(0, 7);
@@ -148,25 +155,26 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
     paying.current = true;
     setHeldRow(otherRow);
     setFailure(undefined);
-    pay.mutate(
-      { billId: row.bill_id, month, date, amount: fromCents(amountCents) },
-      {
-        onSuccess: () => {
-          onClose();
+    // `mutate` callbacks never run once the sheet is gone; the promise does.
+    void pay
+      .mutateAsync({ billId: row.bill_id, month, date, amount: fromCents(amountCents) })
+      .then(
+        () => {
+          if (open.current) onClose();
           if (ahead) showScheduled();
         },
-        onError: (error) => {
-          setHeldRow(undefined);
-          setFailure(
+        (error: Error) => {
+          const message =
             paymentRefusal(error, { kind, month: nearMonth(month, rowMonth), openingDate }) ??
-              problemMessage(error, PAY_FAILED),
-          );
+            problemMessage(error, PAY_FAILED);
+          setHeldRow(undefined);
+          if (open.current) setFailure(message);
+          else useToastStore.getState().show({ message, tone: "error" });
         },
-        onSettled: () => {
-          paying.current = false;
-        },
-      },
-    );
+      )
+      .finally(() => {
+        paying.current = false;
+      });
   };
 
   return (
