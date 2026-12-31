@@ -88,7 +88,7 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
           item.type === "day" ? (
             <DayHeader label={dayLabel(item.date, today)} tier={tierOf(item.date)} />
           ) : (
-            <TransactionRow transaction={item.transaction} onPress={openTransaction} />
+            <TransactionRow transaction={item.transaction} categories={categories.data} onPress={openTransaction} />
           )
         }
       />

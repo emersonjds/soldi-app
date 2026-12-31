@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import { createWrapper } from "@/shared/testing/providers";
 
-import { transactionsMockFixture } from "./fixtures";
-import { TransactionRow } from "./ui";
+import { savingsCategoriesFixture, savingsEntriesFixture, transactionsMockFixture } from "./fixtures";
+import { isDeposit, TransactionRow } from "./ui";
 
 jest.mock("@/shared/lib/date", () => ({ ...jest.requireActual("@/shared/lib/date"), todayISO: () => "2026-11-10" }));
 
@@ -93,5 +93,71 @@ describe("TransactionRow press", () => {
   it("is no button without onPress", async () => {
     await renderRow("tx-12");
     expect(screen.queryByRole("button")).not.toBeOnTheScreen();
+  });
+});
+
+describe("TransactionRow of a cofrinho", () => {
+  const { deposit, freeDeposit, withdrawal, freeWithdrawal } = savingsEntriesFixture;
+  const series = {
+    id: "series-1",
+    position: 3,
+    total: 12,
+    last_date: "2027-08-09",
+    every: "month" as const,
+    open_ended: false,
+  };
+  const archived = { ...deposit.category, id: "cat-archived", name: "Carro" };
+
+  it.each([
+    ["a deposit in a cofrinho", deposit, "Economia › Viagem", "Guardado"],
+    ["a deposit in Reserva Livre", freeDeposit, "Economia", "Guardado"],
+    ["a deposit in an archived cofrinho", { ...deposit, category: archived }, "Economia › Carro", "Guardado"],
+    ["a resgate", withdrawal, "Resgate › Viagem", "Voltou pra conta"],
+    ["a resgate from Reserva Livre", freeWithdrawal, "Resgate › Reserva Livre", "Voltou pra conta"],
+    ["a resgate from an archived cofrinho", { ...withdrawal, cofrinho_id: "gone" }, "Resgate", "Voltou pra conta"],
+    ["a deposit in a series", { ...deposit, series }, "Economia › Viagem", "Guardado · ↻ 3/12"],
+    ["a future deposit", { ...deposit, date: "2026-11-20" }, "Economia › Viagem", "Previsto"],
+    ["a deposit with a note", { ...deposit, note: "13º salário" }, "13º salário", "Guardado"],
+    ["a resgate with a note", { ...withdrawal, note: "Passagem" }, "Passagem", "Voltou pra conta"],
+  ])("names %s", async (_case, transaction, title, caption) => {
+    await render(<TransactionRow transaction={transaction} categories={savingsCategoriesFixture} />, {
+      wrapper: createWrapper(),
+    });
+
+    expect(screen.getByText(title)).toBeOnTheScreen();
+    expect(screen.getByText(caption)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["a deposit", deposit, "Viagem", "Conta"],
+    ["a resgate", withdrawal, "Resgate", "Voltou pra conta"],
+  ])(
+    "falls back to the category name for %s while the categories are not loaded",
+    async (_case, transaction, title, caption) => {
+      await render(<TransactionRow transaction={transaction} />, { wrapper: createWrapper() });
+
+      expect(screen.getByText(title)).toBeOnTheScreen();
+      expect(screen.getByText(caption)).toBeOnTheScreen();
+    },
+  );
+
+  it("keeps Conta and Entrada on a plain bill and a plain income", async () => {
+    await render(<TransactionRow transaction={byId("tx-01")} categories={savingsCategoriesFixture} />, {
+      wrapper: createWrapper(),
+    });
+    expect(screen.getByText("Conta")).toBeOnTheScreen();
+
+    await render(<TransactionRow transaction={byId("tx-02")} categories={savingsCategoriesFixture} />, {
+      wrapper: createWrapper(),
+    });
+    expect(screen.getByText("Entrada")).toBeOnTheScreen();
+  });
+
+  it("counts only money put away as a deposit", () => {
+    const deposits = [deposit, freeDeposit, withdrawal, freeWithdrawal, byId("tx-01"), byId("tx-02"), byId("tx-12")]
+      .filter((transaction) => isDeposit(transaction, savingsCategoriesFixture))
+      .map(({ id }) => id);
+
+    expect(deposits).toEqual(["tx-deposit", "tx-free-deposit"]);
   });
 });
