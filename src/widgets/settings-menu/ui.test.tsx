@@ -2,6 +2,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 
+import { useAppearanceStore } from "@/entities/appearance/model";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
@@ -52,7 +53,10 @@ const renderMenu = async () => {
   return userEvent.setup();
 };
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  useAppearanceStore.setState({ choice: "light" });
+});
 
 describe("SettingsMenu", () => {
   it("groups the rows with the thermometer and account captions and the app version", async () => {
@@ -64,6 +68,8 @@ describe("SettingsMenu", () => {
     for (const section of ["Organização", "Termômetro", "Dados", "Ajuda", "Conta"]) {
       expect(screen.getByText(section)).toBeOnTheScreen();
     }
+    const titles = screen.getAllByText(/^(Termômetro|Aparência|Lembretes)$/).map((title) => title.props.children);
+    expect(titles).toEqual(["Termômetro", "Aparência", "Aparência", "Lembretes"]);
     expect(await screen.findByText(/^Crítico abaixo de .*500,00$/)).toBeOnTheScreen();
     expect(screen.getByText("Versão 0.1.0")).toBeOnTheScreen();
   });
@@ -82,6 +88,7 @@ describe("SettingsMenu", () => {
     ["Cartões", "/cards"],
     ["Categorias", "/categories"],
     ["Faixas e saldo inicial", "/thermometer"],
+    ["Aparência, Claro", "/settings/appearance"],
     ["Apagar lançamentos", "/settings/erase-transactions"],
     ["Tour de boas-vindas", "/tour?replay=1"],
     ["Minha conta", "/account"],
@@ -92,6 +99,19 @@ describe("SettingsMenu", () => {
     await press.press(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
 
     expect(router.push).toHaveBeenCalledWith(route);
+  });
+
+  it.each([
+    ["light", "Claro"],
+    ["dark", "Escuro"],
+    ["auto", "Automático"],
+  ] as const)("captions Aparência with the %s choice as %s", async (choice, caption) => {
+    mockApi();
+    useAppearanceStore.setState({ choice });
+    await renderMenu();
+
+    expect(screen.getByRole("button", { name: `Aparência, ${caption}` })).toBeOnTheScreen();
+    expect(screen.getByText(caption)).toBeOnTheScreen();
   });
 
   it("asks before signing out, inside the screen, and Cancelar takes it back", async () => {

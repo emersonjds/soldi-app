@@ -3,9 +3,11 @@ import { Uniwind } from "uniwind";
 import { create } from "zustand";
 
 const STORAGE_KEY = "soldi-appearance";
-const APPEARANCES = ["light", "dark", "auto"] as const;
+export const APPEARANCES = ["light", "dark", "auto"] as const;
 
 export type Appearance = (typeof APPEARANCES)[number];
+
+export const APPEARANCE_LABELS: Record<Appearance, string> = { light: "Claro", dark: "Escuro", auto: "Automático" };
 
 type AppearanceState = {
   choice: Appearance;
