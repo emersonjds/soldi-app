@@ -24,6 +24,7 @@ import { Icon } from "@/shared/ui/icon";
 import { Money } from "@/shared/ui/money";
 import { Progress } from "@/shared/ui/progress";
 import { Text } from "@/shared/ui/text";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 type BillItem = { bill: Bill; row?: BillOfMonth; category?: Schemas["Category"] };
 
@@ -106,6 +107,12 @@ const captionOf = (bill: Bill, row?: BillOfMonth) => {
   return `vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`;
 };
 
+/** A payment whose delete waits on its toast already reads as the removed month the server will answer with. */
+const withoutPending = (row: BillOfMonth, pendingIds: ReadonlySet<string>): BillOfMonth =>
+  row.transaction_id && pendingIds.has(row.transaction_id)
+    ? { ...row, paid: false, payment_date: null, skipped: true }
+    : row;
+
 type BillRowProps = { item: BillItem; first: boolean; last: boolean };
 
 /** One segment of the frame's list card: hairline sides, rounded at the ends, dividers between rows. */
@@ -161,6 +168,7 @@ export const BillList = () => {
   const bills = useBills();
   const month = useMonth(selectedMonth);
   const categories = useCategories();
+  const pendingIds = useToastStore((state) => state.pendingIds);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>("Todas");
 
@@ -171,9 +179,12 @@ export const BillList = () => {
   };
 
   // Rows carried from an earlier month (D17) belong to Mês, not here.
+  const ownRows = (month.data?.bills_of_month ?? [])
+    .filter((row) => row.due_date.startsWith(selectedMonth))
+    .map((row) => withoutPending(row, pendingIds));
   const items: BillItem[] = [...(bills.data ?? [])].sort(byActiveThenDueDay).map((bill) => ({
     bill,
-    row: month.data?.bills_of_month.find((row) => row.bill_id === bill.id && row.due_date.startsWith(selectedMonth)),
+    row: ownRows.find((row) => row.bill_id === bill.id),
     category: categories.data?.find((candidate) => candidate.id === bill.category_id),
   }));
   const shown = items.filter((item) => FILTERS[filter](item.bill));
