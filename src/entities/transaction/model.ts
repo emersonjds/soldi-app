@@ -14,6 +14,21 @@ export const useTransactions = (month: string, categoryId?: string) => {
   });
 };
 
+/** One cofrinho's deposits and resgates, newest first; the key sits under `transactions`, which every change refreshes. */
+export const useMovements = (categoryId: string) => {
+  const pendingIds = useToastStore((state) => state.pendingIds);
+  return useQuery({
+    queryKey: ["transactions", "movements", categoryId],
+    queryFn: async () =>
+      dataOrThrow(
+        await api.GET("/api/cofrinhos/{category_id}/movements", {
+          params: { path: { category_id: categoryId }, query: { limit: 200 } },
+        }),
+      ),
+    select: (rows) => rows.filter((row) => !pendingIds.has(row.id)),
+  });
+};
+
 export const useCreateTransaction = () => {
   const queryClient = useQueryClient();
   return useMutation({
