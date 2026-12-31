@@ -12,12 +12,12 @@ import { type BillOfMonth, isScheduled } from "./model";
 export type PaymentKind = "conta" | "fatura";
 
 /** `settled`: why the month cannot be chosen. */
-export type MonthOption = { month: string; label: string; settled?: "já paga" | "já marcada" | "pulada" };
+export type MonthOption = { month: string; label: string; settled?: "já paga" | "já marcada" | "fora do saldo" };
 
 const settledOf = (row: BillOfMonth): MonthOption["settled"] => {
   if (isScheduled(row)) return "já marcada";
   if (row.paid) return "já paga";
-  return row.skipped ? "pulada" : undefined;
+  return row.skipped ? "fora do saldo" : undefined;
 };
 
 const daysApart = (one: string, other: string) => Math.abs(Date.parse(one) - Date.parse(other));

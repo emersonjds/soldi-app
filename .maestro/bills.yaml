@@ -17,8 +17,42 @@ name: Contas fixas
     optional: true
 - assertVisible: Saldo hoje
 # The seed's bills recur, so "Contas do mês" shows in the device's month.
+# SOLM-106: an unpaid row opens its month sheet; deleted, it is only behind the closed line until Desfazer.
+- scrollUntilVisible:
+    element: Abrir Luz
+    centerElement: true
+- tapOn: Abrir Luz
+- scrollUntilVisible:
+    element: "Excluir só de .*"
+- tapOn: "Excluir só de .*"
+- assertVisible: "Luz saiu de .*"
+- assertVisible: "Fora do saldo de .* \\(1\\)"
+- assertNotVisible: Abrir Luz
+- tapOn: Desfazer
+- assertVisible: Abrir Luz
+- assertNotVisible: "Fora do saldo de .*"
+# Once paid, the row opens the payment, which leaves the same month.
+- scrollUntilVisible:
+    element: Abrir Aluguel
+    direction: UP
+    centerElement: true
+- tapOn: Abrir Aluguel
+- tapOn:
+    id: pay-amount-submit
+- waitForAnimationToEnd
+- tapOn: Abrir Aluguel
+- assertVisible: Editar lançamento
+- scrollUntilVisible:
+    element: "Excluir só de .*"
+    centerElement: true
+- tapOn: "Excluir só de .*"
+- assertVisible: "Aluguel saiu de .*"
+- assertNotVisible: Abrir Aluguel
+- tapOn: Desfazer
+- assertVisible: Abrir Aluguel
 - scrollUntilVisible:
     element: Ver todas
+    direction: UP
 - tapOn: Ver todas
 # A row reads as its edit button, "Editar <nome>".
 - assertVisible: Editar Aluguel
@@ -97,11 +131,11 @@ name: Contas fixas
 - tapOn: "Salvar para .*"
 - assertVisible: "Valor de .* ajustado"
 - assertVisible: R\$.999,01
-# Skip the month: the row reads Pulada, Desfazer charges it again.
+# Delete one month: the row reads Fora do saldo, Desfazer brings it back.
 - tapOn: Editar Internet
-- tapOn:
-    id: skip-month
-- assertVisible: Pulada
+- tapOn: "Excluir só de .*"
+- assertVisible: "Internet saiu de .*"
+- assertVisible: Fora do saldo
 - tapOn: Desfazer
 - assertVisible: Pagar Internet
 # Pay a fixed bill with another amount: the bill keeps its own.
@@ -116,8 +150,8 @@ name: Contas fixas
 # SOLM-62: Excluir behind an undo toast.
 - tapOn: Editar Internet
 - scrollUntilVisible:
-    element: Excluir esta conta fixa
-- tapOn: Excluir esta conta fixa
+    element: Excluir conta de todos os meses
+- tapOn: Excluir conta de todos os meses
 - assertVisible: Conta fixa excluída
 - assertNotVisible: Editar Internet
 - tapOn: Desfazer

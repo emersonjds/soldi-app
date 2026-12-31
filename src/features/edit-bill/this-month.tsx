@@ -1,132 +1,115 @@
 import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import {
-  type Bill,
-  type BillOfMonth,
-  type MonthState,
-  monthStateOf,
-  useBills,
-  useSetBillMonth,
-} from "@/entities/bill/model";
+import { useChangeMonth } from "@/entities/bill/change-month";
+import type { Bill, BillOfMonth } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
-import { problemMessage } from "@/shared/api/problem-message";
-import { monthName } from "@/shared/lib/date";
+import { monthName, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { SheetHeader } from "@/shared/ui/sheet-header";
-import { Switch } from "@/shared/ui/switch";
 import { Text } from "@/shared/ui/text";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
-const MONTH_FAILED = "Não foi possível mudar este mês. Tente de novo.";
-
 const monthOfRow = (row: BillOfMonth) => row.due_date.slice(0, 7);
 
-/** Sends one month's own state (D56) and offers Desfazer, which sends the state it replaced, refetch or not. */
-const useChangeMonth = (row: BillOfMonth) => {
-  const showToast = useToastStore((state) => state.show);
-  const normal = useBills().data?.find((bill) => bill.id === row.bill_id)?.amount ?? undefined;
-  const setMonth = useSetBillMonth({ billId: row.bill_id, month: monthOfRow(row) }, (error) =>
-    showToast({ message: problemMessage(error, MONTH_FAILED), tone: "error" }),
-  );
-  return {
-    normal,
-    change: (next: MonthState, message: string) => {
-      const base = { billId: row.bill_id, month: monthOfRow(row), normal };
-      const previous = monthStateOf(row);
-      setMonth.mutate({ ...base, ...next });
-      showToast({ message, onUndo: () => setMonth.mutate({ ...base, ...previous }) });
-    },
-  };
-};
+type ActionRowProps = { label: string; disabled: boolean; onPress: () => void };
 
-const ActionRow = ({ label, onPress }: { label: string; onPress: () => void }) => (
+const ActionRow = ({ label, disabled, onPress }: ActionRowProps) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={label}
+    disabled={disabled}
     onPress={onPress}
-    className="min-h-11 flex-row items-center justify-between gap-3 active:opacity-70"
+    className="min-h-11 flex-row items-center justify-between gap-3 active:opacity-70 disabled:opacity-50"
   >
     <Text className="text-body-md text-foreground">{label}</Text>
     <Icon as={ChevronRight} size={18} className="text-muted-foreground" />
   </Pressable>
 );
 
+const SectionTitle = ({ mes }: { mes: string }) => (
+  <Text className="text-label-md font-semibold text-foreground">{`Só em ${mes}`}</Text>
+);
+
+/** The payment's own sheet holds the month delete; the entry is listed under the month it was paid. */
+const PaidSection = ({ row }: { row: BillOfMonth }) => {
+  const pendingIds = useToastStore((state) => state.pendingIds);
+  const { transaction_id: id, payment_date: paidOn } = row;
+  if (!id || !paidOn || pendingIds.has(id)) return null;
+  const mes = monthName(monthOfRow(row));
+  return (
+    <View className="gap-1 rounded-card bg-muted px-4 py-2">
+      <SectionTitle mes={mes} />
+      <ActionRow
+        label={`Ver pagamento de ${mes}`}
+        disabled={false}
+        onPress={() => router.replace({ pathname: "/transaction/[id]", params: { id, month: paidOn.slice(0, 7) } })}
+      />
+    </View>
+  );
+};
+
 const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void }) => {
-  const { change } = useChangeMonth(row);
+  const { remove, putBack, isPending } = useChangeMonth(row, onClose);
   const month = monthOfRow(row);
   const mes = monthName(month);
   const params = { id: row.bill_id, month };
-  const toggleSkip = (skipped: boolean) => {
-    onClose();
-    const own = monthStateOf(row).amount;
-    change({ amount: own, skipped }, skipped ? `${row.name} pulada em ${mes}` : `${row.name} volta a cobrar em ${mes}`);
-  };
   return (
     <View className="gap-1 rounded-card bg-muted px-4 py-2">
-      <Text className="text-label-md font-semibold text-foreground">{`Só em ${mes}`}</Text>
+      <SectionTitle mes={mes} />
       {row.skipped ? null : (
         <ActionRow
           label="Mudar o valor deste mês"
+          disabled={isPending}
           onPress={() => router.replace({ pathname: "/bills/[id]/month", params })}
         />
       )}
-      {row.skipped || row.variable ? null : (
+      {row.variable && !row.skipped ? null : (
         <ActionRow
           label="Pagar em outra data ou valor"
+          disabled={isPending}
           onPress={() => router.replace({ pathname: "/bills/[id]/pay", params })}
         />
       )}
-      <View className="min-h-11 flex-row items-center justify-between gap-3">
-        <Text className="text-body-md text-foreground">{`Pular ${mes}`}</Text>
-        <Switch
-          testID="skip-month"
-          accessibilityLabel={`Pular ${mes}`}
-          checked={row.skipped}
-          onCheckedChange={toggleSkip}
-        />
-      </View>
+      {row.skipped ? null : <ActionRow label={`Excluir só de ${mes}`} disabled={isPending} onPress={remove} />}
+      {row.skipped && row.due_date >= todayISO() ? (
+        <ActionRow label="Colocar de volta" disabled={isPending} onPress={putBack} />
+      ) : null}
     </View>
   );
 };
 
 type ThisMonthProps = { bill: Bill; month?: string; onClose: () => void };
 
-/** The edit sheet's "Só em {mês}" for `month`, else the one open on Mês; a paid month has nothing of its own left to change. */
+/** The edit sheet's "Só em {mês}" for `month`, else the one open on Mês; a paid month only leads to its payment. */
 export const ThisMonth = ({ bill, month: askedMonth, onClose }: ThisMonthProps) => {
   const selectedMonth = useSelectedMonth((state) => state.month);
   const month = askedMonth ?? selectedMonth;
   const row = useMonth(month).data?.bills_of_month.find(
     (candidate) => candidate.bill_id === bill.id && candidate.due_date.startsWith(month),
   );
-  if (!row || row.paid) return null;
+  if (!row) return null;
+  if (row.paid) return <PaidSection row={row} />;
   return <MonthSection row={row} onClose={onClose} />;
 };
 
 const MonthAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: () => void }) => {
-  const { change, normal } = useChangeMonth(row);
+  const { change, normal, isPending } = useChangeMonth(row, onClose);
   const [amountCents, setAmountCents] = useState(() => cents(row.amount));
   const [submitted, setSubmitted] = useState(false);
-  const saved = useRef<boolean>(false);
   const mes = monthName(monthOfRow(row));
 
-  const send = (next: MonthState, message: string) => {
-    if (saved.current) return;
-    saved.current = true;
-    onClose();
-    change(next, message);
-  };
   const save = () => {
     setSubmitted(true);
-    if (amountCents > 0) send({ amount: fromCents(amountCents), skipped: false }, `Valor de ${mes} ajustado`);
+    if (amountCents > 0) change({ amount: fromCents(amountCents), skipped: false }, `Valor de ${mes} ajustado`);
   };
 
   return (
@@ -143,14 +126,15 @@ const MonthAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: () => v
       <AmountKeypad amountCents={amountCents} onChange={setAmountCents} />
       <View className="gap-2">
         {submitted && amountCents <= 0 ? <Text className="text-destructive">Informe um valor</Text> : null}
-        <Button className="h-13 rounded-[14px] bg-brand active:bg-brand-hover" onPress={save}>
+        <Button className="h-13 rounded-[14px] bg-brand active:bg-brand-hover" disabled={isPending} onPress={save}>
           <Text className="text-base leading-6 font-semibold text-brand-foreground">{`Salvar para ${mes}`}</Text>
         </Button>
         {row.adjusted ? (
           <Button
             variant="ghost"
             className="h-11"
-            onPress={() => send({ amount: null, skipped: false }, "Valor normal de volta")}
+            disabled={isPending}
+            onPress={() => change({ amount: null, skipped: false }, "Valor normal de volta")}
           >
             <Text className="font-semibold text-brand">Voltar ao valor normal</Text>
           </Button>

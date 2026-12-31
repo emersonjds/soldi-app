@@ -24,7 +24,7 @@ jest.mock("@react-native-community/datetimepicker", () => {
   );
   return { __esModule: true, default: PickerMock, DateTimePickerAndroid: { open: jest.fn() } };
 });
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -280,10 +280,10 @@ describe("BillPayPill", () => {
     expect(screen.getByRole("button", { name: "Pago, Internet: não paguei" })).toBeOnTheScreen();
   });
 
-  it("reads Pulada for a skipped month, with nothing to press", async () => {
+  it("reads Fora do saldo for a removed month, with nothing to press", async () => {
     await renderPill({ skipped: true });
 
-    expect(screen.getByText("Pulada")).toBeOnTheScreen();
+    expect(screen.getByText("Fora do saldo")).toBeOnTheScreen();
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
@@ -296,6 +296,7 @@ const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response
 const mockGet = (months: Record<string, Schemas["BillOfMonth"][] | Error | null> = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path, options) => {
     if (path === "/api/settings") return ok({ opening_date: "2026-10-01" });
+    if (path === "/api/bills") return ok([]);
     const asked = (options as { params: { path: { month: string } } }).params.path.month;
     const rows = asked in months ? months[asked] : [];
     if (rows === null) return new Promise(() => undefined);
@@ -560,7 +561,7 @@ describe("PayAmountSheet on another date", () => {
   it.each([
     [{ paid: true, payment_date: "2026-12-29" }, "janeiro · já paga"],
     [{ paid: true, payment_date: "2027-01-02" }, "janeiro · já marcada"],
-    [{ skipped: true }, "janeiro · pulada"],
+    [{ skipped: true }, "janeiro · fora do saldo"],
   ])("disables a month that owes nothing, %p", async (settled, label) => {
     mockGet({ "2027-01": [{ ...january, ...settled }] });
     const { pick } = await openSheet();
@@ -628,6 +629,164 @@ describe("PayAmountSheet on another date", () => {
   });
 });
 
+describe("PayAmountSheet on one month", () => {
+  const noContent = { data: undefined, error: undefined, response: new Response(null, { status: 204 }) };
+  const rent: Schemas["BillOfMonth"] = { ...internetRow, name: "Aluguel", amount: "900.00", due_date: "2026-12-10" };
+  const january = { ...rent, due_date: "2027-01-10" };
+  const removedRent = { ...rent, skipped: true, lands_on: null };
+  const monthRequest = (body: Schemas["SetBillMonth"]) => [
+    "/api/bills/{id}/months/{month}",
+    { params: { path: { id: "bill-1", month: "2026-12" } }, body },
+  ];
+  const currentToast = () => useToastStore.getState().toast;
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2027, 0, 5, 12) });
+    mockGet({ "2027-01": [january] });
+  });
+  afterEach(() => {
+    useToastStore.setState({ toast: null });
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const openMonth = async (row: Schemas["BillOfMonth"]) => {
+    const onClose = jest.fn();
+    await render(<PayAmountSheet row={row} onClose={onClose} />, { wrapper: createWrapper() });
+    return { onClose, user: userEvent.setup() };
+  };
+
+  it("deletes the conta from its month once, closes, and Desfazer restores the month's own amount", async () => {
+    const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
+    const { user, onClose } = await openMonth({ ...rent, adjusted: true, amount: "850.00" });
+
+    const removeButton = screen.getByRole("button", { name: "Excluir só de dezembro" });
+    await user.press(removeButton);
+    await user.press(removeButton);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledWith(...monthRequest({ amount: "850.00", skipped: true }));
+    expect(currentToast()?.message).toBe("Aluguel saiu de dezembro");
+
+    await act(async () => currentToast()?.onUndo?.());
+
+    expect(put).toHaveBeenLastCalledWith(...monthRequest({ amount: "850.00", skipped: false }));
+  });
+
+  it("names the parcela that left the month", async () => {
+    jest.spyOn(api, "PUT").mockResolvedValue(noContent);
+    const { user } = await openMonth({ ...rent, installment: 3, installments: 10 });
+
+    await user.press(screen.getByRole("button", { name: "Excluir só de dezembro" }));
+
+    expect(currentToast()?.message).toBe("Parcela 3 saiu de dezembro");
+  });
+
+  it("opens Editar conta on the same month", async () => {
+    const { user } = await openMonth(rent);
+
+    await user.press(screen.getByRole("button", { name: "Editar conta" }));
+
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/edit",
+      params: { id: "bill-1", month: "2026-12" },
+    });
+  });
+
+  it("keeps a fatura to Pagar only", async () => {
+    await openMonth({ ...rent, is_card: true });
+
+    expect(screen.getByRole("button", { name: "Pagar" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Excluir só de/ })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Editar conta" })).not.toBeOnTheScreen();
+  });
+
+  it("pays a removed past month today, for the deleted month, with nothing to ask", async () => {
+    const post = jest.spyOn(api, "POST").mockResolvedValue(paidReply);
+    const { user, onClose } = await openMonth(removedRent);
+
+    expect(screen.getByRole("header", { name: "Aluguel · dezembro" })).toBeOnTheScreen();
+    expect(screen.getByText("Fora do saldo de dezembro.")).toBeOnTheScreen();
+    expect(screen.getByText("Quando pagou?")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Hoje" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Editar conta" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Colocar de volta" })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Excluir só de/ })).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText("Esta conta é de qual mês?")).not.toBeOnTheScreen();
+    const pay = screen.getByRole("button", { name: "Pagar" });
+    await user.press(pay);
+    await user.press(pay);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-12" } },
+      body: { date: "2027-01-05", amount: "900.00" },
+    });
+  });
+
+  it.each([
+    [10, true],
+    [11, false],
+  ])("offers Colocar de volta until the due day, on day %i", async (day, offered) => {
+    jest.setSystemTime(new Date(2026, 11, day, 12));
+    await openMonth(removedRent);
+
+    expect(screen.queryAllByRole("button", { name: "Colocar de volta" })).toHaveLength(offered ? 1 : 0);
+  });
+
+  it("puts a removed conta back and closes", async () => {
+    jest.setSystemTime(new Date(2026, 11, 2, 12));
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const { user, onClose } = await openMonth(removedRent);
+
+    await user.press(screen.getByRole("button", { name: "Colocar de volta" }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}/months/{month}", {
+      params: { path: { id: "bill-1", month: "2026-12" } },
+    });
+    expect(currentToast()?.message).toBe("Aluguel voltou para dezembro");
+  });
+
+  it("removes the conta again when its scheduled payment is undone", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue(paidReply);
+    const unpay = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
+    const { user } = await openMonth(removedRent);
+    mockPicked.day = "2027-01-08";
+    await user.press(screen.getByRole("radio", { name: "Escolher data" }));
+    await user.press(screen.getByTestId("picker"));
+    await user.press(screen.getByRole("button", { name: "Marcar para 08/01" }));
+    await waitFor(() => expect(currentToast()?.message).toBe("Aluguel de dezembro marcada para 08/01"));
+
+    await act(async () => currentToast()?.onUndo?.());
+
+    await waitFor(() => expect(put).toHaveBeenCalledWith(...monthRequest({ amount: null, skipped: true })));
+    expect(unpay).toHaveBeenCalledWith("/api/bills/{id}/pay", expect.anything());
+  });
+
+  it("disables the month's buttons while paying", async () => {
+    jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const { user } = await openMonth(rent);
+
+    await user.press(screen.getByRole("button", { name: "Pagar" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Excluir só de dezembro" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Editar conta" })).toBeDisabled();
+  });
+
+  it("disables Pagar while the month is being deleted", async () => {
+    jest.spyOn(api, "PUT").mockReturnValue(new Promise(() => undefined));
+    const { user } = await openMonth(rent);
+
+    await user.press(screen.getByRole("button", { name: "Excluir só de dezembro" }));
+
+    await waitFor(() => expect(screen.getByTestId("pay-amount-submit")).toBeDisabled());
+  });
+});
+
 describe("PayBillById", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -670,9 +829,15 @@ describe("PayBillById", () => {
     expect(screen.queryByText("Conta não encontrada")).not.toBeOnTheScreen();
   });
 
-  it("asks nothing for a paid or skipped month", async () => {
+  it("opens a removed conta", async () => {
     await renderById({ skipped: true });
 
-    expect(screen.queryByText("Pagar Internet")).not.toBeOnTheScreen();
+    expect(screen.getByText("Internet · novembro")).toBeOnTheScreen();
+  });
+
+  it.each([[{ paid: true }], [{ skipped: true, is_card: true }]])("stays out of %p", async (row) => {
+    await renderById(row);
+
+    expect(screen.queryByTestId("pay-amount-submit")).not.toBeOnTheScreen();
   });
 });

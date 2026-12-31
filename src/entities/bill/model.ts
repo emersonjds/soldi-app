@@ -149,6 +149,7 @@ export const usePayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => ({
         paid: true,
+        skipped: false,
         payment_date: payment.date ?? todayISO(),
         overdue: false,
         lands_on: null,
@@ -184,8 +185,8 @@ export const monthStateOf = (row: BillOfMonth): MonthState => ({
   skipped: row.skipped,
 });
 
-/** `normal`: the bill's own amount, shown at once when the month goes back to it. */
-export type MonthChange = Payment & MonthState & { normal?: string };
+/** `normal`: the bill's own amount, shown at once when the month goes back to it. `failure`: `onError`'s copy for this change. */
+export type MonthChange = Payment & MonthState & { normal?: string; failure?: string };
 
 /**
  * `onError` lives on the hook: the change fires as the sheet that asked for it closes. Only `month` changes.
@@ -193,7 +194,7 @@ export type MonthChange = Payment & MonthState & { normal?: string };
  */
 export const useSetBillMonth = (
   { billId, month }: { billId: string; month: string },
-  onError: (error: Error) => void,
+  onError: (error: Error, change: MonthChange) => void,
 ) => {
   const client = useQueryClient();
   return useMutation({
@@ -210,9 +211,9 @@ export const useSetBillMonth = (
         skipped: change.skipped,
         ...(change.skipped && { lands_on: null, overdue: false }),
       })),
-    onError: (error, _change, rollback) => {
+    onError: (error, change, rollback) => {
       rollback?.();
-      onError(error);
+      onError(error, change);
     },
     onSettled: () => refresh(client),
   });
