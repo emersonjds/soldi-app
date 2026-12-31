@@ -132,7 +132,11 @@ type MoveCofrinhoByIdProps = { cofrinhoId: string; action: CofrinhoAction; onClo
 export const MoveCofrinhoById = ({ cofrinhoId, action, onClose }: MoveCofrinhoByIdProps) => {
   const { month } = useSelectedMonth();
   const cofrinhosQuery = useCofrinhos(month);
-  const cofrinho = cofrinhosQuery.data?.items.find((item) => item.category_id === cofrinhoId);
+  const found = cofrinhosQuery.data?.items.find((item) => item.category_id === cofrinhoId);
+  // Kept once seen: a resgate that empties Reserva Livre drops it from the list before this sheet closes.
+  const [kept, keep] = useState(found);
+  if (found && found !== kept) keep(found);
+  const cofrinho = found ?? kept;
   if (cofrinho) return <MoveCofrinhoSheet cofrinho={cofrinho} action={action} onClose={onClose} />;
   if (cofrinhosQuery.isError)
     return <ErrorState error={cofrinhosQuery.error} onRetry={() => void cofrinhosQuery.refetch()} />;
