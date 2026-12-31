@@ -338,6 +338,23 @@ describe("usePayBill", () => {
     });
   });
 
+  it("brings a removed month back into the balance at once, and out again when the payment fails", async () => {
+    let answer: (reply: typeof conflict) => void = () => undefined;
+    jest.spyOn(api, "POST").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const queryClient = seededClient();
+    const removedRow = { ...internetRow, skipped: true, lands_on: null, overdue: false };
+    queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [removedRow] });
+
+    const { result } = await renderHook(() => usePayBill(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-11" });
+    });
+
+    expect(rowsOf(queryClient)?.[0]).toMatchObject({ paid: true, skipped: false });
+    await act(async () => answer(conflict));
+    await waitFor(() => expect(rowsOf(queryClient)).toEqual([removedRow]));
+  });
+
   it("undoes only its own row when another payment is still in flight", async () => {
     let failFirst: (reply: typeof conflict) => void = () => undefined;
     jest

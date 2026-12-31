@@ -205,7 +205,7 @@ describe("EditTransactionSheet of a bill payment", () => {
   it.each([
     ["já paga", { paid: true, payment_date: "2026-12-29" }],
     ["já marcada", { paid: true, payment_date: "2027-01-04" }],
-    ["pulada", { skipped: true }],
+    ["fora do saldo", { skipped: true }],
   ])("disables a month that is %s and sends the stored one", async (reason, state) => {
     mockGet({ rows: [{ ...january, ...state }] });
     const { pick, save, sent } = await openSheet();

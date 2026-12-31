@@ -78,7 +78,7 @@ describe("askMonth", () => {
   it("never preselects a paid, scheduled or skipped month, and paid wins over skipped", () => {
     const settled = (row: Partial<BillOfMonth>) =>
       askMonth({ mode: "edit", dueDate: DECEMBER, date: "2027-01-27", other: { ...january, ...row } });
-    expect(settled({ skipped: true })).toMatchObject({ month: "2026-12", options: [{}, { settled: "pulada" }] });
+    expect(settled({ skipped: true })).toMatchObject({ month: "2026-12", options: [{}, { settled: "fora do saldo" }] });
     expect(settled({ paid: true, skipped: true })?.options[1].settled).toBe("já paga");
     expect(settled({ paid: true, payment_date: "2099-01-04" })).toMatchObject({
       month: "2026-12",

@@ -3,6 +3,7 @@ import { CalendarClock } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 
+import { useChangeMonth } from "@/entities/bill/change-month";
 import { type BillOfMonth, isScheduled, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
 import { askMonth, MonthQuestion, PaidMonthNote, paymentRefusal } from "@/entities/bill/month-question";
 import { BillLookup } from "@/entities/bill/ui";
@@ -54,7 +55,7 @@ export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; na
   if (row.skipped)
     return (
       <View className="rounded-full bg-muted px-3 py-1">
-        <Text className="text-label-sm font-semibold text-muted-foreground">Pulada</Text>
+        <Text className="text-label-sm font-semibold text-muted-foreground">Fora do saldo</Text>
       </View>
     );
 
@@ -99,16 +100,23 @@ export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; na
   );
 };
 
+const MonthButton = ({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }) => (
+  <Button variant="ghost" className="h-11" disabled={disabled} onPress={onPress}>
+    <Text className="font-semibold text-brand">{label}</Text>
+  </Button>
+);
+
 /**
  * D69: amount, date and, when the date's month also owes the bill, the month it settles. The amount starts at that
- * month's own (D44: a variable bill's estimate; a card's fatura) until one is typed.
+ * month's own (D44: a variable bill's estimate; a card's fatura) until one is typed. A removed conta always settles its own month.
  */
 export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: () => void }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
+  const monthChange = useChangeMonth(row, onClose);
   const openingDate = useSettings().data?.opening_date;
   const [typedCents, setTypedCents] = useState<number | null>(null);
-  const [date, setDate] = useState(() => payDateOf(row));
+  const [date, setDate] = useState(() => (row.skipped ? todayISO() : payDateOf(row)));
   const [chosenMonth, setChosenMonth] = useState<string>();
   const [submitted, setSubmitted] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -125,7 +133,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
   const rowMonth = row.due_date.slice(0, 7);
   const dateMonth = date.slice(0, 7);
-  const later = dateMonth > rowMonth;
+  const later = !row.skipped && dateMonth > rowMonth;
   const otherMonth = useMonth(later ? dateMonth : rowMonth);
   const waiting = later && otherMonth.isPending;
   const otherRow = [heldRow, ...(otherMonth.data?.bills_of_month ?? [])].find(
@@ -136,13 +144,17 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
   const paidRow = month === rowMonth || !otherRow ? row : otherRow;
   const amountCents = typedCents ?? cents(paidRow.amount);
   const kind = row.is_card ? "fatura" : "conta";
-  const ahead = date > todayISO();
+  const today = todayISO();
+  const ahead = date > today;
+  const mes = monthName(rowMonth);
+  const busy = pay.isPending || monthChange.isPending;
 
   const showScheduled = () => {
     const undo = () =>
-      unpay
-        .mutateAsync({ billId: row.bill_id, month })
-        .catch(() => useToastStore.getState().show({ message: PAY_FAILED, tone: "error" }));
+      unpay.mutateAsync({ billId: row.bill_id, month }).then(
+        () => row.skipped && monthChange.restore(),
+        () => useToastStore.getState().show({ message: PAY_FAILED, tone: "error" }),
+      );
     useToastStore.getState().show({
       message: `${row.is_card ? "Fatura" : `${row.name} de ${nearMonth(month, rowMonth)}`} marcada para ${nearDay(date, rowMonth)}`,
       onUndo: () => void undo(),
@@ -156,30 +168,30 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
     setHeldRow(otherRow);
     setFailure(undefined);
     // `mutate` callbacks never run once the sheet is gone; the promise does.
-    void pay
-      .mutateAsync({ billId: row.bill_id, month, date, amount: fromCents(amountCents) })
-      .then(
-        () => {
-          if (open.current) onClose();
-          if (ahead) showScheduled();
-        },
-        (error: Error) => {
-          const message =
-            paymentRefusal(error, { kind, month: nearMonth(month, rowMonth), openingDate }) ??
-            problemMessage(error, PAY_FAILED);
-          setHeldRow(undefined);
-          if (open.current) setFailure(message);
-          else useToastStore.getState().show({ message, tone: "error" });
-        },
-      )
-      .finally(() => {
+    void pay.mutateAsync({ billId: row.bill_id, month, date, amount: fromCents(amountCents) }).then(
+      () => {
+        if (open.current) onClose();
+        if (ahead) showScheduled();
+      },
+      (error: Error) => {
+        const message =
+          paymentRefusal(error, { kind, month: nearMonth(month, rowMonth), openingDate }) ??
+          problemMessage(error, PAY_FAILED);
         paying.current = false;
-      });
+        setHeldRow(undefined);
+        if (open.current) setFailure(message);
+        else useToastStore.getState().show({ message, tone: "error" });
+      },
+    );
   };
+
+  const activeTitle = row.is_card ? "Pagar fatura" : `Pagar ${row.name}`;
+  const title = row.skipped ? `${row.name} · ${mes}` : activeTitle;
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="grow gap-5 p-4 pb-8">
-      <SheetHeader title={row.is_card ? "Pagar fatura" : `Pagar ${row.name}`} onClose={onClose} />
+      <SheetHeader title={title} onClose={onClose} />
+      {row.skipped ? <Text className="text-body-md text-muted-foreground">{`Fora do saldo de ${mes}.`}</Text> : null}
       <View className="min-h-16 flex-1 justify-center">
         <View className="self-center border-b border-input px-8 pb-2">
           <AmountDisplay amountCents={amountCents} />
@@ -206,7 +218,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
         <Button
           testID="pay-amount-submit"
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
-          disabled={pay.isPending || waiting}
+          disabled={busy || waiting}
           onPress={submit}
         >
           {pay.isPending || waiting ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
@@ -214,6 +226,23 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
             {ahead ? `Marcar para ${nearDay(date, rowMonth)}` : "Pagar"}
           </Text>
         </Button>
+        {row.is_card ? null : (
+          <View className="flex-row flex-wrap justify-center gap-2">
+            {row.skipped ? null : (
+              <MonthButton label={`Excluir só de ${mes}`} disabled={busy} onPress={monthChange.remove} />
+            )}
+            <MonthButton
+              label="Editar conta"
+              disabled={busy}
+              onPress={() =>
+                router.replace({ pathname: "/bills/[id]/edit", params: { id: row.bill_id, month: rowMonth } })
+              }
+            />
+            {row.skipped && row.due_date >= today ? (
+              <MonthButton label="Colocar de volta" disabled={busy} onPress={monthChange.putBack} />
+            ) : null}
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -221,12 +250,15 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
 type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 
-/** The form-sheet route's body: the bill's unpaid row of `month`; a fixed bill or a fatura comes here to pay on another date or amount. */
+/** The form-sheet route's body: the bill's unpaid row of `month`, removed or not (a removed fatura stays out); a fixed bill or a fatura comes here to pay on another date or amount. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
   const found = monthQuery.data?.bills_of_month.find(
     (candidate) =>
-      candidate.bill_id === billId && candidate.due_date.startsWith(month) && !candidate.paid && !candidate.skipped,
+      candidate.bill_id === billId &&
+      candidate.due_date.startsWith(month) &&
+      !candidate.paid &&
+      !(candidate.skipped && candidate.is_card),
   );
   // Held once found: paying flips the row to paid at once, and the sheet must stay until the server answers.
   const [held, setHeld] = useState<BillOfMonth>();

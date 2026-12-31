@@ -96,18 +96,19 @@ const deleteOf = ["/api/bills/{id}/months/{month}", { params: { path: { id: "bil
 describe("ThisMonth", () => {
   beforeEach(() => useSelectedMonth.getState().setMonth("2026-11"));
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
     useSelectedMonth.getState().reset();
     useToastStore.setState({ toast: null });
   });
 
-  it("offers this month's amount, another payment and a skip for an unpaid fixed bill", async () => {
+  it("offers this month's amount, another payment and the month delete for an unpaid fixed bill", async () => {
     await renderSection();
 
     expect(await screen.findByText("Só em novembro")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Mudar o valor deste mês" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Pagar em outra data ou valor" })).toBeOnTheScreen();
-    expect(screen.getByLabelText("Pular novembro")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Excluir só de novembro" })).toBeOnTheScreen();
   });
 
   it("opens the month's amount sheet in place of the edit sheet", async () => {
@@ -151,11 +152,17 @@ describe("ThisMonth", () => {
     });
   });
 
-  it("offers no payment on a skipped month", async () => {
-    await renderSection({ skipped: true });
+  it.each([[false], [true]])("still offers to pay a removed month, variable amount %p", async (variable) => {
+    const { user } = await renderSection({ skipped: true, variable });
 
-    await screen.findByText("Só em novembro");
-    expect(screen.queryByRole("button", { name: "Pagar em outra data ou valor" })).not.toBeOnTheScreen();
+    await user.press(await screen.findByRole("button", { name: "Pagar em outra data ou valor" }));
+
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: "bill-1", month: "2026-11" },
+    });
+    expect(screen.queryByRole("button", { name: "Mudar o valor deste mês" })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Excluir só de novembro" })).not.toBeOnTheScreen();
   });
 
   it("shows nothing once the month is paid", async () => {
@@ -165,42 +172,96 @@ describe("ThisMonth", () => {
     expect(screen.queryByText("Só em novembro")).not.toBeOnTheScreen();
   });
 
-  it("skips the month, closes the sheet and Desfazer brings the month back", async () => {
+  it("deletes only this month once on a double tap, closes, and Desfazer brings it back", async () => {
     const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
     const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
     const { user, onClose } = await renderSection();
 
-    await user.press(await screen.findByLabelText("Pular novembro"));
+    const removeButton = await screen.findByRole("button", { name: "Excluir só de novembro" });
+    await user.press(removeButton);
+    await user.press(removeButton);
 
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledWith(...putOf({ amount: null, skipped: true }));
-    expect(currentToast()?.message).toBe("Luz pulada em novembro");
+    expect(currentToast()?.message).toBe("Luz saiu de novembro");
 
     await act(async () => currentToast()?.onUndo?.());
 
     expect(remove).toHaveBeenCalledWith(...deleteOf);
   });
 
-  it("charges a skipped month again, keeping its own amount", async () => {
+  it("puts a removed month back on its due day with its own amount, and Desfazer removes it again", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 10, 12) });
     const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
-    const { user } = await renderSection({ skipped: true, adjusted: true, amount: "150.00" });
+    const { user, onClose } = await renderSection({ skipped: true, adjusted: true, amount: "150.00" });
+
+    await user.press(await screen.findByRole("button", { name: "Colocar de volta" }));
+
+    expect(onClose).toHaveBeenCalled();
+    expect(put).toHaveBeenCalledWith(...putOf({ amount: "150.00", skipped: false }));
+    expect(currentToast()?.message).toBe("Luz voltou para novembro");
+
+    await act(async () => currentToast()?.onUndo?.());
+
+    expect(put).toHaveBeenLastCalledWith(...putOf({ amount: "150.00", skipped: true }));
+  });
+
+  it("offers no Colocar de volta once the due day has passed", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 11, 12) });
+    await renderSection({ skipped: true });
 
     await screen.findByText("Só em novembro");
-    expect(screen.queryByRole("button", { name: "Mudar o valor deste mês" })).not.toBeOnTheScreen();
-    await user.press(screen.getByLabelText("Pular novembro"));
+    expect(screen.queryByRole("button", { name: "Colocar de volta" })).not.toBeOnTheScreen();
+  });
 
-    expect(put).toHaveBeenCalledWith(...putOf({ amount: "150.00", skipped: false }));
-    expect(currentToast()?.message).toBe("Luz volta a cobrar em novembro");
+  it("disables the month's buttons while the change is in flight", async () => {
+    jest.spyOn(api, "PUT").mockReturnValue(new Promise(() => undefined));
+    const { user } = await renderSection();
+
+    await user.press(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Pagar em outra data ou valor" })).toBeDisabled());
   });
 
   it("says why when the server refuses, never in its words", async () => {
     jest.spyOn(api, "PUT").mockResolvedValue(refusal);
     const { user } = await renderSection();
 
-    await user.press(await screen.findByLabelText("Pular novembro"));
+    await user.press(await screen.findByRole("button", { name: "Excluir só de novembro" }));
 
     await waitFor(() =>
       expect(currentToast()).toMatchObject({ message: "Este mês não tem esta conta.", tone: "error" }),
+    );
+  });
+
+  it.each([
+    [false, "Excluir só de novembro", "Não foi possível excluir deste mês. Tente de novo."],
+    [true, "Colocar de volta", "Não foi possível colocar de volta. Tente de novo."],
+  ])("words a failed change, removed %p", async (skipped, button, message) => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 1, 12) });
+    jest.spyOn(api, "PUT").mockRejectedValue(new TypeError("Network request failed"));
+    jest.spyOn(api, "DELETE").mockRejectedValue(new TypeError("Network request failed"));
+    const { user } = await renderSection({ skipped });
+
+    await user.press(await screen.findByRole("button", { name: button }));
+
+    await waitFor(() => expect(currentToast()).toMatchObject({ message, tone: "error" }));
+  });
+
+  it("words a failed Desfazer", async () => {
+    jest.spyOn(api, "PUT").mockResolvedValue(noContent);
+    jest.spyOn(api, "DELETE").mockRejectedValue(new TypeError("Network request failed"));
+    const { user } = await renderSection();
+
+    await user.press(await screen.findByRole("button", { name: "Excluir só de novembro" }));
+    await act(async () => currentToast()?.onUndo?.());
+
+    await waitFor(() =>
+      expect(currentToast()).toMatchObject({
+        message: "Não foi possível desfazer. Tente de novo.",
+        tone: "error",
+      }),
     );
   });
 });
