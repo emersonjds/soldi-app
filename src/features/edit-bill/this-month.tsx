@@ -16,6 +16,7 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon";
 import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Text } from "@/shared/ui/text";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 const monthOfRow = (row: BillOfMonth) => row.due_date.slice(0, 7);
 
@@ -34,6 +35,28 @@ const ActionRow = ({ label, disabled, onPress }: ActionRowProps) => (
   </Pressable>
 );
 
+const SectionTitle = ({ mes }: { mes: string }) => (
+  <Text className="text-label-md font-semibold text-foreground">{`Só em ${mes}`}</Text>
+);
+
+/** The payment's own sheet holds the month delete; the entry is listed under the month it was paid. */
+const PaidSection = ({ row }: { row: BillOfMonth }) => {
+  const pendingIds = useToastStore((state) => state.pendingIds);
+  const { transaction_id: id, payment_date: paidOn } = row;
+  if (!id || !paidOn || pendingIds.has(id)) return null;
+  const mes = monthName(monthOfRow(row));
+  return (
+    <View className="gap-1 rounded-card bg-muted px-4 py-2">
+      <SectionTitle mes={mes} />
+      <ActionRow
+        label={`Ver pagamento de ${mes}`}
+        disabled={false}
+        onPress={() => router.replace({ pathname: "/transaction/[id]", params: { id, month: paidOn.slice(0, 7) } })}
+      />
+    </View>
+  );
+};
+
 const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void }) => {
   const { remove, putBack, isPending } = useChangeMonth(row, onClose);
   const month = monthOfRow(row);
@@ -41,7 +64,7 @@ const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void 
   const params = { id: row.bill_id, month };
   return (
     <View className="gap-1 rounded-card bg-muted px-4 py-2">
-      <Text className="text-label-md font-semibold text-foreground">{`Só em ${mes}`}</Text>
+      <SectionTitle mes={mes} />
       {row.skipped ? null : (
         <ActionRow
           label="Mudar o valor deste mês"
@@ -66,14 +89,15 @@ const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void 
 
 type ThisMonthProps = { bill: Bill; month?: string; onClose: () => void };
 
-/** The edit sheet's "Só em {mês}" for `month`, else the one open on Mês; a paid month has nothing of its own left to change. */
+/** The edit sheet's "Só em {mês}" for `month`, else the one open on Mês; a paid month only leads to its payment. */
 export const ThisMonth = ({ bill, month: askedMonth, onClose }: ThisMonthProps) => {
   const selectedMonth = useSelectedMonth((state) => state.month);
   const month = askedMonth ?? selectedMonth;
   const row = useMonth(month).data?.bills_of_month.find(
     (candidate) => candidate.bill_id === bill.id && candidate.due_date.startsWith(month),
   );
-  if (!row || row.paid) return null;
+  if (!row) return null;
+  if (row.paid) return <PaidSection row={row} />;
   return <MonthSection row={row} onClose={onClose} />;
 };
 
