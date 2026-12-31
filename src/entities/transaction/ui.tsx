@@ -53,7 +53,7 @@ const settledCaption = ({ bill_month, category, date }: Schemas["Transaction"]) 
     ? ` · ${category.is_card_group ? "Fatura" : "Conta"} de ${nearMonth(bill_month, date)}`
     : "";
 
-const toneOf = ({ kind }: Schemas["Transaction"], future: boolean) => {
+export const toneOf = ({ kind }: Schemas["Transaction"], future: boolean) => {
   if (future) return "muted";
   return kind === "income" ? "income" : "neutral";
 };
