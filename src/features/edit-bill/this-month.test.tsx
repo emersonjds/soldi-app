@@ -69,10 +69,10 @@ const mockApi = (row: Partial<BillOfMonth> = {}) =>
     .spyOn(api, "GET")
     .mockImplementation((path) => ok(path === "/api/bills" ? [power] : monthOf({ ...powerRow, ...row })));
 
-const renderSection = async (row: Partial<BillOfMonth> = {}, bill = power) => {
+const renderSection = async (row: Partial<BillOfMonth> = {}, month?: string) => {
   mockApi(row);
   const onClose = jest.fn();
-  await render(<ThisMonth bill={bill} onClose={onClose} />, { wrapper: createWrapper() });
+  await render(<ThisMonth bill={power} month={month} onClose={onClose} />, { wrapper: createWrapper() });
   return { onClose, user: userEvent.setup() };
 };
 
@@ -106,7 +106,7 @@ describe("ThisMonth", () => {
 
     expect(await screen.findByText("Só em novembro")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Mudar o valor deste mês" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Pagar outro valor" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar em outra data ou valor" })).toBeOnTheScreen();
     expect(screen.getByLabelText("Pular novembro")).toBeOnTheScreen();
   });
 
@@ -121,10 +121,10 @@ describe("ThisMonth", () => {
     });
   });
 
-  it("opens the pay sheet for another amount", async () => {
+  it("opens the pay sheet for another date or amount", async () => {
     const { user } = await renderSection();
 
-    await user.press(await screen.findByRole("button", { name: "Pagar outro valor" }));
+    await user.press(await screen.findByRole("button", { name: "Pagar em outra data ou valor" }));
 
     expect(router.replace).toHaveBeenCalledWith({
       pathname: "/bills/[id]/pay",
@@ -132,11 +132,30 @@ describe("ThisMonth", () => {
     });
   });
 
-  it("leaves Pagar outro valor to Pagar on a variable bill", async () => {
+  it("leaves Pagar em outra data ou valor to Pagar on a variable bill", async () => {
     await renderSection({ variable: true });
 
     await screen.findByText("Só em novembro");
-    expect(screen.queryByRole("button", { name: "Pagar outro valor" })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Pagar em outra data ou valor" })).not.toBeOnTheScreen();
+  });
+
+  it("acts on the asked month, not on the one open on Mês", async () => {
+    const { user } = await renderSection({ due_date: "2026-10-10", overdue: true }, "2026-10");
+
+    expect(await screen.findByText("Só em outubro")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Pagar em outra data ou valor" }));
+
+    expect(router.replace).toHaveBeenLastCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: "bill-1", month: "2026-10" },
+    });
+  });
+
+  it("offers no payment on a skipped month", async () => {
+    await renderSection({ skipped: true });
+
+    await screen.findByText("Só em novembro");
+    expect(screen.queryByRole("button", { name: "Pagar em outra data ou valor" })).not.toBeOnTheScreen();
   });
 
   it("shows nothing once the month is paid", async () => {
