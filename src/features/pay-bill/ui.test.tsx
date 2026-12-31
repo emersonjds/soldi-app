@@ -456,7 +456,7 @@ describe("PayAmountSheet on another date", () => {
     expect(screen.getByRole("radio", { name: "dezembro" })).toBeChecked();
     expect(screen.getByText("Quando vai pagar?")).toBeOnTheScreen();
     expect(screen.getByText("Paga a conta de dezembro. O dinheiro sai em 04/01/2027.")).toBeOnTheScreen();
-    await user.press(screen.getByRole("button", { name: "Marcar para 04/01/2027" }));
+    await user.press(screen.getByRole("button", { name: "Marcar para 04/01" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {

@@ -40,9 +40,15 @@ export const slashDate = (date: string) => `${dayMonth(date)}/${date.slice(0, 4)
 export const dayMonthSeen = (date: string, viewing: string) =>
   date.slice(0, 4) === viewing.slice(0, 4) ? dayMonth(date) : slashDate(date);
 
-/** `2027-01` from `2026-12` → `janeiro`; the year shows from twelve months away; ported from web. */
-export const nearMonth = (month: string, from: string) =>
-  addMonths(from, -12) < month && month < addMonths(from, 12) ? monthName(month) : monthLong(month);
+/** No other month of its name sits between the two, so the year can stay out; ported from web. */
+const isNear = (date: string, from: string) =>
+  addMonths(from, -12) < date.slice(0, 7) && date.slice(0, 7) < addMonths(from, 12);
+
+/** `2027-01` from `2026-12` → `janeiro`; `2027-12` → `dezembro de 2027`. */
+export const nearMonth = (month: string, from: string) => (isNear(month, from) ? monthName(month) : monthLong(month));
+
+/** `2027-01-04` from `2026-12` → `04/01`; `2027-12-04` → `04/12/2027`. */
+export const nearDay = (date: string, from: string) => (isNear(date, from) ? dayMonth(date) : slashDate(date));
 
 /** The latest date the API takes for an entry. */
 export const LAST_DATE = "2100-12-31";
