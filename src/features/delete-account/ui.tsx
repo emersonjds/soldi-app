@@ -49,7 +49,7 @@ export const DeleteAccountSheet = ({ onClose }: { onClose: () => void }) => {
         disabled={!password || deleteAccount.isPending}
         onPress={() => deleteAccount.mutate(password)}
       >
-        {deleteAccount.isPending ? <ActivityIndicator colorClassName="accent-white" /> : null}
+        {deleteAccount.isPending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
         <Text className="text-base leading-6 font-semibold">Excluir conta</Text>
       </Button>
     </ScrollView>
