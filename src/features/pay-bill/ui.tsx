@@ -137,7 +137,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
         .mutateAsync({ billId: row.bill_id, month })
         .catch(() => useToastStore.getState().show({ message: PAY_FAILED, tone: "error" }));
     useToastStore.getState().show({
-      message: `${row.is_card ? "Fatura" : `${row.name} de ${nearMonth(month, rowMonth)}`} marcada para ${dayMonthSeen(date, month)}`,
+      message: `${row.is_card ? "Fatura" : `${row.name} de ${nearMonth(month, rowMonth)}`} marcada para ${nearDay(date, rowMonth)}`,
       onUndo: () => void undo(),
     });
   };
@@ -185,7 +185,11 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
         {question ? (
           <MonthQuestion kind={kind} options={question.options} chosen={month} onChoose={setChosenMonth} />
         ) : null}
-        <PaidMonthNote kind={kind} month={waiting ? undefined : month} date={date} />
+        <PaidMonthNote
+          kind={kind}
+          month={(question || month !== dateMonth) && !waiting ? month : undefined}
+          date={date}
+        />
       </View>
       <AmountKeypad amountCents={amountCents} onChange={setTypedCents} />
       <View className="gap-2">

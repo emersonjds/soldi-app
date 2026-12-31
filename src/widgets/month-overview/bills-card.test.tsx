@@ -162,7 +162,12 @@ describe("BillsCard", () => {
     expect(await screen.findByText("Conta de outubro · Marcada para 20/11")).toBeOnTheScreen();
     expect(screen.getByText("Fatura de outubro · Marcada para 20/11")).toBeOnTheScreen();
     expect(screen.getByText("Vence dia 15/11")).toBeOnTheScreen();
-    await user.press(screen.getAllByRole("button", { name: `Abrir ${internet.name}` })[0]);
+    expect(screen.getByRole("button", { name: `Abrir ${internet.name}` })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Ver fatura Visa de outubro" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: `Desfazer pagamento marcado para 20/11, ${internet.name} de outubro` }),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: `Abrir ${internet.name} de outubro` }));
 
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/bills/[id]/edit",

@@ -1,7 +1,7 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
@@ -435,6 +435,18 @@ describe("PayAmountSheet on another date", () => {
     return { onClose, user, pick };
   };
 
+  it("announces the date's own month only while the question is on screen", async () => {
+    mockGet({ "2027-01": [january] });
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const { user, pick } = await openSheet();
+    expect(announce).not.toHaveBeenCalled();
+
+    await pick("2027-01-04");
+    await user.press(await screen.findByRole("radio", { name: "janeiro" }));
+
+    expect(announce).toHaveBeenLastCalledWith("Paga a conta de janeiro. O dinheiro sai em 04/01/2027.");
+  });
+
   it("bounds the picker by the opening date and 2100", async () => {
     mockGet();
     const { user } = await openSheet();
@@ -463,7 +475,7 @@ describe("PayAmountSheet on another date", () => {
       params: { path: { id: "bill-1" }, query: { month: "2026-12" } },
       body: { date: "2027-01-04", amount: "90.00" },
     });
-    expect(screen.getByText("Gás de dezembro marcada para 04/01/2027")).toBeOnTheScreen();
+    expect(screen.getByText("Gás de dezembro marcada para 04/01")).toBeOnTheScreen();
   });
 
   it("pays the other month with its amount, and Desfazer removes that month's payment", async () => {
