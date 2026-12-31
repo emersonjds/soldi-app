@@ -1,7 +1,7 @@
 import { Pressable } from "react-native";
 
 import type { Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
+import { nearMonth, todayISO } from "@/shared/lib/date";
 import { ListRow } from "@/shared/ui/list-row";
 import { Money } from "@/shared/ui/money";
 
@@ -21,6 +21,12 @@ export const seriesBadge = (series: Schemas["TransactionSeries"]) =>
 const captionOf = ({ kind, series }: Schemas["Transaction"]) =>
   series ? `${KIND_LABEL[kind]} · ${seriesBadge(series)}` : KIND_LABEL[kind];
 
+/** D69: the month a payment settles, when it is not the month of its date. */
+const settledCaption = ({ bill_month, category, date }: Schemas["Transaction"]) =>
+  bill_month && !date.startsWith(bill_month)
+    ? ` · ${category.is_card_group ? "Fatura" : "Conta"} de ${nearMonth(bill_month, date)}`
+    : "";
+
 const toneOf = ({ kind }: Schemas["Transaction"], future: boolean) => {
   if (future) return "muted";
   return kind === "income" ? "income" : "neutral";
@@ -39,7 +45,7 @@ export const TransactionRow = ({ transaction, onPress }: TransactionRowProps) =>
       icon={transaction.category.icon}
       color={transaction.category.color}
       title={transaction.note || transaction.category.name}
-      caption={future ? "Previsto" : captionOf(transaction)}
+      caption={`${future ? "Previsto" : captionOf(transaction)}${settledCaption(transaction)}`}
       muted={future}
       trailing={<Money amount={transaction.amount} tone={toneOf(transaction, future)} />}
     />
