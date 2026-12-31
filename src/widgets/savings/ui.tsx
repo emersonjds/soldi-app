@@ -8,7 +8,7 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { cofrinhoName, useCofrinhos } from "@/entities/cofrinho/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import type { Schemas } from "@/shared/api/client";
-import { dayMonth, monthShort } from "@/shared/lib/date";
+import { dayMonth, monthShort, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { formatPct } from "@/shared/lib/percent";
 import { cents, fromCents } from "@/shared/lib/tier";
@@ -43,8 +43,10 @@ const PRIMARY = "h-11 flex-1 rounded-xl bg-brand active:bg-brand-hover";
 
 const createCofrinho = () => router.push("/cofrinhos/new");
 
-const goalCaption = ({ parent, deadline, overdue }: Cofrinho) => {
+/** The server marks `overdue` only with a target. */
+const goalCaption = ({ parent, target, deadline, overdue }: Cofrinho) => {
   if (parent) return "Guardado fora dos cofrinhos";
+  if (deadline && !target && deadline < todayISO()) return `Prazo vencido em ${monthShort(deadline)}`;
   return deadline && !overdue ? `Até ${monthShort(deadline)}` : "";
 };
 
