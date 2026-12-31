@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { useCofrinhos } from "@/entities/cofrinho/model";
+import { cofrinhoName, useCofrinhos } from "@/entities/cofrinho/model";
 import type { Schemas } from "@/shared/api/client";
 import { formatPct } from "@/shared/lib/percent";
 import { Card } from "@/shared/ui/card";
@@ -14,7 +14,7 @@ import { Text } from "@/shared/ui/text";
 
 const CofrinhoLine = ({ cofrinho }: { cofrinho: Schemas["Cofrinho"] }) => (
   <View className="gap-1">
-    <Text className="text-label-md font-semibold text-foreground">{cofrinho.name}</Text>
+    <Text className="text-label-md font-semibold text-foreground">{cofrinhoName(cofrinho)}</Text>
     {cofrinho.progress_pct ? (
       <Progress
         value={Math.min(Number(cofrinho.progress_pct), 100)}
