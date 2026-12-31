@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { api, type Schemas } from "@/shared/api/client";
-import { createWrapper } from "@/shared/testing/providers";
+import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import { MoveCofrinhoById } from "./ui";
 
@@ -217,6 +217,23 @@ describe("MoveCofrinhoById", () => {
     expect(await screen.findByText("Sem internet")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Guardar em Reserva de emergência")).toBeOnTheScreen();
+  });
+
+  it("stays open when the resgate empties Reserva Livre and the list drops it", async () => {
+    jest.spyOn(api, "GET").mockResolvedValue({ data: listed, error: undefined, response: new Response() });
+    const queryClient = createTestQueryClient();
+    await render(<MoveCofrinhoById cofrinhoId="cat-Economia" action="withdraw" onClose={jest.fn()} />, {
+      wrapper: createWrapper(queryClient),
+    });
+    expect(await screen.findByText("Resgatar de Reserva Livre")).toBeOnTheScreen();
+
+    await act(async () => {
+      queryClient.setQueryData(["cofrinhos", "2026-11"], cofrinhosMockFixture);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(screen.getByText("Resgatar de Reserva Livre")).toBeOnTheScreen();
+    expect(screen.queryByText("Cofrinho não encontrado")).not.toBeOnTheScreen();
   });
 
   it("says the cofrinho is gone when it is no longer listed, and closes", async () => {
