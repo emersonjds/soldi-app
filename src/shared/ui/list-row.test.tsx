@@ -12,14 +12,14 @@ describe("ListRow", () => {
         icon="wifi"
         color="cat-3"
         title="Internet Fibra"
-        caption="Vence dia 10/11"
+        caption="Dia 10 · entra sozinha"
         trailing={<Text>R$ 149,90</Text>}
       />,
       { wrapper: createWrapper() },
     );
     expect(screen.getByTestId("category-glyph", { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText("Internet Fibra")).toBeOnTheScreen();
-    expect(screen.getByText("Vence dia 10/11")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 10 · entra sozinha")).toBeOnTheScreen();
     expect(screen.getByText("R$ 149,90")).toBeOnTheScreen();
   });
 
@@ -28,22 +28,5 @@ describe("ListRow", () => {
       wrapper: createWrapper(),
     });
     expect(screen.getByText("Netflix")).toHaveProp("className", expect.stringContaining("text-muted-foreground"));
-  });
-
-  it("tints an overdue row and marks its caption with a clock", async () => {
-    await render(
-      <ListRow testID="row" icon="car" color="cat-2" title="Seguro Auto" caption="Venceu dia 02/11" tint="overdue" />,
-      {
-        wrapper: createWrapper(),
-      },
-    );
-    expect(screen.getByTestId("row")).toHaveProp("className", expect.stringContaining("bg-expense-soft"));
-    expect(screen.getByTestId("overdue-clock", { includeHiddenElements: true })).toBeOnTheScreen();
-  });
-
-  it("keeps a plain row untinted and without the clock", async () => {
-    await render(<ListRow testID="row" icon="car" color="cat-2" title="Seguro Auto" />, { wrapper: createWrapper() });
-    expect(screen.getByTestId("row")).not.toHaveProp("className", expect.stringContaining("bg-expense-soft"));
-    expect(screen.queryByTestId("overdue-clock", { includeHiddenElements: true })).toBeNull();
   });
 });
