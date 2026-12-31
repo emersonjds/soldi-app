@@ -212,11 +212,44 @@ describe("EditTransactionSheet of a bill payment", () => {
     );
   });
 
-  it.each<[string, Server]>([
-    ["a fatura", { bills: [{ ...gas, closing_day: 28 }] }],
-    ["an archived conta", { bills: [] }],
-  ])("keeps Excluir and its toast for %s", async (_what, server) => {
-    const get = mockGet(server);
+  describe("a fatura's payment", () => {
+    const card = { ...gas, closing_day: 28 };
+
+    it.each([
+      ["2026-12-30", /^R\$\s90,00 passou para a fatura de janeiro$/],
+      ["2026-12-03", /^Pagamento desfeito$/],
+    ])("deleted on %s says where the money went", async (today, message) => {
+      jest.setSystemTime(new Date(`${today}T12:00:00`));
+      mockGet({ bills: [card] });
+      const remove = jest.spyOn(api, "DELETE").mockReturnValue(ok(undefined));
+      const { user } = await openSheet({ ...payment, date: "2026-12-02" });
+      await user.press(await screen.findByRole("button", { name: "Excluir lançamento" }));
+
+      expect(useToastStore.getState().toast?.message).toMatch(message);
+      expect(remove).not.toHaveBeenCalled();
+      await user.press(await screen.findByRole("button", { name: "Desfazer" }));
+      await act(() => jest.advanceTimersByTime(TOAST_MS * 2));
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it("says the delete failed", async () => {
+      mockGet({ bills: [card] });
+      jest.spyOn(api, "DELETE").mockResolvedValue(refusal(500, "internal"));
+      const { user } = await openSheet();
+      await user.press(await screen.findByRole("button", { name: "Excluir lançamento" }));
+      await act(() => useToastStore.getState().toast?.onExpire?.());
+
+      await waitFor(() =>
+        expect(useToastStore.getState().toast).toEqual({
+          message: "Não foi possível excluir o lançamento.",
+          tone: "error",
+        }),
+      );
+    });
+  });
+
+  it("keeps Excluir and its toast for an archived conta", async () => {
+    const get = mockGet({ bills: [] });
     const { user } = await openSheet();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/api/bills", expect.anything()));
     await act(() => jest.advanceTimersByTime(0));

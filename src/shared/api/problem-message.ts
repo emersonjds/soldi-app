@@ -4,7 +4,6 @@ import { ApiError } from "./client";
 const RULE_COPY = new Map(
   Object.entries({
     "duplicate-name": "Já existe um cofrinho com esse nome.",
-    "fatura-paid": "Essa fatura já foi paga.",
     "insufficient-cofrinho": "O cofrinho ficaria negativo.",
     "archived-cofrinho": "Esse cofrinho está arquivado.",
     "before-opening-date": "A data é anterior à abertura da conta.",
