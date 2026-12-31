@@ -361,8 +361,10 @@ describe("EditBillSheet", () => {
       .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
     const { user, onClose } = await renderSheet(rent);
 
-    expect(screen.queryByText("Excluir esta conta fixa")).toBeOnTheScreen();
-    await user.press(screen.getByRole("button", { name: "Excluir esta conta fixa" }));
+    expect(
+      screen.getByText("Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos."),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Excluir conta de todos os meses" }));
 
     expect(onClose).toHaveBeenCalled();
     expect(useToastStore.getState().pendingIds.has("bill-1")).toBe(true);
@@ -381,7 +383,7 @@ describe("EditBillSheet", () => {
     const remove = jest.spyOn(api, "DELETE");
     const { user } = await renderSheet(rent);
 
-    await user.press(screen.getByRole("button", { name: "Excluir esta conta fixa" }));
+    await user.press(screen.getByRole("button", { name: "Excluir conta de todos os meses" }));
     await act(async () => useToastStore.getState().toast?.onUndo?.());
 
     expect(useToastStore.getState().pendingIds.has("bill-1")).toBe(false);
@@ -394,7 +396,7 @@ describe("EditBillSheet", () => {
     jest.spyOn(api, "DELETE").mockResolvedValue(refusal);
     const { user } = await renderSheet(rent);
 
-    await user.press(screen.getByRole("button", { name: "Excluir esta conta fixa" }));
+    await user.press(screen.getByRole("button", { name: "Excluir conta de todos os meses" }));
     await act(async () => useToastStore.getState().toast?.onExpire?.());
 
     await waitFor(() =>
