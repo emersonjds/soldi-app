@@ -108,3 +108,13 @@ No dialog: undo over confirm, and single entries already delete at once with `De
 12. Simulator never shows `Essa fatura já foi paga.`
 13. No `vencidas` counter; all-deleted month shows `Nada a pagar neste mês` and no `0 de 0` pill.
 14. 375/1024/1280/1440: no clipping, targets >= 44 px, light and dark; state readable in greyscale.
+
+## Review outcome
+
+Fixed: the paid fatura screen links `Ajustar valor pago`, because the amount nested in a list row is out of VoiceOver's reach; the removal toast never names more than the fatura's total; `✓ Pago` tapped after its due day came opens the payment instead of deleting it; a removed fatura's pay link opens its card.
+
+Accepted:
+- A series of purchases announces only the first fatura it changes.
+- The removal toast also shows when the part paid fatura had nothing left to move but the deleted payment.
+- A settled conta's sheet says `Excluir só de <mês>`, the same words as before its day; only a fatura's payment says `Excluir lançamento`.
+- The row seen before a payment is kept for the session, since `Desfazer` twice in a row still needs it.
