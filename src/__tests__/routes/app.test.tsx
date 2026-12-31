@@ -29,6 +29,7 @@ import CardsScreen from "@/app/cards";
 import EditCardScreen from "@/app/cards/[id]/edit";
 import FaturaScreen from "@/app/cards/[id]/index";
 import NewCardScreen from "@/app/cards/new";
+import CofrinhoMovementsScreen from "@/app/cofrinhos/[id]/movements";
 import SaveToCofrinhoScreen from "@/app/cofrinhos/[id]/save";
 import WithdrawFromCofrinhoScreen from "@/app/cofrinhos/[id]/withdraw";
 import NewCofrinhoScreen from "@/app/cofrinhos/new";
@@ -48,7 +49,7 @@ import { monthViewFixture } from "@/entities/month/fixtures";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { categoryReportMockFixture } from "@/entities/report/fixtures";
 import { useLockStore } from "@/entities/session/lock";
-import { transactionsMockFixture } from "@/entities/transaction/fixtures";
+import { savingsEntriesFixture, transactionsMockFixture } from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 
 jest.mock("@/global.css", () => ({}));
@@ -227,6 +228,7 @@ const appRoutes = {
   "cards/new": NewCardScreen,
   "reminders-prompt": RemindersPromptScreen,
   "cofrinhos/new": NewCofrinhoScreen,
+  "cofrinhos/[id]/movements": CofrinhoMovementsScreen,
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
   onboarding: OnboardingScreen,
@@ -1433,6 +1435,28 @@ describe("bill sheet routes", () => {
 
     // The root cover sits under a native form sheet, so the sheet screen carries its own.
     expect(screen.getAllByTestId("privacy-cover")).toHaveLength(2);
+  });
+
+  it("opens a cofrinho's history from its card on Economia", async () => {
+    mockApi({ "/api/cofrinhos/{category_id}/movements": [savingsEntriesFixture.deposit] });
+    const router = await renderRouter(appRoutes, { initialUrl: "/savings" });
+
+    await fireEvent.press(await screen.findByRole("link", { name: "Movimentos de Viagem" }));
+
+    expect(await screen.findByText(/^09\/11/)).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/cofrinhos/cof-Viagem/movements");
+  });
+
+  it("keeps a deep link to a cofrinho's history behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    const getSpy = mockApi({ "/api/cofrinhos/{category_id}/movements": [savingsEntriesFixture.deposit] });
+
+    await renderRouter(appRoutes, { initialUrl: "/cofrinhos/cof-Viagem/movements" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByText(/^09\/11/)).not.toBeOnTheScreen();
+    expect(getSpy).not.toHaveBeenCalledWith("/api/cofrinhos/{category_id}/movements", expect.anything());
   });
 
   it("closes a cold deep link to a cofrinho sheet onto Economia", async () => {
