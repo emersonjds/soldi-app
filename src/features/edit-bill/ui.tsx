@@ -30,9 +30,15 @@ const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
 const INPUT = "h-12 rounded-xl";
 
 /** Add (no `bill`) or edit a recurring bill; an existing one can be paused, resumed or excluded. */
-type EditBillSheetProps = { bill?: Bill; prefill?: BillPrefill; onClose: () => void; onCreated?: () => void };
+type EditBillSheetProps = {
+  bill?: Bill;
+  month?: string;
+  prefill?: BillPrefill;
+  onClose: () => void;
+  onCreated?: () => void;
+};
 
-export const EditBillSheet = ({ bill, prefill, onClose, onCreated }: EditBillSheetProps) => {
+export const EditBillSheet = ({ bill, month, prefill, onClose, onCreated }: EditBillSheetProps) => {
   const { form, onSubmit, setActive, onDelete, pending, submitError } = useEditBillForm(
     bill,
     onClose,
@@ -68,7 +74,7 @@ export const EditBillSheet = ({ bill, prefill, onClose, onCreated }: EditBillShe
       </View>
       <ScrollView className="flex-1" contentContainerClassName="gap-5 p-4 pb-8" keyboardShouldPersistTaps="handled">
         <SheetHeader title={bill ? "Editar conta fixa" : "Nova conta fixa"} onClose={onClose} />
-        {bill ? <ThisMonth bill={bill} onClose={onClose} /> : null}
+        {bill ? <ThisMonth bill={bill} month={month} onClose={onClose} /> : null}
         <View className="gap-2">
           <SectionLabel>Nome</SectionLabel>
           <Controller
@@ -261,18 +267,29 @@ export const EditBillSheet = ({ bill, prefill, onClose, onCreated }: EditBillShe
           </Button>
         ) : null}
         {bill ? (
-          <Button variant="ghost" className="h-11" disabled={pending} onPress={() => onDelete(bill.id)}>
-            <Text className="font-semibold text-destructive">Excluir esta conta fixa</Text>
-          </Button>
+          <View>
+            <Button variant="ghost" className="h-11" disabled={pending} onPress={() => onDelete(bill.id)}>
+              <Text className="font-semibold text-destructive">Excluir conta de todos os meses</Text>
+            </Button>
+            <Text className="text-center text-sm leading-5 text-muted-foreground">
+              Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos.
+            </Text>
+          </View>
         ) : null}
       </ScrollView>
     </View>
   );
 };
 
-/** The edit form-sheet route's body: the bill of `id` from the bills query. */
-export const EditBillById = ({ id, onClose }: { id: string; onClose: () => void }) => {
+type EditBillByIdProps = { id: string; month?: string; onClose: () => void };
+
+/** The edit form-sheet route's body: the bill of `id` from the bills query, its "Só em {mês}" on `month`. */
+export const EditBillById = ({ id, month, onClose }: EditBillByIdProps) => {
   const bills = useBills();
   const bill = bills.data?.find((candidate) => candidate.id === id);
-  return bill ? <EditBillSheet bill={bill} onClose={onClose} /> : <BillLookup query={bills} onClose={onClose} />;
+  return bill ? (
+    <EditBillSheet bill={bill} month={month} onClose={onClose} />
+  ) : (
+    <BillLookup query={bills} onClose={onClose} />
+  );
 };

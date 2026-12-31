@@ -6,6 +6,7 @@ import {
   CreditCard,
   type LucideIcon,
   ReceiptText,
+  SunMoon,
   Tags,
   Thermometer,
   Trash2,
@@ -14,6 +15,7 @@ import {
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { APPEARANCE_LABELS, useAppearanceStore } from "@/entities/appearance/model";
 import { useSession, useSignOut } from "@/entities/session/model";
 import { useSettings } from "@/entities/settings/model";
 import { RemindersSettings } from "@/features/bill-reminders/ui";
@@ -51,12 +53,12 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </View>
 );
 
-// ponytail: Cor do app joins when its screen ships.
 /** Ajustes: grouped rows to each settings screen, Sair and the app version. */
 export const SettingsMenu = () => {
   const session = useSession();
   const settings = useSettings();
   const signOut = useSignOut();
+  const appearance = useAppearanceStore((state) => state.choice);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   return (
@@ -74,6 +76,14 @@ export const SettingsMenu = () => {
             title="Faixas e saldo inicial"
             caption={settings.data && `Crítico abaixo de ${formatBRL(settings.data.tier_red)}`}
             onPress={() => router.push("/thermometer")}
+          />
+        </Section>
+        <Section title="Aparência">
+          <MenuRow
+            icon={SunMoon}
+            title="Aparência"
+            caption={APPEARANCE_LABELS[appearance]}
+            onPress={() => router.push("/settings/appearance")}
           />
         </Section>
         <Section title="Lembretes">

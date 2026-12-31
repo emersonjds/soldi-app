@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Receipt } from "lucide-react-native";
 import { View } from "react-native";
 
+import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { groupByDay, recentDays } from "@/entities/transaction/day-groups";
 import { useTransactions } from "@/entities/transaction/model";
@@ -23,6 +24,7 @@ const openTransaction = (transaction: Schemas["Transaction"]) =>
 export const TransactionsCard = ({ month }: { month: string }) => {
   const transactionsQuery = useTransactions(month);
   const monthQuery = useMonth(month);
+  const categories = useCategories();
 
   if (transactionsQuery.isError)
     return (
@@ -65,7 +67,12 @@ export const TransactionsCard = ({ month }: { month: string }) => {
             className="rounded-md bg-muted px-2"
           />
           {group.transactions.map((transaction) => (
-            <TransactionRow key={transaction.id} transaction={transaction} onPress={openTransaction} />
+            <TransactionRow
+              key={transaction.id}
+              transaction={transaction}
+              categories={categories.data}
+              onPress={openTransaction}
+            />
           ))}
         </View>
       ))}

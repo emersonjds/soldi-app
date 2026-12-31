@@ -67,7 +67,9 @@ bash scripts/device-check.sh sign-in
 - `.maestro/month.yaml`: Mês reaches novembro de 2026 with the seeded balance, moves to dezembro and back, and Sair returns to sign-in.
 - `.maestro/lancar.yaml`: Lançar types an amount, picks the seeded category and saves back to Mês.
 - `.maestro/relaunch-lock.yaml`: signs in, enrolls Face ID, relaunches with the stored session, meets the Face ID prompt, matches and lands on Mês. Run it through `scripts/device-check.sh`, which serves the Face ID calls.
-- `.maestro/bills.yaml`: Contas fixas from Mês "Ver todas" with the seeded Aluguel (fixed) and Luz (variable); Luz's Pagar opens the amount sheet; Nova conta fixa creates Internet, whose Pagar flips to Pago and back.
+- `.maestro/bills.yaml`: On Mês, Luz unpaid and Aluguel paid each leave the month and come back with Desfazer; Contas fixas from Mês "Ver todas" with the seeded Aluguel (fixed) and Luz (variable); Luz's Pagar opens the amount sheet; Nova conta fixa creates Internet, whose Pagar flips to Pago and back.
+- `.maestro/pay-any-date.yaml`: Contas fixas pays Aluguel dated on next month's 5th, answers which month it settles, reads "Marcada para", and finds it in next month's Mês as this month's bill. Dates come from the device's today.
+- `.maestro/appearance.yaml`: Ajustes opens Aparência, Escuro applies on the tap and captions the row; a relaunch, unlocked with Face ID, still reads Escuro and shows Mês in dark. Run it through `scripts/device-check.sh`, which serves the Face ID calls.
 
 Every UI card adds `.maestro/<feature>.yaml`. Assert on visible text and accessibility labels (or a `testID` when there is no text), never on screenshots. Flows start with `clearKeychain` and `launchApp: clearState: true`: the session cookie lives in the keychain, and without a stored session the Face ID gate does not show.
 
