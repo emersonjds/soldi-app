@@ -1,7 +1,8 @@
-import { Redirect, Stack, useSegments } from "expo-router";
+import { DefaultTheme, Redirect, Stack, ThemeProvider, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCSSVariable } from "uniwind";
+import { useCSSVariable, useUniwind } from "uniwind";
 
+import { applyStoredAppearance } from "@/entities/appearance/model";
 import { homeFor, useSession } from "@/entities/session/model";
 import { showRemindersInForeground, useOpenTappedReminder } from "@/features/bill-reminders/model";
 import { AppProviders } from "@/widgets/app-shell/app-providers";
@@ -18,6 +19,7 @@ const FORM_SHEET = {
 };
 
 showRemindersInForeground();
+applyStoredAppearance();
 
 /** An account that never onboarded reaches nothing but onboarding, whatever link opened the app. */
 const OnboardingGate = () => {
@@ -28,48 +30,70 @@ const OnboardingGate = () => {
 };
 
 export default function RootLayout() {
-  const [card] = useCSSVariable(["--color-card"]);
+  const { theme } = useUniwind();
+  const [primary, background, card, text, border, notification] = useCSSVariable([
+    "--color-primary",
+    "--color-background",
+    "--color-card",
+    "--color-foreground",
+    "--color-border",
+    "--color-destructive",
+  ]);
   useOpenTappedReminder();
   const nativeHeader = {
     headerShown: true,
     headerTransparent: false,
-    headerStyle: { backgroundColor: String(card) },
     headerBackButtonDisplayMode: "minimal" as const,
     headerTitleStyle: { fontFamily: "Inter_600SemiBold", fontSize: 18 },
+  };
+  const navigationTheme = {
+    dark: theme === "dark",
+    fonts: DefaultTheme.fonts,
+    colors: {
+      primary: String(primary),
+      background: String(background),
+      card: String(card),
+      text: String(text),
+      border: String(border),
+      notification: String(notification),
+    },
   };
   return (
     <>
       <AppProviders>
-        <StatusBar style="dark" />
-        <OnboardingGate />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
-          <Stack.Screen name="account/change-password" options={FORM_SHEET} />
-          <Stack.Screen name="account/delete" options={FORM_SHEET} />
-          <Stack.Screen name="add-transaction" options={FORM_SHEET} />
-          <Stack.Screen name="bills" options={{ ...nativeHeader, title: "Contas fixas" }} />
-          <Stack.Screen name="cards" options={{ ...nativeHeader, title: "Cartões" }} />
-          <Stack.Screen name="categories" options={{ ...nativeHeader, title: "Categorias" }} />
-          <Stack.Screen name="categories/new" options={FORM_SHEET} />
-          <Stack.Screen name="categories/[id]/edit" options={FORM_SHEET} />
-          <Stack.Screen name="cards/[id]/index" options={{ ...nativeHeader, title: "Fatura" }} />
-          <Stack.Screen name="cards/new" options={FORM_SHEET} />
-          <Stack.Screen name="cards/[id]/edit" options={FORM_SHEET} />
-          <Stack.Screen name="can-i-afford" options={{ ...nativeHeader, title: "Posso comprar isso?" }} />
-          <Stack.Screen name="bills/new" options={FORM_SHEET} />
-          <Stack.Screen name="bills/[id]/edit" options={FORM_SHEET} />
-          <Stack.Screen name="bills/[id]/pay" options={FORM_SHEET} />
-          <Stack.Screen name="bills/[id]/month" options={FORM_SHEET} />
-          <Stack.Screen name="cofrinhos/new" options={FORM_SHEET} />
-          <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
-          <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
-          <Stack.Screen name="reminders-prompt" options={{ ...FORM_SHEET, sheetAllowedDetents: [0.45] }} />
-          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
-          <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
-          <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
-          <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
-        </Stack>
+        <StatusBar style="auto" />
+        <ThemeProvider value={navigationTheme}>
+          <OnboardingGate />
+          <Stack screenOptions={{ headerShown: false, statusBarStyle: theme === "dark" ? "light" : "dark" }}>
+            <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
+            <Stack.Screen name="account/change-password" options={FORM_SHEET} />
+            <Stack.Screen name="account/delete" options={FORM_SHEET} />
+            <Stack.Screen name="add-transaction" options={FORM_SHEET} />
+            <Stack.Screen name="bills" options={{ ...nativeHeader, title: "Contas fixas" }} />
+            <Stack.Screen name="cards" options={{ ...nativeHeader, title: "Cartões" }} />
+            <Stack.Screen name="categories" options={{ ...nativeHeader, title: "Categorias" }} />
+            <Stack.Screen name="categories/new" options={FORM_SHEET} />
+            <Stack.Screen name="categories/[id]/edit" options={FORM_SHEET} />
+            <Stack.Screen name="cards/[id]/index" options={{ ...nativeHeader, title: "Fatura" }} />
+            <Stack.Screen name="cards/new" options={FORM_SHEET} />
+            <Stack.Screen name="cards/[id]/edit" options={FORM_SHEET} />
+            <Stack.Screen name="can-i-afford" options={{ ...nativeHeader, title: "Posso comprar isso?" }} />
+            <Stack.Screen name="bills/new" options={FORM_SHEET} />
+            <Stack.Screen name="bills/[id]/edit" options={FORM_SHEET} />
+            <Stack.Screen name="bills/[id]/pay" options={FORM_SHEET} />
+            <Stack.Screen name="bills/[id]/month" options={FORM_SHEET} />
+            <Stack.Screen name="cofrinhos/new" options={FORM_SHEET} />
+            <Stack.Screen name="cofrinhos/[id]/save" options={FORM_SHEET} />
+            <Stack.Screen name="cofrinhos/[id]/withdraw" options={FORM_SHEET} />
+            <Stack.Screen name="reminders-prompt" options={{ ...FORM_SHEET, sheetAllowedDetents: [0.45] }} />
+            <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
+            <Stack.Screen name="settings/appearance" options={{ ...nativeHeader, title: "Aparência" }} />
+            <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
+            <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
+            <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
+          </Stack>
+        </ThemeProvider>
       </AppProviders>
       <PrivacyCover />
     </>
