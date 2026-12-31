@@ -35,6 +35,7 @@ import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
 import OnboardingScreen from "@/app/onboarding";
 import RemindersPromptScreen from "@/app/reminders-prompt";
+import AppearanceScreen from "@/app/settings/appearance";
 import EraseTransactionsScreen from "@/app/settings/erase-transactions";
 import ThermometerScreen from "@/app/thermometer";
 import TourScreen from "@/app/tour";
@@ -229,6 +230,7 @@ const appRoutes = {
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
   onboarding: OnboardingScreen,
+  "settings/appearance": AppearanceScreen,
   "settings/erase-transactions": EraseTransactionsScreen,
   thermometer: ThermometerScreen,
   tour: TourScreen,
@@ -1071,6 +1073,36 @@ describe("termômetro route", () => {
 
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByText("Crítico abaixo de")).not.toBeOnTheScreen();
+  });
+});
+
+describe("aparência route", () => {
+  beforeEach(() => useAppearanceStore.getState().choose("light"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("applies the tap at once and shows the new choice in Ajustes on the way back", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Aparência, Claro" }));
+    expect(router.getPathname()).toBe("/settings/appearance");
+    await fireEvent.press(await screen.findByRole("radio", { name: "Escuro" }));
+    expect(jest.mocked(SecureStore).setItem).toHaveBeenLastCalledWith("soldi-appearance", "dark", expect.anything());
+    await act(() => navigation.back());
+
+    expect(router.getPathname()).toBe("/settings");
+    expect(await screen.findByRole("button", { name: "Aparência, Escuro" })).toBeOnTheScreen();
+  });
+
+  it("keeps a deep link to Aparência behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/settings/appearance" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByRole("radio")).not.toBeOnTheScreen();
   });
 });
 

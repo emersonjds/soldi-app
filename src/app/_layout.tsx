@@ -88,6 +88,7 @@ export default function RootLayout() {
             <Stack.Screen name="reminders-prompt" options={{ ...FORM_SHEET, sheetAllowedDetents: [0.45] }} />
             <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
             <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
+            <Stack.Screen name="settings/appearance" options={{ ...nativeHeader, title: "Aparência" }} />
             <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
             <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
             <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
