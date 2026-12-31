@@ -164,10 +164,6 @@ export const EditCategorySheet = ({ category, onClose, onSaved, ...start }: Edit
         </View>
       ) : null}
 
-      {level === "subcategory" && parent ? (
-        <Text className="text-body-md text-muted-foreground">{`Usa a cor de ${parent.name}`}</Text>
-      ) : null}
-
       <View className="gap-2">
         <SectionLabel>Ícone</SectionLabel>
         <View className="flex-row flex-wrap gap-2">

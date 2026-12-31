@@ -32,7 +32,7 @@ describe("problemMessage", () => {
     ["category-has-bills", "Uma conta fixa usa esta categoria: ela não vira Diário."],
     ["category-has-card-entries", "Tem compras no cartão nesta categoria: ela fica em Diário."],
     ["color-taken", "Outra categoria deste tipo já usa essa cor."],
-    ["palette-full", "As 24 cores já estão em uso neste tipo."],
+    ["palette-full", "Limite de 24 categorias principais neste tipo. Crie como subcategoria ou exclua uma."],
   ])("says the %s rule in fixed copy", (slug, copy) => {
     expect(problemMessage(rule(slug), FALLBACK)).toBe(copy);
   });

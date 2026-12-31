@@ -117,7 +117,7 @@ describe("EditCategorySheet", () => {
     await user.type(screen.getByLabelText("Nome"), "Feira");
     await user.press(await screen.findByRole("button", { name: "Mercado" }));
 
-    expect(screen.getByText("Usa a cor de Mercado")).toBeOnTheScreen();
+    expect(screen.queryByText(/cor de/)).toBeNull();
     expect(previewClassName("circle-dashed")).toContain("bg-cat-3");
     expect(screen.queryByText("Tipo")).not.toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Hortifruti" })).not.toBeOnTheScreen();
@@ -149,7 +149,7 @@ describe("EditCategorySheet", () => {
     const { user } = await renderSheet({ initialParentId: "id-Economia" });
 
     await user.type(screen.getByLabelText("Nome"), "Viagem");
-    expect(await screen.findByText("Usa a cor de Economia")).toBeOnTheScreen();
+    await screen.findByText("Economia");
     await user.press(screen.getByText("Criar"));
 
     await waitFor(() =>
