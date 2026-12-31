@@ -200,6 +200,22 @@ describe("BillPayPill", () => {
     });
   });
 
+  it("opens the payment instead of undoing it when the due day came with the row on screen", async () => {
+    beforeDueDay();
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const { user } = await renderPill({ paid: true, payment_date: "2026-11-03", transaction_id: "tx-net" });
+    const pill = screen.getByRole("button", { name: "Pago, Internet: desfazer pagamento" });
+
+    jest.setSystemTime(new Date(2026, 11, 5, 12));
+    await user.press(pill);
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-net", month: "2026-11" },
+    });
+  });
+
   it("says so when an undone payment's month, removed before it, does not leave again", async () => {
     beforeDueDay();
     jest.spyOn(api, "POST").mockResolvedValue(paidReply);
@@ -956,12 +972,23 @@ describe("PayBillById", () => {
   it.each([
     ["the month has no such conta", []],
     ["the paid row names no entry yet", [{ ...settledRow, transaction_id: null }]],
-    ["the fatura was removed", [{ ...internetRow, skipped: true, is_card: true }]],
   ])("goes to the bills list when %s", async (_why, rows) => {
     answerMonth(rows);
     await render(<PayBillById billId="bill-1" month="2026-11" onClose={jest.fn()} />, { wrapper: createWrapper() });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bills"));
     expect(screen.queryByTestId("pay-amount-submit")).not.toBeOnTheScreen();
+  });
+
+  it("goes to the card's fatura when the fatura was removed", async () => {
+    answerMonth([{ ...internetRow, skipped: true, is_card: true }]);
+    await render(<PayBillById billId="bill-1" month="2026-11" onClose={jest.fn()} />, { wrapper: createWrapper() });
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: "/cards/[id]",
+        params: { id: "bill-1", month: "2026-11" },
+      }),
+    );
   });
 });
