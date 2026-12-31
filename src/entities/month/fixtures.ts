@@ -88,7 +88,9 @@ export const monthViewFixture: Schemas["MonthView"] = {
         amount: "380.00",
         due_date: "2026-11-02",
       }),
-      overdue: true,
+      paid: true,
+      payment_date: "2026-11-02",
+      transaction_id: "tx-seguro",
       lands_on: null,
     },
     {
@@ -101,6 +103,7 @@ export const monthViewFixture: Schemas["MonthView"] = {
         due_date: "2026-11-05",
       }),
       paid: true,
+      payment_date: "2026-11-05",
       transaction_id: "tx-aluguel",
       lands_on: null,
     },

@@ -4,11 +4,11 @@ import { ListFilter, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { type Bill, type BillOfMonth, isSettled, paymentCaption, useBills } from "@/entities/bill/model";
+import { type Bill, type BillOfMonth, isSettled, rowCaption, useBills } from "@/entities/bill/model";
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
-import { BillPayPill } from "@/features/pay-bill/ui";
+import { BillAmount, BillPayPill } from "@/features/pay-bill/ui";
 import type { Schemas } from "@/shared/api/client";
 import { monthShort, todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
@@ -64,7 +64,7 @@ const Summary = ({ rows, month }: { rows: BillOfMonth[]; month: string }) => {
   const [next] =
     month >= today.slice(0, 7)
       ? owing
-          .filter((row) => !row.paid && (row.overdue || row.due_date >= today))
+          .filter((row) => !row.paid && row.due_date >= today)
           .sort((left, right) => left.due_date.localeCompare(right.due_date))
       : [];
   return (
@@ -96,15 +96,12 @@ const Retry = ({ message, onRetry }: { message: string; onRetry: () => void }) =
   </View>
 );
 
-/** A parcelada reads its parcela of the month and its end month; any other bill its due day, or the day of a payment dated ahead or outside its month. */
+/** A parcelada also reads its parcela of the month and its end month; a bill with no row this month only its day. */
 const captionOf = (bill: Bill, row?: BillOfMonth) => {
-  const payment = row && paymentCaption(row, row.due_date.slice(0, 7));
-  if (row?.installment && row.installments && bill.last_month) {
-    const parcela = `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)}`;
-    return payment ? `${parcela} · ${payment}` : parcela;
-  }
-  if (payment) return payment;
-  return `vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`;
+  if (!row) return `Dia ${bill.due_day}${bill.variable ? " · valor variável" : ""}`;
+  const caption = rowCaption(row, row.due_date.slice(0, 7));
+  if (row.skipped || !row.installment || !bill.last_month) return caption;
+  return `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)} · ${caption}`;
 };
 
 /** A payment whose delete waits on its toast already reads as the removed month the server will answer with. */
@@ -118,7 +115,15 @@ type BillRowProps = { item: BillItem; first: boolean; last: boolean };
 /** One segment of the frame's list card: hairline sides, rounded at the ends, dividers between rows. */
 const BillRow = ({ item: { bill, row, category }, first, last }: BillRowProps) => {
   const amount = row?.amount ?? bill.amount;
-  const estimate = bill.variable && !row?.paid ? "≈ " : "";
+  const estimate = bill.variable && !row?.paid && !row?.skipped ? "≈ " : "";
+  const amountText = amount ? (
+    <Text
+      className={cn(
+        "text-label-md font-semibold tabular-nums",
+        row?.skipped ? "text-muted-foreground line-through" : "text-foreground",
+      )}
+    >{`${estimate}${formatBRL(amount)}`}</Text>
+  ) : null;
   return (
     <View
       className={cn(
@@ -153,9 +158,13 @@ const BillRow = ({ item: { bill, row, category }, first, last }: BillRowProps) =
         </View>
       </Pressable>
       <View className="items-end gap-1">
-        {amount ? (
-          <Text className="text-label-md font-semibold text-foreground tabular-nums">{`${estimate}${formatBRL(amount)}`}</Text>
-        ) : null}
+        {row ? (
+          <BillAmount row={row} name={bill.name}>
+            {amountText}
+          </BillAmount>
+        ) : (
+          amountText
+        )}
         {/* Keyed: FlashList recycles cells, a pill's mutation state must not follow the cell to another bill. */}
         {row ? <BillPayPill key={row.bill_id} row={row} name={bill.name} solid /> : null}
       </View>

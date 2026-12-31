@@ -1,16 +1,24 @@
-import { router } from "expo-router";
+import { type Href, router } from "expo-router";
 import { CalendarClock } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
 
-import { useChangeMonth } from "@/entities/bill/change-month";
-import { type BillOfMonth, isScheduled, payDateOf, usePayBill, useUnpayBill } from "@/entities/bill/model";
+import { REMOVE_FAILED, useChangeMonth } from "@/entities/bill/change-month";
+import {
+  type BillOfMonth,
+  canUndoPayment,
+  isScheduled,
+  payDateOf,
+  usePayBill,
+  useUnpayBill,
+} from "@/entities/bill/model";
 import { askMonth, MonthQuestion, PaidMonthNote, paymentRefusal } from "@/entities/bill/month-question";
 import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import { problemMessage } from "@/shared/api/problem-message";
 import { dayMonthSeen, LAST_DATE, monthName, nearDay, nearMonth, todayISO } from "@/shared/lib/date";
+import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
@@ -25,10 +33,11 @@ const PAY_FAILED = "Não foi possível atualizar o pagamento. Tente de novo.";
 
 const alertFailure = () => Alert.alert(PAY_FAILED);
 
+const showRemoveFailed = () => useToastStore.getState().show({ message: REMOVE_FAILED, tone: "error" });
+
 const TONES = {
   pay: { pillClass: "bg-muted", textClass: "text-primary" },
   paySolid: { pillClass: "bg-brand active:bg-brand-hover", textClass: "text-brand-foreground" },
-  overdue: { pillClass: "bg-expense-soft", textClass: "text-expense-text" },
   paid: { pillClass: "bg-income-soft", textClass: "text-tier-green-foreground" },
 } as const;
 
@@ -43,19 +52,48 @@ const pillOf = (row: BillOfMonth, name: string, solid: boolean) => {
     const day = dayMonthSeen(row.payment_date, row.due_date);
     return { label: `Desfazer pagamento marcado para ${day}, ${name}`, text: null, ...TONES.pay };
   }
-  if (row.paid) return { label: `Pago, ${name}${row.variable ? "" : ": não paguei"}`, text: "✓ Pago", ...TONES.paid };
-  if (row.overdue) return { label: `Pagar ${name}, vencida`, text: "Vencido", ...TONES.overdue };
+  if (row.paid) return { label: `Pago, ${name}: desfazer pagamento`, text: "✓ Pago", ...TONES.paid };
   return { label: `Pagar ${name}`, text: "Pagar", ...(solid ? TONES.paySolid : TONES.pay) };
 };
 
-/** Port of web `BillStatus` at phone width: `✓ Pago` and the clock of a payment dated ahead undo, `Vencido` and `Pagar` pay; a variable bill asks its amount first. `solid` is the Contas fixas frame's filled Pagar. */
+/** A paid row's payment, listed under the month it was paid; undefined until the server names its entry. */
+export const paymentHref = (row: BillOfMonth): Href | undefined =>
+  row.paid && row.transaction_id && row.payment_date
+    ? { pathname: "/transaction/[id]", params: { id: row.transaction_id, month: row.payment_date.slice(0, 7) } }
+    : undefined;
+
+/** The amount of a paid row opens its payment and a removed conta's opens its pay sheet; any other is plain. */
+export const BillAmount = ({ row, name, children }: { row: BillOfMonth; name: string; children: ReactNode }) => {
+  const month = row.due_date.slice(0, 7);
+  // A removed row that still names an entry waits on that payment's delete.
+  const payable = row.skipped && !row.is_card && !row.transaction_id;
+  const href: Href | undefined = payable
+    ? { pathname: "/bills/[id]/pay", params: { id: row.bill_id, month } }
+    : paymentHref(row);
+  if (!href) return children;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        payable ? `Abrir ${name} de ${monthName(month)}` : `${formatBRL(row.amount)}: ajustar valor pago de ${name}`
+      }
+      onPress={() => router.push(href)}
+      className="min-h-11 min-w-11 items-end justify-center active:opacity-70"
+    >
+      {children}
+    </Pressable>
+  );
+};
+
+/** Port of web `BillStatus` at phone width: `Pagar` pays (a variable bill asks its amount first), `✓ Pago` and the clock of a payment dated ahead undo, and `✓ Pago` is plain text once the due day comes. `solid` is the Contas fixas frame's filled Pagar. */
 export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; name: string; solid?: boolean }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
-  if (row.skipped)
+  if (row.skipped) return null;
+  if (row.paid && !canUndoPayment(row))
     return (
-      <View className="rounded-full bg-muted px-3 py-1">
-        <Text className="text-label-sm font-semibold text-muted-foreground">Fora do saldo</Text>
+      <View className={cn("h-8 justify-center rounded-full px-4", TONES.paid.pillClass)}>
+        <Text className={cn("text-label-sm font-semibold", TONES.paid.textClass)}>✓ Pago</Text>
       </View>
     );
 
@@ -67,14 +105,15 @@ export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; na
       paymentRefusal(error, { kind: "conta", month: monthName(payment.month), openingDate: undefined }) ?? PAY_FAILED,
     );
   const payAgain = () =>
-    pay.mutateAsync({ ...payment, date: row.payment_date ?? row.due_date, amount: row.amount }).catch(alertRefusal);
+    pay
+      .mutateAsync({ ...payment, date: row.payment_date ?? row.due_date, amount: row.amount, undo: true })
+      .catch(alertRefusal);
   const undo = () =>
-    unpay
-      .mutateAsync(payment)
-      .then(
-        () => useToastStore.getState().show({ message: "Pagamento desfeito", onUndo: () => void payAgain() }),
-        alertFailure,
-      );
+    unpay.mutateAsync(payment).then((monthRestored) => {
+      if (monthRestored)
+        useToastStore.getState().show({ message: "Pagamento desfeito", onUndo: () => void payAgain() });
+      else showRemoveFailed();
+    }, alertFailure);
   const press = () => {
     if (row.paid) void undo();
     else if (row.variable)
@@ -152,7 +191,9 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
   const showScheduled = () => {
     const undo = () =>
       unpay.mutateAsync({ billId: row.bill_id, month }).then(
-        () => row.skipped && monthChange.restore(),
+        (monthRestored) => {
+          if (!monthRestored) showRemoveFailed();
+        },
         () => useToastStore.getState().show({ message: PAY_FAILED, tone: "error" }),
       );
     useToastStore.getState().show({

@@ -3,9 +3,9 @@ import { ChevronDown } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { type BillOfMonth, isSettled, paymentCaption } from "@/entities/bill/model";
+import { type BillOfMonth, isSettled, rowCaption } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
-import { BillPayPill } from "@/features/pay-bill/ui";
+import { BillAmount, BillPayPill, paymentHref } from "@/features/pay-bill/ui";
 import { monthName, nearMonth } from "@/shared/lib/date";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
@@ -31,22 +31,10 @@ const FILTER_LABELS: Filter[] = ["Todas", "A pagar", "Pagas"];
 
 const MAX_ROWS = 5;
 
-const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
-
-const captionOf = (row: BillOfMonth, month: string) => {
-  const payment = paymentCaption(row, month);
-  if (payment) return payment;
-  if (row.is_card) return `Fatura · vence dia ${dayMonth(row.due_date)}`;
-  return `${row.overdue ? "Venceu" : "Vence"} dia ${dayMonth(row.due_date)}`;
-};
-
-/** A paid conta opens its payment, listed under the month it was paid; undefined until the server names that entry. */
 const hrefOf = (row: BillOfMonth): Href | undefined => {
   const params = { id: row.bill_id, month: row.due_date.slice(0, 7) };
   if (row.is_card) return { pathname: "/cards/[id]", params };
-  if (!row.paid) return { pathname: "/bills/[id]/pay", params };
-  if (!row.transaction_id || !row.payment_date) return undefined;
-  return { pathname: "/transaction/[id]", params: { id: row.transaction_id, month: row.payment_date.slice(0, 7) } };
+  return row.paid ? paymentHref(row) : { pathname: "/bills/[id]/pay", params };
 };
 
 const BillRow = ({ row, month }: { row: BillOfMonth; month: string }) => {
@@ -65,16 +53,17 @@ const BillRow = ({ row, month }: { row: BillOfMonth; month: string }) => {
         icon={row.icon}
         color={row.color}
         title={row.name}
-        caption={row.skipped ? undefined : captionOf(row, month)}
+        caption={rowCaption(row, month)}
         muted={row.skipped}
-        tint={row.overdue && !row.skipped ? "overdue" : undefined}
         trailing={
           <View className="items-end gap-1">
-            <View className="flex-row items-center gap-1">
-              {row.variable && !row.paid ? <Text className="text-muted-foreground">≈</Text> : null}
-              <Money amount={row.amount} />
-            </View>
-            {row.is_card || row.skipped ? null : <BillPayPill row={row} name={spokenName} />}
+            <BillAmount row={row} name={spokenName}>
+              <View className="flex-row items-center gap-1">
+                {row.variable && !row.paid && !row.skipped ? <Text className="text-muted-foreground">≈</Text> : null}
+                <Money amount={row.amount} tone={row.skipped ? "muted" : "neutral"} struck={row.skipped} />
+              </View>
+            </BillAmount>
+            {row.is_card ? null : <BillPayPill row={row} name={spokenName} />}
           </View>
         }
       />
@@ -128,7 +117,7 @@ export const BillsCard = ({ month }: { month: string }) => {
     <Card>
       <SectionHeader
         title="Contas do mês"
-        caption={`${rows.length} contas · ${toPay} a pagar`}
+        caption={rows.length > 0 ? `${rows.length} contas · ${toPay} a pagar` : "Nada a pagar neste mês"}
         trailing={<TextLink onPress={() => router.push("/bills")}>Ver todas</TextLink>}
       />
       <View className="flex-row gap-2">

@@ -1,11 +1,9 @@
-import { Clock } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { cn } from "@/shared/lib/utils";
 
 import { CategoryIcon } from "./category-icon";
-import { Icon } from "./icon";
 import { Text } from "./text";
 
 type ListRowProps = {
@@ -15,16 +13,12 @@ type ListRowProps = {
   caption?: string;
   trailing?: ReactNode;
   muted?: boolean;
-  tint?: "overdue";
   testID?: string;
 };
 
-/** Category icon + title + caption + trailing; `muted` for what has not happened yet, `tint` for overdue. */
-export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, testID }: ListRowProps) => (
-  <View
-    testID={testID}
-    className={cn("min-h-11 flex-row items-center gap-3 px-4 py-2", tint ? "bg-expense-soft" : "bg-transparent")}
-  >
+/** Category icon + title + caption + trailing; `muted` for what has not happened yet. */
+export const ListRow = ({ icon, color, title, caption, trailing, muted, testID }: ListRowProps) => (
+  <View testID={testID} className="min-h-11 flex-row items-center gap-3 bg-transparent px-4 py-2">
     <CategoryIcon size={40} icon={icon} color={color} />
     <View className="flex-1">
       <Text
@@ -33,14 +27,7 @@ export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, te
       >
         {title}
       </Text>
-      {caption ? (
-        <View className="flex-row items-center gap-1">
-          {tint ? <Icon as={Clock} testID="overdue-clock" size={12} className="text-expense-text" /> : null}
-          <Text className={cn("shrink text-caption", tint ? "text-expense-text" : "text-muted-foreground")}>
-            {caption}
-          </Text>
-        </View>
-      ) : null}
+      {caption ? <Text className="text-caption text-muted-foreground">{caption}</Text> : null}
     </View>
     {trailing}
   </View>

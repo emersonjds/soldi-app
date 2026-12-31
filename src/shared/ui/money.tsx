@@ -35,12 +35,14 @@ const spoken = (amount: string) => {
   return `${total < 0 ? "menos " : ""}${parts.join(" e ")}`;
 };
 
+type MoneyProps = { amount: string; size?: Size; tone?: Tone; struck?: boolean };
+
 /** A money amount from the API (Decimal string), formatted pt-BR with tabular figures. */
-export const Money = ({ amount, size = "row", tone = "neutral" }: { amount: string; size?: Size; tone?: Tone }) => {
+export const Money = ({ amount, size = "row", tone = "neutral", struck = false }: MoneyProps) => {
   const sign = tone === "income" && cents(amount) > 0 ? "+" : "";
   const formatted = `${sign}${formatBRL(amount)}`;
   const label = `${sign ? "mais " : ""}${spoken(amount)}`;
-  const text = cn("font-bold tabular-nums", COLOR[tone]);
+  const text = cn("font-bold tabular-nums", COLOR[tone], struck && "line-through");
 
   if (size !== "hero")
     return (
