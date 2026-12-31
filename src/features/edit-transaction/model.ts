@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { REMOVE_FAILED } from "@/entities/bill/change-month";
 import { dayIn } from "@/entities/bill/fatura";
 import { askMonth, type PaymentKind, paymentRefusal } from "@/entities/bill/month-question";
 import { billsQuery } from "@/entities/bill/queries";
@@ -19,7 +20,7 @@ import {
 } from "@/entities/transaction/model";
 import { ApiError, type Schemas } from "@/shared/api/client";
 import { problemMessage } from "@/shared/api/problem-message";
-import { nearMonth } from "@/shared/lib/date";
+import { monthName, nearMonth } from "@/shared/lib/date";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
@@ -93,17 +94,15 @@ const usePaidMonth = (transaction: Schemas["Transaction"], date: string) => {
   const isFatura = bill ? bill.closing_day != null : transaction.category.is_card_group;
   const kind: PaymentKind = isFatura ? "fatura" : "conta";
   const named = !bills.isPending && !waiting && (question !== null || month !== dateMonth);
-  return { kind, question, month, waiting, noteMonth: named ? month : undefined, choose: setChosen };
+  // Deleting a conta's payment takes the conta out of the month it settles; an archived one is no longer listed.
+  const removal = stored && bill && !isFatura ? { name: bill.name, month: monthName(stored) } : undefined;
+  return { kind, question, month, waiting, noteMonth: named ? month : undefined, choose: setChosen, removal };
 };
 
 export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDone: () => void) => {
   const updateTransaction = useUpdateTransaction();
   const queryClient = useQueryClient();
   const showToast = useToastStore((state) => state.show);
-  const deleteTransaction = useDeleteTransaction((error) => {
-    haptic(Haptics.NotificationFeedbackType.Error);
-    showToast({ message: problemMessage(error, DELETE_FAILED), tone: "error" });
-  });
   const saving = useRef(false);
   const open = useRef(true);
   useEffect(
@@ -128,6 +127,11 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
 
   const openingDate = useSettings().data?.opening_date;
   const paid = usePaidMonth(transaction, useWatch({ control: form.control, name: "date" }));
+  const { removal } = paid;
+  const deleteTransaction = useDeleteTransaction((error) => {
+    haptic(Haptics.NotificationFeedbackType.Error);
+    showToast({ message: problemMessage(error, removal ? REMOVE_FAILED : DELETE_FAILED), tone: "error" });
+  });
 
   const onSubmit = () =>
     form.handleSubmit(async (values) => {
@@ -178,8 +182,10 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
         : row.id === transaction.id,
     );
     haptic(Haptics.NotificationFeedbackType.Warning);
+    let message = count === 1 ? "Lançamento excluído" : `${count} lançamentos excluídos`;
+    if (removal) message = `${removal.name} saiu de ${removal.month}`;
     showToast({
-      message: count === 1 ? "Lançamento excluído" : `${count} lançamentos excluídos`,
+      message,
       onUndo: () => unhideTransactions(hidden),
       onExpire: () =>
         void deleteTransaction.mutateAsync({ id: transaction.id, scope, hidden }).then(
