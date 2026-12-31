@@ -157,15 +157,21 @@ export const CATEGORY_ICON_NAMES = Object.keys(ICONS);
 
 export const CategoryIcon = ({ icon, color, size = 28 }: { icon: string; color: string; size?: number }) => {
   const glyph = ICONS[icon];
+  const background = CATEGORY_BG[color];
   return (
     <View
       testID={glyph ? undefined : "category-dot"}
       aria-hidden
       style={{ width: size, height: size }}
-      className={cn("items-center justify-center rounded-full", CATEGORY_BG[color] ?? "bg-muted-foreground")}
+      className={cn("items-center justify-center rounded-full", background ?? "bg-muted-foreground")}
     >
       {glyph ? (
-        <Icon as={glyph} testID="category-glyph" size={Math.round(size * 0.57)} className="text-brand-foreground" />
+        <Icon
+          as={glyph}
+          testID="category-glyph"
+          size={Math.round(size * 0.57)}
+          className={background ? "text-white" : "text-background"}
+        />
       ) : null}
     </View>
   );

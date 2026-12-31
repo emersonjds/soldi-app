@@ -1,9 +1,9 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
-import { router as navigation } from "expo-router";
+import { router as navigation, useTheme } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus, Text } from "react-native";
 
 import RootLayout from "@/app/_layout";
 import ResetPasswordScreen from "@/app/(auth)/reset-password";
@@ -35,11 +35,13 @@ import NewCofrinhoScreen from "@/app/cofrinhos/new";
 import Index from "@/app/index";
 import OnboardingScreen from "@/app/onboarding";
 import RemindersPromptScreen from "@/app/reminders-prompt";
+import AppearanceScreen from "@/app/settings/appearance";
 import EraseTransactionsScreen from "@/app/settings/erase-transactions";
 import ThermometerScreen from "@/app/thermometer";
 import TourScreen from "@/app/tour";
 import EditTransactionScreen from "@/app/transaction/[id]";
 import TransactionsScreen from "@/app/transactions";
+import { useAppearanceStore } from "@/entities/appearance/model";
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
 import { forecastMockFixture } from "@/entities/forecast/fixtures";
 import { monthViewFixture } from "@/entities/month/fixtures";
@@ -60,6 +62,9 @@ jest.mock("expo-notifications", () => ({
 }));
 jest.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 6,
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
+  getItem: jest.fn(() => "dark"),
+  setItem: jest.fn(),
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
@@ -74,6 +79,8 @@ jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(async () => undefined),
   ImpactFeedbackStyle: { Light: "light" },
 }));
+
+const appearanceAtLaunch = useAppearanceStore.getState().choice;
 
 const mockedAuthentication = jest.mocked(LocalAuthentication);
 
@@ -223,12 +230,45 @@ const appRoutes = {
   "cofrinhos/[id]/save": SaveToCofrinhoScreen,
   "cofrinhos/[id]/withdraw": WithdrawFromCofrinhoScreen,
   onboarding: OnboardingScreen,
+  "settings/appearance": AppearanceScreen,
   "settings/erase-transactions": EraseTransactionsScreen,
   thermometer: ThermometerScreen,
   tour: TourScreen,
   transactions: TransactionsScreen,
   "transaction/[id]": EditTransactionScreen,
 };
+
+describe("appearance", () => {
+  const NavigationTheme = () => <Text>{useTheme().dark ? "navigation dark" : "navigation light"}</Text>;
+
+  afterEach(() => act(() => useAppearanceStore.getState().choose("light")));
+
+  it("applies the stored choice before the first render", () => {
+    expect(appearanceAtLaunch).toBe("dark");
+  });
+
+  it("turns the native header and screen container with the choice", async () => {
+    mockApi();
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+
+    await act(() => useAppearanceStore.getState().choose("dark"));
+    expect(screen.getByText("navigation dark")).toBeOnTheScreen();
+
+    await act(() => useAppearanceStore.getState().choose("light"));
+    expect(screen.getByText("navigation light")).toBeOnTheScreen();
+  });
+
+  it("keeps the clock and battery readable on each choice", async () => {
+    mockApi();
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+
+    await act(() => useAppearanceStore.getState().choose("dark"));
+    expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"light"');
+
+    await act(() => useAppearanceStore.getState().choose("light"));
+    expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"dark"');
+  });
+});
 
 describe("sign-in route", () => {
   beforeEach(() => useLockStore.getState().lock());
@@ -951,6 +991,20 @@ describe("settings screen", () => {
     expect(router.getPathname()).toBe("/sign-in");
   });
 
+  it("keeps the appearance choice after signing out", async () => {
+    mockApi();
+    jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
+    await renderRouter(appRoutes, { initialUrl: "/settings" });
+    await act(() => useAppearanceStore.getState().choose("dark"));
+
+    await signOutFromAjustes();
+
+    expect(await screen.findByText("Seu mês no verde.")).toBeOnTheScreen();
+    expect(useAppearanceStore.getState().choice).toBe("dark");
+    expect(jest.mocked(SecureStore).setItem).toHaveBeenLastCalledWith("soldi-appearance", "dark", expect.anything());
+    expect(jest.mocked(SecureStore).deleteItemAsync).not.toHaveBeenCalledWith("soldi-appearance");
+  });
+
   it("leaves nothing signed-in behind Entrar after signing out", async () => {
     mockApi();
     jest.spyOn(api, "POST").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });
@@ -1030,6 +1084,36 @@ describe("termômetro route", () => {
 
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByText("Crítico abaixo de")).not.toBeOnTheScreen();
+  });
+});
+
+describe("aparência route", () => {
+  beforeEach(() => useAppearanceStore.getState().choose("light"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("applies the tap at once and shows the new choice in Ajustes on the way back", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Aparência, Claro" }));
+    expect(router.getPathname()).toBe("/settings/appearance");
+    await fireEvent.press(await screen.findByRole("radio", { name: "Escuro" }));
+    expect(jest.mocked(SecureStore).setItem).toHaveBeenLastCalledWith("soldi-appearance", "dark", expect.anything());
+    await act(() => navigation.back());
+
+    expect(router.getPathname()).toBe("/settings");
+    expect(await screen.findByRole("button", { name: "Aparência, Escuro" })).toBeOnTheScreen();
+  });
+
+  it("keeps a deep link to Aparência behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
+
+    await renderRouter(appRoutes, { initialUrl: "/settings/appearance" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByRole("radio")).not.toBeOnTheScreen();
   });
 });
 

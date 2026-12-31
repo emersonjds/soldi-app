@@ -1,59 +1,119 @@
 @import "tailwindcss";
 @import "uniwind";
 
-/* Soldi tokens, light only (docs/design/tokens.md is the source of truth). */
+/* Colors that change with the theme, 1:1 from the soldi-web preset (web/src/styles/presets/soldi.css). Uniwind needs the same names in both variants. */
+@layer theme {
+  :root {
+    @variant light {
+      --color-background: #ffffff;
+      --color-foreground: #1f2328;
+      --color-card: #ffffff;
+      --color-card-foreground: #1f2328;
+      --color-primary: #357a6d;
+      --color-primary-foreground: #ffffff;
+      --color-secondary: #f3f4f2;
+      --color-secondary-foreground: #1f2328;
+      --color-muted: #f3f4f2;
+      --color-muted-foreground: #5f6670;
+      --color-accent: #ecedea;
+      --color-accent-foreground: #1f2328;
+      --color-destructive: #ba1a1a;
+      --color-border: #e6e7ea;
+      --color-input: #bec9c5;
+      --color-ring: #357a6d;
+      --color-brand: #357a6d;
+      --color-brand-hover: #2c6a5e;
+      --color-brand-foreground: #ffffff;
+      --color-brand-soft: #e6f1ee;
+      --color-brand-strong: #166155;
+      --color-brand-highlight: #abf0e0;
+      --color-brand-highlight-foreground: #005045;
+      --color-wordmark: #555f6e;
+      --color-income: #16a34a;
+      --color-income-soft: #dcfce7;
+      --color-income-text: #15803d;
+      --color-expense: #dc2626;
+      --color-expense-soft: #fee2e2;
+      --color-expense-text: #b91c1c;
+      --color-split-daily: #0891b2;
+      --color-tier-red: #c94a4a;
+      --color-tier-red-soft: #fbe7e7;
+      --color-tier-red-foreground: #9b2c2c;
+      --color-tier-light-red: #dd7a4a;
+      --color-tier-light-red-soft: #fcede3;
+      --color-tier-light-red-foreground: #9a4a1f;
+      --color-tier-yellow: #d9a93a;
+      --color-tier-yellow-soft: #fbf3dc;
+      --color-tier-yellow-foreground: #7a5a12;
+      --color-tier-light-green: #6fae7f;
+      --color-tier-light-green-soft: #eaf4ec;
+      --color-tier-light-green-foreground: #2f6b3f;
+      --color-tier-green: #357a6d;
+      --color-tier-green-soft: #e6f1ee;
+      --color-tier-green-foreground: #2c6a5e;
+      --color-popover: #ffffff;
+      --color-popover-foreground: #1f2328;
+    }
+
+    @variant dark {
+      --color-background: #14191a;
+      --color-foreground: #e8ebea;
+      --color-card: #1b2223;
+      --color-card-foreground: #e8ebea;
+      --color-primary: #7cc4b3;
+      --color-primary-foreground: #10201c;
+      --color-secondary: #273031;
+      --color-secondary-foreground: #e8ebea;
+      --color-muted: #273031;
+      --color-muted-foreground: #a3adad;
+      --color-accent: #2f393a;
+      --color-accent-foreground: #e8ebea;
+      --color-destructive: #ff8a80;
+      --color-border: #323d3e;
+      --color-input: #465354;
+      --color-ring: #7cc4b3;
+      --color-brand: #7cc4b3;
+      --color-brand-hover: #93d3c4;
+      --color-brand-foreground: #10201c;
+      --color-brand-soft: #1f3a35;
+      --color-brand-strong: #93d3c4;
+      --color-brand-highlight: #1f3a35;
+      --color-brand-highlight-foreground: #a5dccd;
+      --color-wordmark: #cfe7de;
+      --color-income: #4ade80;
+      --color-income-soft: #173524;
+      --color-income-text: #6ee7a0;
+      --color-expense: #f87171;
+      --color-expense-soft: #43201f;
+      --color-expense-text: #fca5a5;
+      --color-split-daily: #38bdd8;
+      --color-tier-red: #e06a6a;
+      --color-tier-red-soft: #432224;
+      --color-tier-red-foreground: #f5a9a9;
+      --color-tier-light-red: #e58a5c;
+      --color-tier-light-red-soft: #42291c;
+      --color-tier-light-red-foreground: #f3b391;
+      --color-tier-yellow: #e0b64f;
+      --color-tier-yellow-soft: #3b3118;
+      --color-tier-yellow-foreground: #ecce82;
+      --color-tier-light-green: #8fd08f;
+      --color-tier-light-green-soft: #26361f;
+      --color-tier-light-green-foreground: #b5d58a;
+      --color-tier-green: #57a592;
+      --color-tier-green-soft: #1f3a35;
+      --color-tier-green-foreground: #a5dccd;
+      --color-popover: #232b2c;
+      --color-popover-foreground: #e8ebea;
+    }
+  }
+}
+
 @theme {
-  --color-background: #ffffff;
-  --color-foreground: #1f2328;
-  --color-card: #ffffff;
-  --color-card-foreground: #1f2328;
-  --color-primary: #357a6d;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #f3f4f2;
-  --color-secondary-foreground: #1f2328;
-  --color-muted: #f3f4f2;
-  --color-muted-foreground: #5f6670;
-  --color-accent: #ecedea;
-  --color-accent-foreground: #1f2328;
-  --color-destructive: #ba1a1a;
-  --color-border: #e6e7ea;
-  --color-input: #bec9c5;
-  --color-ring: #357a6d;
-  --color-brand: #357a6d;
-  --color-brand-hover: #2c6a5e;
-  --color-brand-foreground: #ffffff;
-  --color-brand-soft: #e6f1ee;
-  --color-brand-strong: #166155;
-  --color-brand-highlight: #abf0e0;
-  --color-brand-highlight-foreground: #005045;
-  --color-wordmark: #555f6e;
   --color-logo-1: #f2d38a;
   --color-logo-2: #f2b48c;
   --color-logo-3: #8cc5b0;
   --color-logo-4: #5fa894;
   --color-logo-5: #357a6d;
-  --color-income: #16a34a;
-  --color-income-soft: #dcfce7;
-  --color-income-text: #15803d;
-  --color-expense: #dc2626;
-  --color-expense-soft: #fee2e2;
-  --color-expense-text: #b91c1c;
-  --color-split-daily: #0891b2;
-  --color-tier-red: #c94a4a;
-  --color-tier-red-soft: #fbe7e7;
-  --color-tier-red-foreground: #9b2c2c;
-  --color-tier-light-red: #dd7a4a;
-  --color-tier-light-red-soft: #fcede3;
-  --color-tier-light-red-foreground: #9a4a1f;
-  --color-tier-yellow: #d9a93a;
-  --color-tier-yellow-soft: #fbf3dc;
-  --color-tier-yellow-foreground: #7a5a12;
-  --color-tier-light-green: #6fae7f;
-  --color-tier-light-green-soft: #eaf4ec;
-  --color-tier-light-green-foreground: #2f6b3f;
-  --color-tier-green: #357a6d;
-  --color-tier-green-soft: #e6f1ee;
-  --color-tier-green-foreground: #2c6a5e;
   --color-cat-1: #ae8e44;
   --color-cat-2: #b85f4e;
   --color-cat-3: #496eae;
@@ -78,8 +138,6 @@
   --color-cat-22: #9f574d;
   --color-cat-23: #6a7ebd;
   --color-cat-24: #be7eaa;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #1f2328;
   --radius-card: 16px;
 
   /* Inter, one family per weight (React Native has no weight lookup on a loaded face); weight classes swap the face. */
