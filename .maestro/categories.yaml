@@ -33,7 +33,6 @@ name: Categorias
 - tapOn:
     text: Entrada
     below: Tipo
-- tapOn: Cor 7
 - takeScreenshot: categories-sheet
 - scrollUntilVisible:
     element: Ícone laptop
@@ -50,7 +49,7 @@ name: Categorias
     id: category-name
 - eraseText: 20
 - inputText: Bicos
-- tapOn: Cor
+- tapOn: Ícone
 - scrollUntilVisible:
     element: Salvar
     centerElement: true
