@@ -30,9 +30,9 @@ Already right: Guardar asks no category; Resgatar is off at zero and capped at t
 ## 2. Copy
 
 - Rows: `Guardado`, `Voltou pra conta`; with a series, `Guardado · ↻ 3/12`. Titles `Economia › {nome}`, `Resgate › {nome}`; Reserva Livre's deposit is `Economia`. A note still replaces the title.
-- Edit, above the amount: `Valor guardado`, `Valor resgatado`. Deposit field label: `Cofrinho ou categoria`.
-- Sheets: `Guardar em {nome}` with `Quando foi?`; `Resgatar de {nome}` with `Quando?`. Buttons stay `Guardar`, `Resgatar`.
-- Card: `Aporte automático: R$ 200,00 todo dia 05 até dez 2027` (no `até` when `until` is null). Week: `todo domingo`, `toda segunda` … `toda sexta`, `todo sábado`. Year: `todo ano em 05/03`. Day: `todo dia`. Overdue: `Faltam R$ 300,00 · Prazo vencido em out 2026`.
+- Edit, above the amount: `Valor guardado`, `Valor resgatado`. Deposit field label: `Cofrinho ou categoria`. Resgate, in place of the category: `Saiu do cofrinho {nome}`; Reserva Livre `Saiu da Reserva Livre`; nothing while categories are not loaded.
+- Sheets: `Guardar em {nome}`, `Resgatar de {nome}`, both with `Quando foi?`. Buttons stay `Guardar`, `Resgatar`.
+- Card: header caption `Até dez 2027` only (the target is already in `R$ A de R$ B`; none without a deadline or when overdue). Missing: `Faltam R$ 300,00 · R$ 50,00/mês`. `Aporte automático: R$ 200,00 todo dia 05`, never `até`. Week: `todo domingo`, `toda segunda` … `toda sexta`, `todo sábado`. Year: `todo ano em 05/03`. Day: `todo dia`. Overdue: `Faltam R$ 300,00 · Prazo vencido em out 2026`.
 - History: link `Movimentos` (read as `Movimentos de {nome}`); rows `Guardado`, `Tirado`, `Previsto`; empty `Nada guardado aqui ainda`.
 - New refusal `future-guardar`: `Guardar não pode ter data futura.` (the web has no copy for it).
 
@@ -41,16 +41,17 @@ Already right: Guardar asks no category; Resgatar is off at zero and capped at t
 - **No cofrinho, loading, error on Economia:** unchanged. **History:** three row skeletons; `ErrorState` with retry; the empty text.
 - **Categories loading or failed:** a deposit row falls back to `Conta` and its category name, a resgate to `Voltou pra conta` and `Resgate`. The list never waits for them.
 - **No goal:** balance only. **Goal reached:** `Meta batida`, no `Faltam`; Guardar and Resgatar stay.
-- **More than the balance:** `Você tem R$ X neste cofrinho`, no request. A back-dated resgate can fit today's balance and still be refused: `O cofrinho ficaria negativo.` in the sheet, amount and date kept.
+- **More than the balance:** `Você tem R$ X neste cofrinho`, no request. A back-dated resgate can fit today's balance and still be refused. In the Resgatar sheet only: `Nessa data o cofrinho ficaria sem saldo suficiente. Escolha outra data ou um valor menor.`, amount and date kept; edit and delete keep the shared copy.
 - **Scheduled deposit:** the row stays muted `Previsto`, in the ledger and in the history; the balance does not count it.
-- **Known server gaps:** the card would show both. `até` can name a month earlier than the last scheduled deposit, and the line can announce an amount whose category has moved elsewhere. Balance and totals are not affected.
+- **Known server gaps:** the card shows one: the line can announce an amount whose category has moved elsewhere. Balance and totals are not affected.
 
-## 4. Open decisions
+## 4. Decisions (architect and ux, 2026-12-31)
 
-1. **Hero label.** (a) Rename to `Gastos`; (b) keep `Saídas` and add `saved` on the device. **(a)**: it is the web's word, and (b) recomputes money.
-2. **Repeat and note in Guardar.** (a) Date only; (b) all the web's fields. **(a)**: the card asks for cofrinho, amount and date, and the keypad already fills the sheet. A repeating deposit is still made on the web.
-3. **History in this card.** (a) Yes, read-only; (b) follow-up. **(a)**: it is where the client sees money go in and come back. No link on Reserva Livre: the API answers Economia's id with every cofrinho's movements.
-4. **`até` with the known gap.** (a) Same line as the web; (b) no `até`. **(a)**: it is right for a single series, and one server fix corrects both clients.
+1. **Hero label is `Gastos`.** The web's word; adding `saved` on the device would recompute money.
+2. **Guardar gains the date only.** The keypad fills the sheet; a repeating deposit is made on the web.
+3. **History ships here, read-only.** It is where she sees money go in and come back. No link on Reserva Livre: the API answers Economia's id with every cofrinho's movements.
+4. **No `até` in the automatic line** (ux over architect). Next to the goal's deadline a second `até` confuses, and the server can name a wrong month.
+5. **`Aporte automático` stays** (ux proposed `Programado`). The owner approved the word on the web; both clients say the same.
 
 ## 5. Acceptance
 
@@ -58,9 +59,9 @@ Already right: Guardar asks no category; Resgatar is off at zero and capped at t
 2. `/transactions` and the Mês card show `Voltou pra conta` for a resgate, and no row with `cofrinho_id` reads `Entrada`.
 3. Hero: `Entradas`, `Gastos`, `Projetado`; `Saídas` is gone. Report: `Total de gastos`.
 4. Editing a deposit lists every cofrinho under `Cofrinho ou categoria`, with its own selected; picking another sends that `category_id`; picking a plain category works too.
-5. Editing a resgate shows `Valor resgatado` and no category; saving still sends its stored `category_id`.
+5. Editing a resgate shows `Valor resgatado`, `Saiu do cofrinho {nome}` and no category; saving still sends its stored `category_id`.
 6. Guardar and Resgatar send the picked date, today by default. The picker is bounded by the opening date and today. `future-guardar` shows its copy.
-7. Card: the line for each `every`, with and without `until`, absent without `next_contribution`; the overdue line; `Meta batida`; `Reserva Livre`.
+7. Card: the line for each `every`, never `até`, absent without `next_contribution`; the overdue line; `Meta batida`; `Reserva Livre`.
 8. History: `Guardado`, `Tirado`, `Previsto`, note, empty, error with retry, skeleton. It refetches after Guardar, Resgatar, an edit and a delete. The route opens from the card and redirects when locked.
 9. With a history cached, Guardar still moves the card and the total at once, and rolls back on failure.
 10. Typecheck, lint, coverage above 90%.
