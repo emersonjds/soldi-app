@@ -202,6 +202,15 @@ describe("BillsCard", () => {
     expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
   });
 
+  it("leaves a conta removed from another month out of this month's closed line", async () => {
+    const carried = { ...removed, due_date: "2026-10-15" };
+    mockMonth({ ...monthViewFixture, bills_of_month: [carried, nubank] });
+    await renderCard();
+
+    expect(await screen.findByText("1 contas · 1 a pagar")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Fora do saldo/)).not.toBeOnTheScreen();
+  });
+
   it("shows no closed line when nothing was removed", async () => {
     mockMonth(monthViewFixture);
     await renderCard();
