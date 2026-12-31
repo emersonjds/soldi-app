@@ -1,7 +1,7 @@
 import { type Query, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
+import { dayMonthSeen, monthLong, monthName, todayISO } from "@/shared/lib/date";
 import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
 import { billsQuery } from "./queries";
@@ -91,6 +91,17 @@ export const isScheduled = ({ paid, payment_date }: Pick<BillOfMonth, "paid" | "
 
 export const isSettled = (row: Pick<BillOfMonth, "paid" | "payment_date">, today = todayISO()) =>
   row.paid && !isScheduled(row, today);
+
+/** D69: the caption of a payment dated ahead or outside its bill's month, seen from `month`; undefined for any other row. */
+export const paymentCaption = (row: BillOfMonth, month: string) => {
+  const { due_date, payment_date } = row;
+  if (!row.paid || !payment_date) return undefined;
+  const day = dayMonthSeen(payment_date, month);
+  if (!isScheduled(row)) return payment_date.startsWith(due_date.slice(0, 7)) ? undefined : `Paga em ${day}`;
+  if (due_date.startsWith(month)) return `Marcada para ${day}`;
+  const dueMonth = due_date.startsWith(month.slice(0, 4)) ? monthName(due_date) : monthLong(due_date);
+  return `${row.is_card ? "Fatura" : "Conta"} de ${dueMonth} · Marcada para ${day}`;
+};
 
 /** Web `payDateFor`: today inside the row's month, else the row's due date. */
 export const payDateOf = (row: BillOfMonth) => {

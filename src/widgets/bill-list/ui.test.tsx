@@ -240,6 +240,28 @@ describe("BillList", () => {
     expect(screen.getByText("Próximo vencimento: Internet, dia 10")).toBeOnTheScreen();
   });
 
+  it("leaves a payment dated ahead in Falta, captioned with its date", async () => {
+    useSelectedMonth.getState().setMonth("2099-01");
+    const laptop = bill("Notebook", { installments: 10, last_month: "2099-08-01" });
+    const scheduled = { due_date: "2099-01-05", paid: true, payment_date: "2099-01-04" };
+    mockApi({
+      bills: [rent, internet, laptop],
+      month: monthOf([
+        rowOf(rent, scheduled),
+        rowOf(internet, { due_date: "2099-01-10", paid: true, payment_date: "2026-01-02" }),
+        rowOf(laptop, { ...scheduled, installment: 3, installments: 10 }),
+      ]),
+    });
+    await renderList();
+
+    expect(await screen.findByText("Marcada para 04/01")).toBeOnTheScreen();
+    expect(screen.getByText("Paga em 02/01/2026")).toBeOnTheScreen();
+    expect(screen.getByText("Parcela 3 de 10 · até ago 2099 · Marcada para 04/01")).toBeOnTheScreen();
+    expect(screen.getByText("Pago (7%)")).toBeOnTheScreen();
+    expect(screen.getByText(/^Falta R\$\s1\.600,00$/)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Próximo vencimento/)).not.toBeOnTheScreen();
+  });
+
   it("leaves out the next due line when nothing is owed", async () => {
     mockApi({
       bills: [rent, internet],
