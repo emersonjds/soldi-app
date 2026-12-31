@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 
+import { savingsCategoriesFixture, savingsEntriesFixture } from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
@@ -62,10 +63,12 @@ const roxinho: Schemas["Bill"] = {
 };
 
 let bills: Schemas["Bill"][] = [];
+let listedCategories: Schemas["Category"][] | "pending" = categories;
 
 const mockGet = (rows: Schemas["Transaction"][] | Error | "pending" = [groceries]) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
-    if (path === "/api/categories") return ok(categories);
+    if (path === "/api/categories")
+      return listedCategories === "pending" ? new Promise(() => undefined) : ok(listedCategories);
     if (path === "/api/bills") return ok(bills);
     if (rows === "pending") return new Promise(() => undefined);
     if (rows instanceof Error) return Promise.reject(rows);
@@ -88,6 +91,7 @@ const pendingIds = () => [...useToastStore.getState().pendingIds];
 
 beforeEach(() => {
   bills = [];
+  listedCategories = categories;
   useToastStore.setState({ toast: null, pendingIds: new Set() });
 });
 afterEach(() => jest.restoreAllMocks());
@@ -243,10 +247,94 @@ describe("EditTransactionSheet", () => {
     expect(screen.queryByText(/was deleted/)).not.toBeOnTheScreen();
   });
 
-  it("keeps a cofrinho's entry on its own category", async () => {
-    await renderSheet({ ...groceries, cofrinho_id: "cofrinho-viagem" }, "Mercado");
+  describe("of a cofrinho", () => {
+    const { deposit, freeDeposit, withdrawal, freeWithdrawal } = savingsEntriesFixture;
+    const savedBody = (categoryId: string) =>
+      expect.objectContaining({ body: expect.objectContaining({ category_id: categoryId }) });
+    beforeEach(() => {
+      listedCategories = savingsCategoriesFixture;
+    });
 
-    expect(screen.queryByText("Lazer")).not.toBeOnTheScreen();
+    it("lists every cofrinho for a deposit, its own selected, never the income Resgate", async () => {
+      await renderSheet(deposit, "Cofrinho ou categoria");
+
+      expect(screen.getByText("Valor guardado")).toBeOnTheScreen();
+      expect(screen.queryByText("Categoria")).not.toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Viagem" })).toBeSelected();
+      expect(screen.getByRole("button", { name: "Economia" })).not.toBeSelected();
+      expect(screen.getByRole("button", { name: "Notebook" })).not.toBeSelected();
+      expect(screen.queryByRole("button", { name: "Resgate" })).not.toBeOnTheScreen();
+    });
+
+    it("selects Economia for a deposit in Reserva Livre", async () => {
+      await renderSheet(freeDeposit, "Cofrinho ou categoria");
+
+      expect(screen.getByRole("button", { name: "Economia" })).toBeSelected();
+    });
+
+    it("moves a deposit to a plain category or to another cofrinho", async () => {
+      const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(deposit));
+      const { onClose, user } = await renderSheet(deposit, "Cofrinho ou categoria");
+
+      await user.press(screen.getByRole("button", { name: "Energia" }));
+      await user.press(screen.getByRole("button", { name: "Salvar" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      expect(patchSpy).toHaveBeenLastCalledWith("/api/transactions/{id}", savedBody("cat-Energia"));
+
+      expect(screen.getByText("Cofrinho ou categoria")).toBeOnTheScreen();
+      expect(screen.getByText("Valor guardado")).toBeOnTheScreen();
+      await user.press(screen.getByRole("button", { name: "Notebook" }));
+      await user.press(screen.getByRole("button", { name: "Salvar" }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+      expect(patchSpy).toHaveBeenLastCalledWith("/api/transactions/{id}", savedBody("cat-Notebook"));
+    });
+
+    it("names the cofrinho of a resgate in place of the category and still sends the stored one", async () => {
+      const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(withdrawal));
+      const { onClose, user } = await renderSheet(withdrawal, "Saiu do cofrinho Viagem");
+
+      expect(screen.getByText("Valor resgatado")).toBeOnTheScreen();
+      expect(screen.queryByText(/categoria/i)).not.toBeOnTheScreen();
+      expect(screen.queryByTestId("category-row")).not.toBeOnTheScreen();
+      await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(patchSpy).toHaveBeenCalledWith("/api/transactions/{id}", savedBody("cat-Resgate"));
+    });
+
+    it("says a resgate left Reserva Livre", async () => {
+      await renderSheet(freeWithdrawal, "Saiu da Reserva Livre");
+
+      expect(screen.queryByText(/Saiu do cofrinho/)).not.toBeOnTheScreen();
+    });
+
+    it("names no cofrinho of a resgate while the categories load", async () => {
+      listedCategories = "pending";
+      await renderSheet(withdrawal, "Valor resgatado");
+
+      expect(screen.queryByText(/^Saiu d/)).not.toBeOnTheScreen();
+    });
+
+    it("keeps the shared copy when an edit would leave the cofrinho short", async () => {
+      jest.spyOn(api, "PATCH").mockResolvedValue({
+        data: undefined,
+        error: { detail: "x", status: 422, title: "Rule", type: "urn:soldi:error:insufficient-cofrinho" },
+        response: new Response(null, { status: 422 }),
+      });
+      const { user } = await renderSheet(withdrawal, "Saiu do cofrinho Viagem");
+
+      await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+      expect(await screen.findByText("O cofrinho ficaria negativo.")).toBeOnTheScreen();
+    });
+
+    it("keeps Categoria and no amount label on a plain bill", async () => {
+      const [, , , , housing] = savingsCategoriesFixture;
+      await renderSheet({ ...groceries, kind: "bill", category: housing }, "Categoria");
+
+      expect(screen.queryByText(/^Valor /)).not.toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Viagem" })).not.toBeOnTheScreen();
+    });
   });
 
   it("moves a Diário entry onto a card", async () => {

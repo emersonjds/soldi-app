@@ -46,11 +46,17 @@ name: Economia
 - tapOn: "0"
 - tapOn:
     id: move-cofrinho-submit
-# The API pins today (SOLDI_TODAY, docs/e2e.md) and the simulator does not, so a guardado dated on the device
-# can land after the API's today: the flow checks the sheet saves and closes, not the balance (unit-tested).
+# The API refuses a guardado dated after its own today: SOLDI_TODAY must be the simulator's date (docs/e2e.md).
 - assertVisible: Guardar em Viagem
 - tapOn: Meu ano
 - assertVisible: "(Quanto da entrada foi guardado|Nada guardado em 2026)"
 - tapOn: Cofrinhos
 - assertVisible: Viagem
 - takeScreenshot: savings
+- tapOn: Movimentos de Viagem
+# Economia shows a "Guardado" of its own: wait until it is gone.
+- extendedWaitUntil:
+    notVisible: Criar cofrinho
+    timeout: 5000
+- assertVisible: Guardado
+- takeScreenshot: cofrinho-movements
