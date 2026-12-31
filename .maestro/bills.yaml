@@ -71,6 +71,10 @@ name: Contas fixas
 - tapOn: Paga sozinha no dia do vencimento.
 # Salvar sits pinned under the form, no scrolling.
 - tapOn: Salvar
+# The first bill made on a device offers the reminders.
+- tapOn:
+    text: Agora não
+    optional: true
 - assertVisible: Editar Internet
 # Fixed bill: one tap pays, the pill flips to Pago and back.
 - tapOn: Pagar Internet
