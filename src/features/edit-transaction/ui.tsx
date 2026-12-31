@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
+import { MonthQuestion, PaidMonthNote } from "@/entities/bill/month-question";
 import { PayWith } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips, CategoryPicker } from "@/entities/category/ui";
 import { useTransactions } from "@/entities/transaction/model";
-import { seriesBadge } from "@/entities/transaction/ui";
+import { economiaOf, isDeposit, seriesBadge } from "@/entities/transaction/ui";
 import type { Schemas } from "@/shared/api/client";
-import { addMonths, monthShort } from "@/shared/lib/date";
+import { addMonths, LAST_DATE, monthShort } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
@@ -127,9 +128,24 @@ const dateHelper = (transaction: Schemas["Transaction"], date: string, scope: Sc
 
 type EditTransactionSheetProps = { transaction: Schemas["Transaction"]; onClose: () => void };
 
-/** Lançar's form prefilled; the kind stays, so the chips list the entry's kind plus its own category. */
+const withdrawnFrom = (cofrinho: Schemas["Category"]) =>
+  cofrinho.is_savings ? "Saiu da Reserva Livre" : `Saiu do cofrinho ${cofrinho.name}`;
+
+/** Economia and its cofrinhos, which `CategoryPicker` leaves out. */
+const cofrinhoCategories = (categories: Schemas["Category"][]) => {
+  const economia = economiaOf(categories);
+  return categories.filter(({ id, parent_id }) => economia && [id, parent_id].includes(economia.id));
+};
+
+/**
+ * Lançar's form prefilled; the kind stays, so the chips list the entry's kind, a deposit's the cofrinhos too. A resgate
+ * keeps its category (server rule) and names the cofrinho it left.
+ */
 export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSheetProps) => {
-  const { form, onSubmit, onDelete, pending, submitError } = useEditTransactionForm(transaction, onClose);
+  const { form, onSubmit, onDelete, pending, submitError, paid, openingDate } = useEditTransactionForm(
+    transaction,
+    onClose,
+  );
   const [amountCents, date, scope, months, cardId] = useWatch({
     control: form.control,
     name: ["amountCents", "date", "scope", "months", "cardId"],
@@ -138,7 +154,14 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
   const { series } = transaction;
   const { errors } = form.formState;
   const categories = useCategories();
+  const listed = categories.data ?? [];
+  const deposit = isDeposit(transaction, listed);
+  const cofrinho = listed.find(({ id }) => id === transaction.cofrinho_id);
 
+  const changeDate = (picked: string) => {
+    form.setValue("date", picked);
+    if (!date.startsWith(picked.slice(0, 7))) paid.choose(undefined);
+  };
   const setScope = (choice: Schemas["Scope"]) => form.setValue("scope", choice);
 
   if (series && askingScope) {
@@ -173,8 +196,12 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
           render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
         />
         <FieldError message={submitError} />
-        <Button className="h-13 rounded-[14px] bg-brand active:bg-brand-hover" disabled={pending} onPress={onSubmit}>
-          {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
+        <Button
+          className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
+          disabled={pending || paid.waiting}
+          onPress={onSubmit}
+        >
+          {pending || paid.waiting ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
           <Text className="text-base leading-6 font-semibold text-brand-foreground">Salvar</Text>
         </Button>
       </View>
@@ -204,40 +231,49 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
         ) : null}
 
         <View className="gap-1 border-b border-border pb-3">
+          {deposit ? <SectionLabel>Valor guardado</SectionLabel> : null}
+          {transaction.cofrinho_id ? <SectionLabel>Valor resgatado</SectionLabel> : null}
           <AmountDisplay amountCents={amountCents} />
           <FieldError message={errors.amountCents?.message} />
         </View>
 
-        <View className="gap-1">
-          <SectionLabel>Categoria</SectionLabel>
-          {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
-          {categories.isError ? (
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
-              <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
-                <Text>Tentar de novo</Text>
-              </Button>
-            </View>
-          ) : null}
-          <Controller
-            control={form.control}
-            name="categoryId"
-            render={({ field }) =>
-              // A cofrinho's deposit or resgate keeps its category (server rule).
-              transaction.cofrinho_id ? (
-                <CategoryChips categories={[transaction.category]} selectedId={field.value} onSelect={field.onChange} />
-              ) : (
-                <CategoryPicker
-                  categories={categories.data ?? []}
-                  kind={transaction.kind}
-                  selectedId={field.value}
-                  onSelect={field.onChange}
-                />
-              )
-            }
-          />
-          <FieldError message={errors.categoryId?.message} />
-        </View>
+        {cofrinho ? <Text className="text-body-md text-foreground">{withdrawnFrom(cofrinho)}</Text> : null}
+        {transaction.cofrinho_id ? null : (
+          <View className="gap-1">
+            <SectionLabel>{deposit ? "Cofrinho ou categoria" : "Categoria"}</SectionLabel>
+            {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
+            {categories.isError ? (
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
+                <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
+                  <Text>Tentar de novo</Text>
+                </Button>
+              </View>
+            ) : null}
+            <Controller
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <>
+                  {deposit ? (
+                    <CategoryChips
+                      categories={cofrinhoCategories(listed)}
+                      selectedId={field.value}
+                      onSelect={field.onChange}
+                    />
+                  ) : null}
+                  <CategoryPicker
+                    categories={listed}
+                    kind={transaction.kind}
+                    selectedId={field.value}
+                    onSelect={field.onChange}
+                  />
+                </>
+              )}
+            />
+            <FieldError message={errors.categoryId?.message} />
+          </View>
+        )}
 
         {transaction.kind === "daily" ? (
           <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} />
@@ -245,9 +281,18 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
 
         <View className="gap-1">
           <SectionLabel>Data</SectionLabel>
-          <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
+          <DateChips date={date} onChange={changeDate} min={paid.month && openingDate} max={paid.month && LAST_DATE} />
           {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
         </View>
+        {paid.question ? (
+          <MonthQuestion
+            kind={paid.kind}
+            options={paid.question.options}
+            chosen={paid.question.month}
+            onChoose={paid.choose}
+          />
+        ) : null}
+        {paid.month ? <PaidMonthNote kind={paid.kind} month={paid.noteMonth} date={date} /> : null}
 
         <View className="gap-1">
           <SectionLabel>Observação</SectionLabel>
@@ -272,7 +317,9 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
           disabled={pending}
           onPress={() => (series ? setAskingScope(true) : onDelete("this"))}
         >
-          <Text className="text-base leading-6 font-semibold text-destructive">Excluir</Text>
+          <Text className="text-base leading-6 font-semibold text-destructive">
+            {paid.removal ? `Excluir só de ${paid.removal.month}` : "Excluir"}
+          </Text>
         </Button>
       </ScrollView>
     </View>

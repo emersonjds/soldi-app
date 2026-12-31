@@ -4,7 +4,7 @@ import { ListFilter, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { type Bill, type BillOfMonth, useBills } from "@/entities/bill/model";
+import { type Bill, type BillOfMonth, isSettled, paymentCaption, useBills } from "@/entities/bill/model";
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
@@ -24,6 +24,7 @@ import { Icon } from "@/shared/ui/icon";
 import { Money } from "@/shared/ui/money";
 import { Progress } from "@/shared/ui/progress";
 import { Text } from "@/shared/ui/text";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 type BillItem = { bill: Bill; row?: BillOfMonth; category?: Schemas["Category"] };
 
@@ -57,7 +58,7 @@ const Summary = ({ rows, month }: { rows: BillOfMonth[]; month: string }) => {
   const owing = rows.filter((row) => !row.skipped);
   const total = sumCents(owing);
   if (total === 0) return null;
-  const paid = sumCents(owing.filter((row) => row.paid));
+  const paid = sumCents(owing.filter((row) => isSettled(row)));
   const share = paidShare(paid, total);
   const today = todayISO();
   const [next] =
@@ -95,13 +96,22 @@ const Retry = ({ message, onRetry }: { message: string; onRetry: () => void }) =
   </View>
 );
 
-/** A parcelada reads its parcela of the month and its end month; any other bill its due day. */
+/** A parcelada reads its parcela of the month and its end month; any other bill its due day, or the day of a payment dated ahead or outside its month. */
 const captionOf = (bill: Bill, row?: BillOfMonth) => {
+  const payment = row && paymentCaption(row, row.due_date.slice(0, 7));
   if (row?.installment && row.installments && bill.last_month) {
-    return `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)}`;
+    const parcela = `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)}`;
+    return payment ? `${parcela} · ${payment}` : parcela;
   }
+  if (payment) return payment;
   return `vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`;
 };
+
+/** A payment whose delete waits on its toast already reads as the removed month the server will answer with. */
+const withoutPending = (row: BillOfMonth, pendingIds: ReadonlySet<string>): BillOfMonth =>
+  row.transaction_id && pendingIds.has(row.transaction_id)
+    ? { ...row, paid: false, payment_date: null, skipped: true }
+    : row;
 
 type BillRowProps = { item: BillItem; first: boolean; last: boolean };
 
@@ -158,6 +168,7 @@ export const BillList = () => {
   const bills = useBills();
   const month = useMonth(selectedMonth);
   const categories = useCategories();
+  const pendingIds = useToastStore((state) => state.pendingIds);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>("Todas");
 
@@ -168,9 +179,12 @@ export const BillList = () => {
   };
 
   // Rows carried from an earlier month (D17) belong to Mês, not here.
+  const ownRows = (month.data?.bills_of_month ?? [])
+    .filter((row) => row.due_date.startsWith(selectedMonth))
+    .map((row) => withoutPending(row, pendingIds));
   const items: BillItem[] = [...(bills.data ?? [])].sort(byActiveThenDueDay).map((bill) => ({
     bill,
-    row: month.data?.bills_of_month.find((row) => row.bill_id === bill.id && row.due_date.startsWith(selectedMonth)),
+    row: ownRows.find((row) => row.bill_id === bill.id),
     category: categories.data?.find((candidate) => candidate.id === bill.category_id),
   }));
   const shown = items.filter((item) => FILTERS[filter](item.bill));

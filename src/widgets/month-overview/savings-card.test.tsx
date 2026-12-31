@@ -56,6 +56,15 @@ describe("SavingsCard", () => {
     expect(screen.queryByText(/ de /)).not.toBeOnTheScreen();
   });
 
+  it("calls the money saved outside the cofrinhos Reserva Livre", async () => {
+    const livre = { ...cofrinhosMockFixture.items[2], name: "Sem objetivo", parent: true };
+    mockApi({ ...cofrinhosMockFixture, items: [livre] });
+    await renderCard();
+
+    expect(await screen.findByText("Reserva Livre")).toBeOnTheScreen();
+    expect(screen.queryByText("Sem objetivo")).not.toBeOnTheScreen();
+  });
+
   it("shows only Guardado when there is no cofrinho", async () => {
     mockApi({ total_saved: "0.00", saved_this_month: "0.00", items: [] });
     await renderCard();

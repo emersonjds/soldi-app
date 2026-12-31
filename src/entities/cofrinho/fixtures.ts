@@ -8,6 +8,7 @@ const cofrinho = (name: string, color: string, balance: string, extra: Partial<S
     color,
     balance,
     done: false,
+    overdue: false,
     parent: false,
     ...extra,
   }) satisfies Schemas["Cofrinho"];

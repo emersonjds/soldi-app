@@ -17,14 +17,23 @@ describe("faturaDates", () => {
 });
 
 describe("faturaStatus", () => {
-  const unpaid = { paid: false, overdue: false };
+  const unpaid = { paid: false, overdue: false, due_date: "2026-11-15" };
 
   it("is Paga once paid, whatever the dates", () => {
-    expect(faturaStatus({ paid: true, overdue: false }, "2026-11-08", "2026-11-01")).toBe("Paga");
+    expect(faturaStatus({ ...unpaid, paid: true }, "2026-11-08", "2026-11-01")).toBe("Paga");
+  });
+
+  it("is Marcada para its day while the payment is dated ahead, the year only when it is another", () => {
+    const ahead = { paid: true, overdue: false, due_date: "2026-12-15", payment_date: "2026-12-20" };
+    expect(faturaStatus(ahead, "2026-12-08", "2026-12-12")).toBe("Marcada para 20/12");
+    expect(faturaStatus({ ...ahead, payment_date: "2027-01-04" }, "2026-12-08", "2026-12-31")).toBe(
+      "Marcada para 04/01/2027",
+    );
+    expect(faturaStatus(ahead, "2026-12-08", "2026-12-20")).toBe("Paga");
   });
 
   it("is Vencida when the server says it is overdue", () => {
-    expect(faturaStatus({ paid: false, overdue: true }, "2026-11-08", "2026-11-20")).toBe("Vencida");
+    expect(faturaStatus({ ...unpaid, overdue: true }, "2026-11-08", "2026-11-20")).toBe("Vencida");
   });
 
   it("is Aberta before its closing day and Fechada from it on", () => {

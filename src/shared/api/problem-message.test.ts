@@ -13,6 +13,7 @@ describe("problemMessage", () => {
     ["archived-cofrinho", "Esse cofrinho está arquivado."],
     ["before-opening-date", "A data é anterior à abertura da conta."],
     ["future-resgate", "Resgate não pode ter data futura."],
+    ["future-guardar", "Guardar não pode ter data futura."],
     ["quota", "A conta chegou ao limite de 50.000 lançamentos."],
     ["bill-limit", "Você chegou ao limite de 300 contas e cartões, contando os excluídos. Edite um que já existe."],
     ["category-limit", "Você chegou ao limite de 500 categorias, contando as excluídas. Edite uma que já existe."],
@@ -32,7 +33,7 @@ describe("problemMessage", () => {
     ["category-has-bills", "Uma conta fixa usa esta categoria: ela não vira Diário."],
     ["category-has-card-entries", "Tem compras no cartão nesta categoria: ela fica em Diário."],
     ["color-taken", "Outra categoria deste tipo já usa essa cor."],
-    ["palette-full", "As 24 cores já estão em uso neste tipo."],
+    ["palette-full", "Limite de 24 categorias principais neste tipo. Crie como subcategoria ou exclua uma."],
   ])("says the %s rule in fixed copy", (slug, copy) => {
     expect(problemMessage(rule(slug), FALLBACK)).toBe(copy);
   });

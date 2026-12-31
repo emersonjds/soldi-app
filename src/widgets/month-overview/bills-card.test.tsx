@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { monthViewFixture } from "@/entities/month/fixtures";
@@ -20,17 +20,21 @@ const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response
 const mockMonth = (reply: Schemas["MonthView"] | Error) =>
   jest.spyOn(api, "GET").mockImplementation(() => (reply instanceof Error ? Promise.reject(reply) : ok(reply)));
 
-const renderCard = async () => {
-  await render(<BillsCard month="2026-11" />, { wrapper: createWrapper() });
+const renderCard = async (month = "2026-11") => {
+  await render(<BillsCard month={month} />, { wrapper: createWrapper() });
   return userEvent.setup();
 };
 
 const internet = monthViewFixture.bills_of_month[3];
+const nubank = monthViewFixture.bills_of_month[4];
+const removed = { ...internet, skipped: true, lands_on: null };
+const settled = { ...internet, paid: true, payment_date: "2026-12-04", transaction_id: "tx-internet" };
 
 describe("BillsCard", () => {
   afterEach(() => {
     jest.restoreAllMocks();
-    setPending([internet.bill_id], false);
+    setPending([internet.bill_id, settled.transaction_id], false);
+    jest.mocked(router.push).mockClear();
   });
 
   it("hides a bill whose delete waits on the undo toast", async () => {
@@ -95,13 +99,124 @@ describe("BillsCard", () => {
     });
   });
 
-  it("opens Editar conta when a bill row is tapped", async () => {
+  it("opens the month sheet when an unpaid conta is tapped", async () => {
     mockMonth(monthViewFixture);
     const user = await renderCard();
 
-    await user.press(await screen.findByRole("button", { name: "Abrir Aluguel" }));
+    await user.press(await screen.findByRole("button", { name: "Abrir Internet Fibra" }));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/[id]/edit", params: { id: "bill-aluguel" } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: internet.bill_id, month: "2026-11" },
+    });
+  });
+
+  it("opens the entry of a paid conta in the month it was paid", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [settled] });
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("button", { name: "Abrir Internet Fibra" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-internet", month: "2026-12" },
+    });
+  });
+
+  it.each([{ transaction_id: null }, { payment_date: null }])("opens nothing for a paid conta with %p", async (gap) => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...settled, ...gap }] });
+    const user = await renderCard();
+
+    const row = await screen.findByRole("button", { name: "Abrir Internet Fibra" });
+    expect(row).toBeDisabled();
+    await user.press(row);
+
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("still opens the fatura of a paid card", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...nubank, paid: true, transaction_id: null }] });
+    const user = await renderCard();
+
+    await user.press(await screen.findByRole("button", { name: "Ver fatura Nubank" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/cards/[id]",
+      params: { id: "bill-nubank", month: "2026-11" },
+    });
+  });
+
+  it("hides a paid conta while its entry's delete waits, and shows it again on Desfazer", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [settled, nubank] });
+    await renderCard();
+    expect(await screen.findByText("2 contas · 1 a pagar")).toBeOnTheScreen();
+
+    await act(() => setPending([settled.transaction_id], true));
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+    expect(screen.getByText("1 contas · 1 a pagar")).toBeOnTheScreen();
+
+    await act(() => setPending([settled.transaction_id], false));
+    expect(screen.getByText(internet.name)).toBeOnTheScreen();
+  });
+
+  it("keeps a removed conta out of every filter and count", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [removed, nubank] });
+    const user = await renderCard();
+
+    expect(await screen.findByText("1 contas · 1 a pagar")).toBeOnTheScreen();
+    for (const filter of ["Todas", "A pagar", "Pagas"]) {
+      await user.press(screen.getByRole("button", { name: filter }));
+      expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+    }
+  });
+
+  it("lists a removed conta under the closed line, with no pill or late wording, and opens its month sheet", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...removed, overdue: true }, nubank] });
+    const user = await renderCard();
+
+    const line = await screen.findByRole("button", { name: "Fora do saldo de novembro (1)" });
+    expect(line).toBeCollapsed();
+    await user.press(line);
+
+    expect(line).toBeExpanded();
+    expect(screen.getByText(internet.name)).toBeOnTheScreen();
+    expect(screen.queryByText(/^(Venceu|Vencido|Vence dia 15|Pagar|Fora do saldo$)/)).not.toBeOnTheScreen();
+    expect(screen.queryByTestId("overdue-clock", { includeHiddenElements: true })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Abrir Internet Fibra" }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: internet.bill_id, month: "2026-11" },
+    });
+
+    await user.press(line);
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("shows only the closed line, with no empty message, when every conta was removed", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [removed] });
+    const user = await renderCard();
+
+    expect(await screen.findByRole("button", { name: "Fora do saldo de novembro (1)" })).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Pagas" }));
+    expect(screen.queryByText(/^Nenhuma conta/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("leaves a conta removed from another month out of this month's closed line", async () => {
+    const carried = { ...removed, due_date: "2026-10-15" };
+    mockMonth({ ...monthViewFixture, bills_of_month: [carried, nubank] });
+    await renderCard();
+
+    expect(await screen.findByText("1 contas · 1 a pagar")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Fora do saldo/)).not.toBeOnTheScreen();
+  });
+
+  it("shows no closed line when nothing was removed", async () => {
+    mockMonth(monthViewFixture);
+    await renderCard();
+
+    expect(await screen.findByText("5 contas · 4 a pagar")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Fora do saldo/)).not.toBeOnTheScreen();
   });
 
   it("marks an unpaid variable bill as an estimate and asks its amount before paying", async () => {
@@ -134,6 +249,66 @@ describe("BillsCard", () => {
 
     expect(screen.getByText("Nenhuma conta paga ainda.")).toBeOnTheScreen();
     expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("counts a payment dated ahead as still to pay, captioned with its date", async () => {
+    const scheduled = { ...internet, due_date: "2099-01-10", paid: true, payment_date: "2099-01-04", lands_on: null };
+    mockMonth({ ...monthViewFixture, bills_of_month: [scheduled] });
+    const user = await renderCard("2099-01");
+
+    expect(await screen.findByText("1 contas · 1 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Marcada para 04/01")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "A pagar" }));
+    expect(screen.getByText(internet.name)).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Pagas" }));
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("tells an earlier month's row from this month's, and opens the pressed one's payment", async () => {
+    const earlier = { ...settled, due_date: "2099-10-15", payment_date: "2099-11-20", lands_on: null };
+    const ownRow = { ...internet, due_date: "2099-11-15" };
+    const fatura = { ...earlier, bill_id: "bill-visa", name: "Visa", is_card: true };
+    mockMonth({ ...monthViewFixture, bills_of_month: [ownRow, earlier, fatura] });
+    const user = await renderCard("2099-11");
+
+    expect(await screen.findByText("Conta de outubro · Marcada para 20/11")).toBeOnTheScreen();
+    expect(screen.getByText("Fatura de outubro · Marcada para 20/11")).toBeOnTheScreen();
+    expect(screen.getByText("Vence dia 15/11")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: `Abrir ${internet.name}` })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Ver fatura Visa de outubro" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: `Desfazer pagamento marcado para 20/11, ${internet.name} de outubro` }),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: `Abrir ${internet.name} de outubro` }));
+
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-internet", month: "2099-11" },
+    });
+  });
+
+  it("says the day of a payment made outside the bill's month", async () => {
+    const paidOn = (id: string, due_date: string, payment_date: string) => ({
+      ...internet,
+      bill_id: id,
+      due_date,
+      paid: true,
+      payment_date,
+    });
+    mockMonth({
+      ...monthViewFixture,
+      bills_of_month: [
+        paidOn("late", "2025-12-15", "2026-01-04"),
+        paidOn("early", "2026-01-10", "2025-12-30"),
+        paidOn("on-month", "2026-01-15", "2026-01-12"),
+      ],
+    });
+    await renderCard("2026-01");
+
+    expect(await screen.findByText("3 contas · 0 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Paga em 04/01")).toBeOnTheScreen();
+    expect(screen.getByText("Paga em 30/12/2025")).toBeOnTheScreen();
+    expect(screen.getByText("Vence dia 15/01")).toBeOnTheScreen();
   });
 
   it("shows at most 5 rows", async () => {

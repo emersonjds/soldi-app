@@ -20,15 +20,17 @@ type DateChipsProps = {
   onChange: (date: string) => void;
   /** Days ahead only: `from` is Hoje, no Ontem, the picker bounded to `from`…`to`. */
   range?: { from: string; to: string };
+  min?: string;
+  max?: string;
 };
 
 const noonOf = (date: string) => new Date(`${date}T12:00:00`);
 
 /** Hoje / Ontem / a picked day (`YYYY-MM-DD`); the native picker inline on iOS, as a dialog on Android. */
-export const DateChips = ({ date, onChange, range }: DateChipsProps) => {
+export const DateChips = ({ date, onChange, range, min = range?.from, max = range?.to }: DateChipsProps) => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const today = range?.from ?? todayISO();
-  const bounds = range && { minimumDate: noonOf(range.from), maximumDate: noonOf(range.to) };
+  const bounds = { minimumDate: min ? noonOf(min) : undefined, maximumDate: max ? noonOf(max) : undefined };
   const yesterday = previousDay(today);
   const dateChoice = date === today ? "today" : date === yesterday ? "yesterday" : "pick";
 
@@ -63,7 +65,11 @@ export const DateChips = ({ date, onChange, range }: DateChipsProps) => {
           </Text>
         </ToggleGroupItem>
         {range ? null : (
-          <ToggleGroupItem value="yesterday" className={dateChip(dateChoice === "yesterday")}>
+          <ToggleGroupItem
+            value="yesterday"
+            disabled={min !== undefined && yesterday < min}
+            className={dateChip(dateChoice === "yesterday")}
+          >
             <Text numberOfLines={1} className={dateChipText(dateChoice === "yesterday")}>
               Ontem
             </Text>

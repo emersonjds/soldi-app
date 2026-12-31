@@ -35,7 +35,7 @@ export const MonthSwitcher = ({ month, onChange }: { month: string; onChange: (m
         onPress={() => change(todayISO().slice(0, 7))}
         className="min-h-11 flex-row items-center"
       >
-        <View className="flex-row items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-sm shadow-black/5">
+        <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 shadow-sm shadow-black/5">
           <Icon as={CalendarDays} size={16} className="text-brand-strong" />
           <Text className="text-label-md font-semibold text-foreground">{monthLong(month)}</Text>
         </View>

@@ -3,7 +3,11 @@ import { router } from "expo-router";
 
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { categoryReportMockFixture } from "@/entities/report/fixtures";
-import { transactionsMockFixture } from "@/entities/transaction/fixtures";
+import {
+  savingsCategoriesFixture,
+  savingsEntriesFixture,
+  transactionsMockFixture,
+} from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
@@ -43,6 +47,7 @@ const mockApi = (replies: Replies = {}) =>
       const categoryId = (init as { params: { query: { category_id?: string } } }).params.query.category_id;
       return ok(categoryId ? rows.filter((row) => row.category.id === categoryId) : rows);
     }
+    if (path === "/api/categories") return ok(savingsCategoriesFixture);
     const reply = replies.report ?? report;
     return reply instanceof Error ? Promise.reject(reply) : ok(reply);
   });
@@ -62,7 +67,7 @@ describe("SpendingReport", () => {
     mockApi();
     await renderReport();
 
-    expect(await screen.findByText("Total de saídas")).toBeOnTheScreen();
+    expect(await screen.findByText("Total de gastos")).toBeOnTheScreen();
     expect(screen.getByLabelText("4.256 reais e 50 centavos")).toBeOnTheScreen();
     expect(screen.getByText("Detalhamento")).toBeOnTheScreen();
     expect(screen.getByText("Toque para filtrar")).toBeOnTheScreen();
@@ -109,6 +114,15 @@ describe("SpendingReport", () => {
     expect(screen.queryByText("Salário")).not.toBeOnTheScreen();
     expect(screen.getAllByTestId("transaction-row")).toHaveLength(5);
     expect(screen.queryByText(/Ver todas as transações/)).not.toBeOnTheScreen();
+  });
+
+  it("leaves money put in a cofrinho out of the latest spending, as the total does", async () => {
+    mockApi({ transactions: [{ ...savingsEntriesFixture.deposit, date: "2026-11-30" }, ...transactionsMockFixture] });
+    await renderReport();
+
+    await screen.findByText("Luz (Enel)");
+    await waitFor(() => expect(screen.queryByText(/Viagem/)).not.toBeOnTheScreen());
+    expect(screen.getAllByTestId("transaction-row")).toHaveLength(5);
   });
 
   it("filters the list by a tapped category, then the reset chip restores it", async () => {

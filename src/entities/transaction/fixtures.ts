@@ -52,3 +52,28 @@ export const transactionsMockFixture: Schemas["Transaction"][] = [
   entry("tx-02", "2026-11-05", "6361.60", salary, "Salário"),
   entry("tx-01", "2026-11-05", "2259.56", housing, "Aluguel", { recurring_bill_id: "bill-aluguel" }),
 ];
+
+const economia = { ...category("Economia", "bill", "piggy-bank", "green"), is_savings: true };
+const resgate = { ...category("Resgate", "income", "undo-2", "green"), is_savings: true };
+const viagem = { ...category("Viagem", "bill", "plane", "green"), parent_id: economia.id };
+const notebook = { ...category("Notebook", "bill", "laptop", "green"), parent_id: economia.id };
+
+/** Test-only: Economia with two cofrinhos, the income side `Resgate`, and one plain category per kind. */
+export const savingsCategoriesFixture: Schemas["Category"][] = [
+  resgate,
+  economia,
+  viagem,
+  notebook,
+  housing,
+  energy,
+  salary,
+  market,
+];
+
+/** Test-only: money put away and taken back on 2026-11-09, without notes. */
+export const savingsEntriesFixture = {
+  deposit: entry("tx-deposit", "2026-11-09", "100.00", viagem, ""),
+  freeDeposit: entry("tx-free-deposit", "2026-11-09", "80.00", economia, ""),
+  withdrawal: entry("tx-withdrawal", "2026-11-09", "60.00", resgate, "", { cofrinho_id: viagem.id }),
+  freeWithdrawal: entry("tx-free-withdrawal", "2026-11-09", "40.00", resgate, "", { cofrinho_id: economia.id }),
+};
