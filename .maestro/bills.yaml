@@ -97,11 +97,11 @@ name: Contas fixas
 - tapOn: "Salvar para .*"
 - assertVisible: "Valor de .* ajustado"
 - assertVisible: R\$.999,01
-# Skip the month: the row reads Pulada, Desfazer charges it again.
+# Delete one month: the row reads Fora do saldo, Desfazer brings it back.
 - tapOn: Editar Internet
-- tapOn:
-    id: skip-month
-- assertVisible: Pulada
+- tapOn: "Excluir só de .*"
+- assertVisible: "Internet saiu de .*"
+- assertVisible: Fora do saldo
 - tapOn: Desfazer
 - assertVisible: Pagar Internet
 # Pay a fixed bill with another amount: the bill keeps its own.
@@ -116,8 +116,8 @@ name: Contas fixas
 # SOLM-62: Excluir behind an undo toast.
 - tapOn: Editar Internet
 - scrollUntilVisible:
-    element: Excluir esta conta fixa
-- tapOn: Excluir esta conta fixa
+    element: Excluir conta de todos os meses
+- tapOn: Excluir conta de todos os meses
 - assertVisible: Conta fixa excluída
 - assertNotVisible: Editar Internet
 - tapOn: Desfazer
