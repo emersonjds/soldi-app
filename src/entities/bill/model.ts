@@ -4,7 +4,7 @@ import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { dayMonthSeen, monthLong, monthName, todayISO } from "@/shared/lib/date";
 import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
-import { billsQuery } from "./queries";
+import { billsQuery, faturaQuery } from "./queries";
 import { scheduleReplan } from "./reminder-service";
 
 export type Bill = Schemas["Bill"];
@@ -29,15 +29,7 @@ export const useCards = () =>
       bills.flatMap((bill): Card[] => (bill.closing_day == null ? [] : [{ ...bill, closing_day: bill.closing_day }])),
   });
 
-/** Under `["month", month]`, so every bill and entry mutation refreshes it (web SOL-119). */
-export const useFatura = (month: string, cardId: string) =>
-  useQuery({
-    queryKey: ["month", month, "fatura", cardId],
-    queryFn: async () =>
-      dataOrThrow(
-        await api.GET("/api/months/{month}/faturas/{card_id}", { params: { path: { month, card_id: cardId } } }),
-      ),
-  });
+export const useFatura = (month: string, cardId: string) => useQuery(faturaQuery(month, cardId));
 
 // A bill changes the projection of every month it falls in; a payment is a transaction.
 const refresh = async (client: QueryClient) => {

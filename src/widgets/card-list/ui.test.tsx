@@ -63,7 +63,7 @@ const monthOf = (rows: BillOfMonth[]): Schemas["MonthView"] => ({
 const november = monthOf([
   rowOf(nubank, { amount: "1562.94" }),
   rowOf(inter, { amount: "312.40" }),
-  rowOf(itau, { amount: "80.00", paid: true }),
+  rowOf(itau, { amount: "80.00", paid: true, payment_date: "2026-11-10", transaction_id: "tx-itau" }),
   // Carried from October: Mês shows it, the card's November fatura is the row above.
   rowOf(nubank, { amount: "99.00", due_date: "2026-10-15", overdue: true }),
 ]);
@@ -98,14 +98,41 @@ describe("CardList", () => {
     mockApi();
     await renderList();
 
-    expect(await screen.findByText("Fecha dia 8 · vence dia 15")).toBeOnTheScreen();
+    expect(await screen.findByText("Fecha dia 8 · entra dia 15")).toBeOnTheScreen();
     expect(screen.queryByText("Aluguel")).not.toBeOnTheScreen();
     expect(screen.getByText("R$ 1.562,94")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Fatura fechada")).toBeOnTheScreen();
-    expect(screen.getByText("Fecha dia 20 · vence dia 28")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Fatura aberta")).toBeOnTheScreen();
+    expect(screen.getByText("Fecha dia 20 · entra dia 28")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Nubank, Fecha dia 8 · entra dia 15" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Itaú, fatura paga" })).toBeOnTheScreen();
     expect(screen.getByLabelText("Fatura paga")).toBeOnTheScreen();
     expect(screen.queryByText("R$ 99,00")).not.toBeOnTheScreen();
+  });
+
+  it("opens the payment from a settled fatura's amount", async () => {
+    mockApi();
+    const user = await renderList();
+
+    await user.press(await screen.findByRole("button", { name: /^R\$\s80,00: ajustar valor pago de Itaú$/ }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-itau", month: "2026-11" },
+    });
+  });
+
+  it("reads a fatura marked for a day ahead", async () => {
+    mockApi({ month: monthOf([rowOf(nubank, { paid: true, payment_date: "2026-11-20" })]) });
+    await renderList();
+
+    expect(await screen.findByText("Marcada para 20/11")).toBeOnTheScreen();
+  });
+
+  it("reads a deleted fatura as out of the month's saldo, with no status", async () => {
+    mockApi({ bills: [nubank], month: monthOf([rowOf(nubank, { amount: "500.00", skipped: true })]) });
+    await renderList();
+
+    expect(await screen.findByText("Fora do saldo de novembro")).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
   });
 
   it("shows a card without spends this month at zero", async () => {
