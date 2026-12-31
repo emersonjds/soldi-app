@@ -1,17 +1,19 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 
 import { cofrinhosMockFixture } from "@/entities/cofrinho/fixtures";
 import { useSaveToCofrinho, useWithdrawFromCofrinho } from "@/entities/cofrinho/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { savingsEntriesFixture } from "@/entities/transaction/fixtures";
 import { useDeleteTransaction, useUpdateTransaction } from "@/entities/transaction/model";
-import { api, type Schemas } from "@/shared/api/client";
+import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 import { setPending } from "@/shared/ui/undo-toast";
 
 import { CofrinhoMovements } from "./ui";
 
 jest.mock("expo-router", () => ({
+  router: { back: jest.fn() },
   // The header's title, rendered inline so a test can read it.
   Stack: {
     Screen: ({ options }: { options: { title: string } }) => {
@@ -105,6 +107,18 @@ describe("CofrinhoMovements", () => {
     await userEvent.setup().press(screen.getByRole("button", { name: "Tentar de novo" }));
 
     expect(await screen.findByText("Guardado")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [404, undefined],
+    [422, "urn:soldi:error:not-a-cofrinho"],
+  ])("says the cofrinho is gone on a %s for its id, and goes back", async (status, problemType) => {
+    mockApi({ movements: new ApiError(status, "x", [], problemType) });
+    await renderMovements("cof-unknown");
+
+    expect(await screen.findByText("Cofrinho não encontrado")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Voltar" }));
+    expect(router.back).toHaveBeenCalled();
   });
 
   it("stays Movimentos for Economia itself, whose history holds every cofrinho's entries", async () => {
