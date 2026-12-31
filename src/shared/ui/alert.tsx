@@ -20,9 +20,7 @@ function Alert({
     iconClassName?: string;
   }) {
   return (
-    <TextClassContext.Provider
-      value={cn("text-sm text-foreground", variant === "destructive" && "text-destructive", className)}
-    >
+    <TextClassContext.Provider value={cn("text-sm text-foreground", variant === "destructive" && "text-destructive")}>
       <View
         role="alert"
         className={cn("bg-card border-border relative w-full rounded-lg border px-4 pb-2 pt-3.5", className)}
