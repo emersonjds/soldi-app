@@ -32,6 +32,10 @@ name: Contas fixas
 - assertVisible: Abrir Luz
 - assertNotVisible: "Fora do saldo de .*"
 # Once paid, the row opens the payment, which leaves the same month.
+- scrollUntilVisible:
+    element: Abrir Aluguel
+    direction: UP
+    centerElement: true
 - tapOn: Abrir Aluguel
 - tapOn:
     id: pay-amount-submit
