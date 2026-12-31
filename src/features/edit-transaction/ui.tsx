@@ -8,7 +8,7 @@ import { PayWith } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips, CategoryPicker } from "@/entities/category/ui";
 import { useTransactions } from "@/entities/transaction/model";
-import { seriesBadge } from "@/entities/transaction/ui";
+import { economiaOf, isDeposit, seriesBadge } from "@/entities/transaction/ui";
 import type { Schemas } from "@/shared/api/client";
 import { addMonths, LAST_DATE, monthShort } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
@@ -128,7 +128,19 @@ const dateHelper = (transaction: Schemas["Transaction"], date: string, scope: Sc
 
 type EditTransactionSheetProps = { transaction: Schemas["Transaction"]; onClose: () => void };
 
-/** Lançar's form prefilled; the kind stays, so the chips list the entry's kind plus its own category. */
+const withdrawnFrom = (cofrinho: Schemas["Category"]) =>
+  cofrinho.is_savings ? "Saiu da Reserva Livre" : `Saiu do cofrinho ${cofrinho.name}`;
+
+/** Economia and its cofrinhos, which `CategoryPicker` leaves out. */
+const cofrinhoCategories = (categories: Schemas["Category"][]) => {
+  const economia = economiaOf(categories);
+  return categories.filter(({ id, parent_id }) => economia && [id, parent_id].includes(economia.id));
+};
+
+/**
+ * Lançar's form prefilled; the kind stays, so the chips list the entry's kind, a deposit's the cofrinhos too. A resgate
+ * keeps its category (server rule) and names the cofrinho it left.
+ */
 export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSheetProps) => {
   const { form, onSubmit, onDelete, pending, submitError, paid, openingDate } = useEditTransactionForm(
     transaction,
@@ -142,6 +154,9 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
   const { series } = transaction;
   const { errors } = form.formState;
   const categories = useCategories();
+  const listed = categories.data ?? [];
+  const deposit = isDeposit(transaction, listed);
+  const cofrinho = listed.find(({ id }) => id === transaction.cofrinho_id);
 
   const changeDate = (picked: string) => {
     form.setValue("date", picked);
@@ -216,40 +231,49 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
         ) : null}
 
         <View className="gap-1 border-b border-border pb-3">
+          {deposit ? <SectionLabel>Valor guardado</SectionLabel> : null}
+          {transaction.cofrinho_id ? <SectionLabel>Valor resgatado</SectionLabel> : null}
           <AmountDisplay amountCents={amountCents} />
           <FieldError message={errors.amountCents?.message} />
         </View>
 
-        <View className="gap-1">
-          <SectionLabel>Categoria</SectionLabel>
-          {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
-          {categories.isError ? (
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
-              <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
-                <Text>Tentar de novo</Text>
-              </Button>
-            </View>
-          ) : null}
-          <Controller
-            control={form.control}
-            name="categoryId"
-            render={({ field }) =>
-              // A cofrinho's deposit or resgate keeps its category (server rule).
-              transaction.cofrinho_id ? (
-                <CategoryChips categories={[transaction.category]} selectedId={field.value} onSelect={field.onChange} />
-              ) : (
-                <CategoryPicker
-                  categories={categories.data ?? []}
-                  kind={transaction.kind}
-                  selectedId={field.value}
-                  onSelect={field.onChange}
-                />
-              )
-            }
-          />
-          <FieldError message={errors.categoryId?.message} />
-        </View>
+        {cofrinho ? <Text className="text-body-md text-foreground">{withdrawnFrom(cofrinho)}</Text> : null}
+        {transaction.cofrinho_id ? null : (
+          <View className="gap-1">
+            <SectionLabel>{deposit ? "Cofrinho ou categoria" : "Categoria"}</SectionLabel>
+            {categories.isPending ? <ActivityIndicator colorClassName="accent-brand" /> : null}
+            {categories.isError ? (
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Text className="text-destructive">Não foi possível carregar as categorias.</Text>
+                <Button variant="outline" className="h-11" onPress={() => categories.refetch()}>
+                  <Text>Tentar de novo</Text>
+                </Button>
+              </View>
+            ) : null}
+            <Controller
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <>
+                  {deposit ? (
+                    <CategoryChips
+                      categories={cofrinhoCategories(listed)}
+                      selectedId={field.value}
+                      onSelect={field.onChange}
+                    />
+                  ) : null}
+                  <CategoryPicker
+                    categories={listed}
+                    kind={transaction.kind}
+                    selectedId={field.value}
+                    onSelect={field.onChange}
+                  />
+                </>
+              )}
+            />
+            <FieldError message={errors.categoryId?.message} />
+          </View>
+        )}
 
         {transaction.kind === "daily" ? (
           <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} />
