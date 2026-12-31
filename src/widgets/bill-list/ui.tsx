@@ -4,7 +4,7 @@ import { ListFilter, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
-import { type Bill, type BillOfMonth, useBills } from "@/entities/bill/model";
+import { type Bill, type BillOfMonth, isSettled, paymentCaption, useBills } from "@/entities/bill/model";
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
@@ -57,7 +57,7 @@ const Summary = ({ rows, month }: { rows: BillOfMonth[]; month: string }) => {
   const owing = rows.filter((row) => !row.skipped);
   const total = sumCents(owing);
   if (total === 0) return null;
-  const paid = sumCents(owing.filter((row) => row.paid));
+  const paid = sumCents(owing.filter((row) => isSettled(row)));
   const share = paidShare(paid, total);
   const today = todayISO();
   const [next] =
@@ -95,11 +95,14 @@ const Retry = ({ message, onRetry }: { message: string; onRetry: () => void }) =
   </View>
 );
 
-/** A parcelada reads its parcela of the month and its end month; any other bill its due day. */
+/** A parcelada reads its parcela of the month and its end month; any other bill its due day, or the day of a payment dated ahead or outside its month. */
 const captionOf = (bill: Bill, row?: BillOfMonth) => {
+  const payment = row && paymentCaption(row, row.due_date.slice(0, 7));
   if (row?.installment && row.installments && bill.last_month) {
-    return `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)}`;
+    const parcela = `Parcela ${row.installment} de ${row.installments} · até ${monthShort(bill.last_month)}`;
+    return payment ? `${parcela} · ${payment}` : parcela;
   }
+  if (payment) return payment;
   return `vence dia ${String(bill.due_day).padStart(2, "0")}${bill.variable ? " · valor variável" : ""}`;
 };
 

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import type { BillOfMonth } from "@/entities/bill/model";
+import { type BillOfMonth, isSettled, paymentCaption } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
 import { BillPayPill } from "@/features/pay-bill/ui";
 import { Card } from "@/shared/ui/card";
@@ -17,8 +17,8 @@ import { useToastStore } from "@/shared/ui/undo-toast";
 
 const FILTERS = {
   Todas: () => true,
-  "A pagar": (row: BillOfMonth) => !row.paid,
-  Pagas: (row: BillOfMonth) => row.paid,
+  "A pagar": (row: BillOfMonth) => !isSettled(row),
+  Pagas: (row: BillOfMonth) => isSettled(row),
 } as const;
 
 type Filter = keyof typeof FILTERS;
@@ -29,7 +29,9 @@ const MAX_ROWS = 5;
 
 const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
-const captionOf = (row: BillOfMonth) => {
+const captionOf = (row: BillOfMonth, month: string) => {
+  const payment = paymentCaption(row, month);
+  if (payment) return payment;
   if (row.is_card) return `Fatura · vence dia ${dayMonth(row.due_date)}`;
   return `${row.overdue ? "Venceu" : "Vence"} dia ${dayMonth(row.due_date)}`;
 };
@@ -47,7 +49,7 @@ export const BillsCard = ({ month }: { month: string }) => {
     .filter((row) => !pendingIds.has(row.bill_id))
     .sort((left, right) => left.due_date.localeCompare(right.due_date));
   if (rows.length === 0) return null;
-  const toPay = rows.filter((row) => !row.paid).length;
+  const toPay = rows.filter(FILTERS["A pagar"]).length;
   const shown = rows.filter(FILTERS[filter]);
 
   return (
@@ -69,13 +71,13 @@ export const BillsCard = ({ month }: { month: string }) => {
       ) : null}
       <View>
         {shown.slice(0, MAX_ROWS).map((row) => {
+          const dueMonth = row.due_date.slice(0, 7);
           const listRow = (
             <ListRow
-              key={row.bill_id}
               icon={row.icon}
               color={row.color}
               title={row.name}
-              caption={captionOf(row)}
+              caption={captionOf(row, month)}
               tint={row.overdue ? "overdue" : undefined}
               trailing={
                 <View className="items-end gap-1">
@@ -90,17 +92,15 @@ export const BillsCard = ({ month }: { month: string }) => {
           );
           return (
             <Pressable
-              key={row.bill_id}
+              key={`${row.bill_id}|${row.due_date}`}
               accessibilityRole="button"
               accessibilityLabel={`${row.is_card ? "Ver fatura" : "Abrir"} ${row.name}`}
               className="active:bg-muted"
               onPress={() =>
-                row.is_card
-                  ? router.push({
-                      pathname: "/cards/[id]",
-                      params: { id: row.bill_id, month: row.due_date.slice(0, 7) },
-                    })
-                  : router.push({ pathname: "/bills/[id]/edit", params: { id: row.bill_id } })
+                router.push({
+                  pathname: row.is_card ? "/cards/[id]" : "/bills/[id]/edit",
+                  params: { id: row.bill_id, month: dueMonth },
+                })
               }
             >
               {listRow}
