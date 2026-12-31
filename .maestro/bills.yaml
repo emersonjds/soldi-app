@@ -102,7 +102,7 @@ name: Contas fixas
 - assertVisible: Pagar Internet
 # Pay a fixed bill with another amount: the bill keeps its own.
 - tapOn: Editar Internet
-- tapOn: Pagar outro valor
+- tapOn: Pagar em outra data ou valor
 - assertVisible: Pagar Internet
 - tapOn: Apagar
 - assertVisible: R\$.99,90

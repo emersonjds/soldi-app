@@ -80,7 +80,10 @@ const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void 
         />
       )}
       {row.skipped || row.variable ? null : (
-        <ActionRow label="Pagar outro valor" onPress={() => router.replace({ pathname: "/bills/[id]/pay", params })} />
+        <ActionRow
+          label="Pagar em outra data ou valor"
+          onPress={() => router.replace({ pathname: "/bills/[id]/pay", params })}
+        />
       )}
       <View className="min-h-11 flex-row items-center justify-between gap-3">
         <Text className="text-body-md text-foreground">{`Pular ${mes}`}</Text>
@@ -95,11 +98,14 @@ const MonthSection = ({ row, onClose }: { row: BillOfMonth; onClose: () => void 
   );
 };
 
-/** The edit sheet's "Só em {mês}" for the month open on Mês; a paid month has nothing of its own left to change. */
-export const ThisMonth = ({ bill, onClose }: { bill: Bill; onClose: () => void }) => {
+type ThisMonthProps = { bill: Bill; month?: string; onClose: () => void };
+
+/** The edit sheet's "Só em {mês}" for `month`, else the one open on Mês; a paid month has nothing of its own left to change. */
+export const ThisMonth = ({ bill, month: askedMonth, onClose }: ThisMonthProps) => {
   const selectedMonth = useSelectedMonth((state) => state.month);
-  const row = useMonth(selectedMonth).data?.bills_of_month.find(
-    (candidate) => candidate.bill_id === bill.id && candidate.due_date.startsWith(selectedMonth),
+  const month = askedMonth ?? selectedMonth;
+  const row = useMonth(month).data?.bills_of_month.find(
+    (candidate) => candidate.bill_id === bill.id && candidate.due_date.startsWith(month),
   );
   if (!row || row.paid) return null;
   return <MonthSection row={row} onClose={onClose} />;
