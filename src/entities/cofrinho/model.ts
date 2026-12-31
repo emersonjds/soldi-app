@@ -1,7 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, type Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
 import { cents, fromCents } from "@/shared/lib/tier";
 
 /** `month` is `YYYY-MM` and sets `saved_this_month`; balances are always as of now. */
@@ -11,7 +10,7 @@ export const useCofrinhos = (month: string) =>
     queryFn: async () => dataOrThrow(await api.GET("/api/cofrinhos", { params: { query: { month } } })),
   });
 
-type Move = { categoryId: string; amount: string };
+type Move = { categoryId: string; amount: string; date: string };
 
 /** Moves the card and the total in every cached month at once, in integer cents; hands back the undo. */
 const patchBalance = async (client: QueryClient, { categoryId, amount }: Move, sign: 1 | -1) => {
@@ -43,14 +42,14 @@ const refresh = (client: QueryClient) =>
     ),
   );
 
-/** Guardar: a Saída dated today on the cofrinho's category (a subcategory of Economia, kind `bill`). */
+/** Guardar: a Saída on the cofrinho's category (a subcategory of Economia, kind `bill`). */
 export const useSaveToCofrinho = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ categoryId, amount }: Move) =>
+    mutationFn: async ({ categoryId, amount, date }: Move) =>
       dataOrThrow(
         await api.POST("/api/transactions", {
-          body: { date: todayISO(), amount, kind: "bill", category_id: categoryId },
+          body: { date, amount, kind: "bill", category_id: categoryId },
         }),
       ),
     onMutate: (move) => patchBalance(client, move, 1),
@@ -63,11 +62,11 @@ export const useSaveToCofrinho = () => {
 export const useWithdrawFromCofrinho = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ categoryId, amount }: Move) =>
+    mutationFn: async ({ categoryId, amount, date }: Move) =>
       dataOrThrow(
         await api.POST("/api/cofrinhos/{category_id}/withdraw", {
           params: { path: { category_id: categoryId } },
-          body: { date: todayISO(), amount },
+          body: { date, amount },
         }),
       ),
     onMutate: (move) => patchBalance(client, move, -1),

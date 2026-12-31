@@ -5,12 +5,15 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 
 import { useCofrinhos, useSaveToCofrinho, useWithdrawFromCofrinho } from "@/entities/cofrinho/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
+import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
-import { problemMessage } from "@/shared/api/problem-message";
+import { problemMessage, problemType } from "@/shared/api/problem-message";
+import { todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
 import { Button } from "@/shared/ui/button";
+import { DateChips } from "@/shared/ui/date-chips";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SheetHeader } from "@/shared/ui/sheet-header";
@@ -19,15 +22,16 @@ import { Text } from "@/shared/ui/text";
 export type CofrinhoAction = "save" | "withdraw";
 
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
+const SHORT_ON_DATE = "Nessa data o cofrinho ficaria sem saldo suficiente. Escolha outra data ou um valor menor.";
 
 const COPY = {
   save: { title: "Guardar em", button: "Guardar" },
   withdraw: { title: "Resgatar de", button: "Resgatar" },
 } as const satisfies Record<CofrinhoAction, { title: string; button: string }>;
 
-const nameOf = (cofrinho: Schemas["Cofrinho"]) => (cofrinho.parent ? "Sem objetivo" : cofrinho.name);
+const nameOf = (cofrinho: Schemas["Cofrinho"]) => (cofrinho.parent ? "Reserva Livre" : cofrinho.name);
 
-/** Guardar or Resgatar: an amount from the keypad, dated today; a resgate is capped at the balance before the API. */
+/** Guardar or Resgatar: an amount from the keypad and a day up to today; a resgate is capped at the balance before the API. */
 const MoveCofrinhoSheet = ({
   cofrinho,
   action,
@@ -40,7 +44,9 @@ const MoveCofrinhoSheet = ({
   const save = useSaveToCofrinho();
   const withdraw = useWithdrawFromCofrinho();
   const move = action === "save" ? save : withdraw;
+  const openingDate = useSettings().data?.opening_date;
   const [amountCents, setAmountCents] = useState(0);
+  const [date, setDate] = useState(todayISO);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const moving = useRef(false);
 
@@ -59,7 +65,7 @@ const MoveCofrinhoSheet = ({
     if (error) return;
     moving.current = true;
     move.mutate(
-      { categoryId: cofrinho.category_id, amount: fromCents(amountCents) },
+      { categoryId: cofrinho.category_id, amount: fromCents(amountCents), date },
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -73,23 +79,41 @@ const MoveCofrinhoSheet = ({
     );
   };
 
+  // Only a refused move: resetting one in flight would drop the callbacks that close the sheet.
+  const clearRefusal = () => {
+    setFieldError(null);
+    if (move.isError) move.reset();
+  };
   const changeAmount = (value: number) => {
     setAmountCents(value);
-    setFieldError(null);
+    clearRefusal();
   };
+  const changeDate = (picked: string) => {
+    setDate(picked);
+    clearRefusal();
+  };
+
+  const refusal =
+    action === "withdraw" && problemType(move.error) === "insufficient-cofrinho"
+      ? SHORT_ON_DATE
+      : problemMessage(move.error, SAVE_FAILED);
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="grow gap-5 p-4 pb-8">
       <SheetHeader title={`${COPY[action].title} ${nameOf(cofrinho)}`} onClose={onClose} />
-      <View className="min-h-24 flex-1 justify-center">
+      <View className="min-h-16 flex-1 justify-center">
         <View className="self-center border-b border-input px-8 pb-2">
           <AmountDisplay amountCents={amountCents} />
         </View>
       </View>
+      <View className="gap-3">
+        <Text className="text-label-md font-semibold text-foreground">Quando foi?</Text>
+        <DateChips date={date} onChange={changeDate} min={openingDate} max={todayISO()} />
+      </View>
       <AmountKeypad amountCents={amountCents} onChange={changeAmount} />
       <View className="gap-2">
         {fieldError ? <Text className="text-destructive">{fieldError}</Text> : null}
-        {move.error ? <Text className="text-destructive">{problemMessage(move.error, SAVE_FAILED)}</Text> : null}
+        {move.error ? <Text className="text-destructive">{refusal}</Text> : null}
         <Button
           className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
           testID="move-cofrinho-submit"
