@@ -4,6 +4,7 @@ import {
   dayMonthSeen,
   monthName,
   monthShort,
+  nearDay,
   nearMonth,
   previousDay,
   repeatDates,
@@ -34,6 +35,13 @@ describe("nearMonth", () => {
       "dezembro de 2027",
       "dezembro de 2025",
     ]);
+  });
+});
+
+describe("nearDay", () => {
+  it("adds the year only from twelve months away", () => {
+    expect([nearDay("2027-01-04", "2026-12"), nearDay("2027-11-30", "2026-12")]).toEqual(["04/01", "30/11"]);
+    expect([nearDay("2027-12-04", "2026-12"), nearDay("2025-12-04", "2026-12")]).toEqual(["04/12/2027", "04/12/2025"]);
   });
 });
 

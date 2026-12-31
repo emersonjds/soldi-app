@@ -9,7 +9,7 @@ import { BillLookup } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
 import { problemMessage } from "@/shared/api/problem-message";
-import { dayMonthSeen, LAST_DATE, monthName, nearMonth, todayISO } from "@/shared/lib/date";
+import { dayMonthSeen, LAST_DATE, monthName, nearDay, nearMonth, todayISO } from "@/shared/lib/date";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
 import { AmountDisplay, AmountKeypad } from "@/shared/ui/amount-keypad";
@@ -199,7 +199,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
         >
           {pay.isPending || waiting ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
           <Text className="text-base leading-6 font-semibold text-brand-foreground">
-            {ahead ? `Marcar para ${dayMonthSeen(date, rowMonth)}` : "Pagar"}
+            {ahead ? `Marcar para ${nearDay(date, rowMonth)}` : "Pagar"}
           </Text>
         </Button>
       </View>

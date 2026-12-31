@@ -17,7 +17,7 @@ Same as web: month question, default date (`payDateOf`), limits, statuses, refus
 ## Pay sheet
 One `ScrollView`: header (`Pagar {nome}` / `Pagar fatura`), amount (`min-h-24` becomes `min-h-16`), date legend and chips, month question, helper, keypad, errors, button. On 375x667 it scrolls to the button, inline iOS picker open included.
 - Date: `useSettings().opening_date` to `2100-12-31`, default `payDateOf(row)`. Legend `Quando pagou?`; after today: `Quando vai pagar?`.
-- Button `Pagar`; after today: `Marcar para 04/01`. Add the year (`04/01/2027`) when it differs from the viewed month's.
+- Button `Pagar`; after today: `Marcar para 04/01`. Same rule as the web's `nearDay`: a December bill dated in January reads `04/01`; the year (`04/12/2027`) shows only 12 or more months away. Captions keep the year when it differs from the viewed month's.
 - `Esta conta é de qual mês?` (`Esta fatura é de qual mês?`): only when the date is in a later month the bill also owes. Chips `dezembro`, `janeiro`; row's month preselected.
 - Disabled chips: `janeiro · já paga`, `janeiro · já marcada`, `janeiro · pulada`.
 - Helper when months differ: `Paga a conta de dezembro. O dinheiro sai em 04/01/2027.`
