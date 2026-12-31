@@ -112,12 +112,12 @@ describe("EditCardSheet", () => {
   it("keeps the input and says why when the save fails", async () => {
     jest
       .spyOn(api, "PATCH")
-      .mockResolvedValueOnce(refusal("fatura-paid"))
+      .mockResolvedValueOnce(refusal("bill-limit"))
       .mockResolvedValueOnce(refusal("something-else"));
     const { user, onClose } = await renderSheet(nubank);
 
     await user.press(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByText("Essa fatura já foi paga.")).toBeOnTheScreen();
+    expect(await screen.findByText(/^Você chegou ao limite de 300 contas e cartões/)).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByText("Não foi possível salvar. Tente de novo.")).toBeOnTheScreen();
     expect(onClose).not.toHaveBeenCalled();

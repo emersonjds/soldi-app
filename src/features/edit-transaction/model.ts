@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { REMOVE_FAILED } from "@/entities/bill/change-month";
 import { dayIn } from "@/entities/bill/fatura";
+import { useFaturaChange } from "@/entities/bill/fatura-change";
 import { askMonth, type PaymentKind, paymentRefusal } from "@/entities/bill/month-question";
 import { billsQuery } from "@/entities/bill/queries";
 import { scheduleReplan } from "@/entities/bill/reminder-service";
@@ -20,7 +21,8 @@ import {
 } from "@/entities/transaction/model";
 import { ApiError, type Schemas } from "@/shared/api/client";
 import { problemMessage } from "@/shared/api/problem-message";
-import { monthName, nearMonth } from "@/shared/lib/date";
+import { addMonths, monthName, nearMonth, todayISO } from "@/shared/lib/date";
+import { formatBRL } from "@/shared/lib/format-brl";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
@@ -39,6 +41,7 @@ export type EditTransactionValues = z.infer<typeof editTransactionSchema>;
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 const GONE = "Lançamento não encontrado. Ele pode ter sido apagado.";
 const DELETE_FAILED = "Não foi possível excluir. Tente de novo.";
+const PAYMENT_DELETE_FAILED = "Não foi possível excluir o lançamento.";
 
 const messageOf = (error: Error) =>
   error instanceof ApiError && error.status === 404 ? GONE : problemMessage(error, SAVE_FAILED);
@@ -64,6 +67,20 @@ export const scopeLocked = (transaction: Schemas["Transaction"], date: string) =
   if (!every || date === transaction.date) return false;
   if (every === "week") return mondayOf(date) !== mondayOf(transaction.date);
   return every === "day" || date.slice(0, 7) !== transaction.date.slice(0, 7);
+};
+
+/** D72: before its day a fatura is only unpaid again; from it on, the amount joins the next one. */
+const removalOf = ({ amount }: Schemas["Transaction"], bill: Schemas["Bill"], month: string) => {
+  const mes = monthName(month);
+  if (bill.closing_day == null)
+    return { label: `Excluir só de ${mes}`, message: `${bill.name} saiu de ${mes}`, failure: REMOVE_FAILED };
+  const ahead = dayIn(month, bill.due_day) > todayISO();
+  const moved = `${formatBRL(amount)} passou para a fatura de ${monthName(addMonths(month, 1))}`;
+  return {
+    label: "Excluir lançamento",
+    message: ahead ? "Pagamento desfeito" : moved,
+    failure: PAYMENT_DELETE_FAILED,
+  };
 };
 
 const haptic = (type: Haptics.NotificationFeedbackType) => void Haptics.notificationAsync(type).catch(() => undefined);
@@ -94,14 +111,15 @@ const usePaidMonth = (transaction: Schemas["Transaction"], date: string) => {
   const isFatura = bill ? bill.closing_day != null : transaction.category.is_card_group;
   const kind: PaymentKind = isFatura ? "fatura" : "conta";
   const named = !bills.isPending && !waiting && (question !== null || month !== dateMonth);
-  // Deleting a conta's payment takes the conta out of the month it settles; an archived one is no longer listed.
-  const removal = stored && bill && !isFatura ? { name: bill.name, month: monthName(stored) } : undefined;
+  // An archived bill is no longer listed.
+  const removal = stored && bill ? removalOf(transaction, bill, stored) : undefined;
   return { kind, question, month, waiting, noteMonth: named ? month : undefined, choose: setChosen, removal };
 };
 
 export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDone: () => void) => {
   const updateTransaction = useUpdateTransaction();
   const queryClient = useQueryClient();
+  const announceFatura = useFaturaChange();
   const showToast = useToastStore((state) => state.show);
   const saving = useRef(false);
   const open = useRef(true);
@@ -130,7 +148,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
   const { removal } = paid;
   const deleteTransaction = useDeleteTransaction((error) => {
     haptic(Haptics.NotificationFeedbackType.Error);
-    showToast({ message: problemMessage(error, removal ? REMOVE_FAILED : DELETE_FAILED), tone: "error" });
+    showToast({ message: problemMessage(error, removal?.failure ?? DELETE_FAILED), tone: "error" });
   });
 
   const onSubmit = () =>
@@ -155,7 +173,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
           ...(cardId !== (transaction.card_id ?? null) && { card_id: cardId }),
         })
         .then(
-          () => {
+          (saved) => {
             haptic(Haptics.NotificationFeedbackType.Success);
             let message = "Lançamento salvo";
             if (moved) message = `Série movida para o dia ${Number(values.date.slice(8, 10))}`;
@@ -164,6 +182,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
             if (paid.month) scheduleReplan(queryClient);
             // The user may have closed the sheet mid-save; closing again would pop the screen below.
             if (open.current) onDone();
+            void announceFatura(transaction, saved);
           },
           () => haptic(Haptics.NotificationFeedbackType.Error),
         )
@@ -182,15 +201,15 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
         : row.id === transaction.id,
     );
     haptic(Haptics.NotificationFeedbackType.Warning);
-    let message = count === 1 ? "Lançamento excluído" : `${count} lançamentos excluídos`;
-    if (removal) message = `${removal.name} saiu de ${removal.month}`;
+    const message = count === 1 ? "Lançamento excluído" : `${count} lançamentos excluídos`;
     showToast({
-      message,
+      message: removal?.message ?? message,
       onUndo: () => unhideTransactions(hidden),
       onExpire: () =>
         void deleteTransaction.mutateAsync({ id: transaction.id, scope, hidden }).then(
           () => {
             if (transaction.recurring_bill_id) scheduleReplan(queryClient);
+            void announceFatura(transaction);
           },
           () => undefined,
         ),

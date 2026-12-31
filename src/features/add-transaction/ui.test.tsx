@@ -5,6 +5,7 @@ import { Platform, ScrollView } from "react-native";
 import { api, type Schemas } from "@/shared/api/client";
 import { previousDay, todayISO } from "@/shared/lib/date";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { AddTransactionSheet } from "./ui";
 
@@ -134,7 +135,10 @@ const typeAmount = async (user: ReturnType<typeof userEvent.setup>, ...keys: str
 };
 
 describe("AddTransactionSheet", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    useToastStore.setState({ toast: null });
+  });
 
   it("orders amount, categories and date, with the keypad and Salvar pinned under them", async () => {
     mockGet();
@@ -208,10 +212,10 @@ describe("AddTransactionSheet", () => {
     jest.spyOn(api, "POST").mockResolvedValue({
       data: undefined,
       error: {
-        detail: "This fatura is already paid.",
+        detail: "The date is before the opening date.",
         status: 422,
         title: "Rule broken",
-        type: "urn:soldi:error:fatura-paid",
+        type: "urn:soldi:error:before-opening-date",
       },
       response: new Response(null, { status: 422 }),
     });
@@ -221,8 +225,8 @@ describe("AddTransactionSheet", () => {
     await user.press(screen.getByText("Mercado"));
     await user.press(screen.getByText("Salvar"));
 
-    expect(await screen.findByText("Essa fatura já foi paga.")).toBeOnTheScreen();
-    expect(screen.queryByText(/already paid/)).not.toBeOnTheScreen();
+    expect(await screen.findByText("A data é anterior à abertura da conta.")).toBeOnTheScreen();
+    expect(screen.queryByText(/before the opening/)).not.toBeOnTheScreen();
     expect(screen.getByLabelText(/R\$\s0,05/)).toBeOnTheScreen();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -267,6 +271,27 @@ describe("AddTransactionSheet", () => {
         card_id: "card-roxinho",
       },
     });
+  });
+
+  it("says what a purchase did to a fatura already settled", async () => {
+    const settled = { ...month, total: "520.00", paid: "520.00" };
+    const get = mockGet({ bills: [roxinho] });
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: { ...transaction, card_id: "card-roxinho" },
+      error: undefined,
+      response: new Response(null, { status: 201 }),
+    });
+    const { user, onClose } = await renderSheet();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(await screen.findByText("Roxinho"));
+    get.mockImplementation((path) => ok(path === "/api/bills" ? [roxinho] : settled));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toast?.message).toMatch(/^Fatura de .+ passou para R\$\s520,00$/),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("offers Pagar com on Diário only and drops the card on another kind", async () => {
