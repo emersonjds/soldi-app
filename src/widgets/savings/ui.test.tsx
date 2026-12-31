@@ -119,6 +119,15 @@ describe("SavingsScreen › Cofrinhos", () => {
     expect(screen.queryByText(/^Até/)).not.toBeOnTheScreen();
   });
 
+  it("says a past deadline is over even without a target, which the server never marks overdue", async () => {
+    const late = { ...reserva, target: null, progress_pct: null, deadline: "2025-10-31", monthly_suggestion: null };
+    mockApi({ cofrinhos: { ...cofrinhos, items: [late] } });
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("Prazo vencido em out 2025")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Até/)).not.toBeOnTheScreen();
+  });
+
   it.each<[string, Partial<Schemas["NextContribution"]>]>([
     ["todo dia 05", { every: "month", day: 5, date: "2026-12-05" }],
     ["todo domingo", { every: "week", date: "2026-11-15" }],
