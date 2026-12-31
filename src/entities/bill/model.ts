@@ -1,7 +1,7 @@
 import { type Query, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
-import { todayISO } from "@/shared/lib/date";
+import { dayMonthSeen, monthLong, monthName, todayISO } from "@/shared/lib/date";
 import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
 import { billsQuery } from "./queries";
@@ -85,7 +85,25 @@ export const useDeleteBill = (onDeleted?: () => void, onError?: (error: Error) =
 
 type Payment = { billId: string; month: string };
 
-/** Web `payDateFor`: the API dates a payment inside the row's month, so today there, else the row's due date. */
+/** D69: a payment dated after today; its amount is still to leave the account. */
+export const isScheduled = ({ paid, payment_date }: Pick<BillOfMonth, "paid" | "payment_date">, today = todayISO()) =>
+  paid && payment_date != null && payment_date > today;
+
+export const isSettled = (row: Pick<BillOfMonth, "paid" | "payment_date">, today = todayISO()) =>
+  row.paid && !isScheduled(row, today);
+
+/** D69: the caption of a payment dated ahead or outside its bill's month, seen from `month`; undefined for any other row. */
+export const paymentCaption = (row: BillOfMonth, month: string) => {
+  const { due_date, payment_date } = row;
+  if (!row.paid || !payment_date) return undefined;
+  const day = dayMonthSeen(payment_date, month);
+  if (!isScheduled(row)) return payment_date.startsWith(due_date.slice(0, 7)) ? undefined : `Paga em ${day}`;
+  if (due_date.startsWith(month)) return `Marcada para ${day}`;
+  const dueMonth = due_date.startsWith(month.slice(0, 4)) ? monthName(due_date) : monthLong(due_date);
+  return `${row.is_card ? "Fatura" : "Conta"} de ${dueMonth} · Marcada para ${day}`;
+};
+
+/** Web `payDateFor`: today inside the row's month, else the row's due date. */
 export const payDateOf = (row: BillOfMonth) => {
   const today = todayISO();
   return today.startsWith(row.due_date.slice(0, 7)) ? today : row.due_date;
@@ -117,7 +135,7 @@ const patchRow = async (
   };
 };
 
-/** `amount` omitted: the API pays the month's own amount, then the bill's (a card has none). `date` defaults to today and must sit in `month`. */
+/** `amount` omitted: the API pays the month's own amount, then the bill's (a card has none). `month` is the one it settles; `date` defaults to today and may sit in another. */
 export const usePayBill = () => {
   const client = useQueryClient();
   return useMutation({
@@ -131,6 +149,7 @@ export const usePayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => ({
         paid: true,
+        payment_date: payment.date ?? todayISO(),
         overdue: false,
         lands_on: null,
         amount: payment.amount ?? row.amount,
@@ -148,6 +167,7 @@ export const useUnpayBill = () => {
     onMutate: (payment) =>
       patchRow(client, payment, (row) => ({
         paid: false,
+        payment_date: null,
         transaction_id: null,
         overdue: row.due_date < todayISO(),
       })),

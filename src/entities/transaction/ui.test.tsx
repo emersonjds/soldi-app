@@ -56,6 +56,30 @@ describe("TransactionRow", () => {
   });
 });
 
+describe("TransactionRow of a bill payment", () => {
+  const payment = { ...byId("tx-01"), date: "2026-11-04", recurring_bill_id: "bill-1", bill_month: "2026-10" };
+  const renderPayment = (extra: Partial<typeof payment>) =>
+    render(<TransactionRow transaction={{ ...payment, ...extra }} />, { wrapper: createWrapper() });
+
+  it("names the month it settles when dated in another", async () => {
+    await renderPayment({});
+    expect(screen.getByText("Conta · Conta de outubro")).toBeOnTheScreen();
+
+    await renderPayment({ date: "2027-01-04", bill_month: "2026-12" });
+    expect(screen.getByText("Previsto · Conta de dezembro")).toBeOnTheScreen();
+  });
+
+  it("words a card's payment as Fatura", async () => {
+    await renderPayment({ category: { ...payment.category, is_card_group: true } });
+    expect(screen.getByText("Conta · Fatura de outubro")).toBeOnTheScreen();
+  });
+
+  it("adds nothing when dated in the month it settles", async () => {
+    await renderPayment({ bill_month: "2026-11" });
+    expect(screen.getByText("Conta")).toBeOnTheScreen();
+  });
+});
+
 describe("TransactionRow press", () => {
   it("is a button that hands back its entry when onPress is given", async () => {
     const onPress = jest.fn();

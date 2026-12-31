@@ -180,6 +180,17 @@ describe("CardFatura", () => {
     expect(await screen.findByLabelText("Fatura paga")).toBeOnTheScreen();
   });
 
+  it("is Marcada para the day of a payment dated ahead, matched by the fatura's own month", async () => {
+    const october = { ...row, due_date: "2026-10-15", paid: true, payment_date: "2026-11-05" };
+    mockApi({ month: monthOf([october, { ...row, paid: true, payment_date: "2026-11-20" }]) });
+    await renderFatura();
+
+    expect(await screen.findByLabelText("Fatura marcada para 20/11")).toBeOnTheScreen();
+    expect(screen.getByText("Marcada para 20/11")).toBeOnTheScreen();
+    expect(screen.queryByText("Paga")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar fatura" })).toBeDisabled();
+  });
+
   it("says when the card has no compras this month, with nothing to pay", async () => {
     mockApi({ fatura: { ...fatura, total: "0.00", entries: [] }, month: monthOf([]) });
     await renderFatura();
