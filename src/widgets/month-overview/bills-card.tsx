@@ -63,7 +63,7 @@ const BillRow = ({ row, month }: { row: BillOfMonth; month: string }) => {
                 <Money amount={row.amount} tone={row.skipped ? "muted" : "neutral"} struck={row.skipped} />
               </View>
             </BillAmount>
-            {row.is_card ? null : <BillPayPill row={row} name={spokenName} />}
+            <BillPayPill row={row} name={spokenName} />
           </View>
         }
       />

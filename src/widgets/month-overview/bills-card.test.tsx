@@ -162,6 +162,15 @@ describe("BillsCard", () => {
     });
   });
 
+  it.each(["2026-11-02", "2099-11-23"])("shows a static ✓ Pago on a paid fatura due %s", async (dueDate) => {
+    const fatura = { ...nubank, due_date: dueDate, paid: true, payment_date: "2020-01-02", transaction_id: "tx-visa" };
+    mockMonth({ ...monthViewFixture, bills_of_month: [fatura] });
+    await renderCard();
+
+    expect(await screen.findByText("✓ Pago")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /desfazer|^Pago/i })).not.toBeOnTheScreen();
+  });
+
   it("hides a paid conta while its entry's delete waits, and shows it again on Desfazer", async () => {
     mockMonth({ ...monthViewFixture, bills_of_month: [settled, nubank] });
     await renderCard();

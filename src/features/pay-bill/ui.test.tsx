@@ -26,7 +26,14 @@ jest.mock("@react-native-community/datetimepicker", () => {
   );
   return { __esModule: true, default: PickerMock, DateTimePickerAndroid: { open: jest.fn() } };
 });
-jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+jest.mock("expo-router", () => {
+  const mockRouter = { push: jest.fn(), replace: jest.fn() };
+  const Redirect = ({ href }: { href: unknown }) => {
+    mockRouter.replace(href);
+    return null;
+  };
+  return { router: mockRouter, Redirect };
+});
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -863,7 +870,14 @@ describe("PayAmountSheet on one month", () => {
 });
 
 describe("PayBillById", () => {
-  afterEach(() => jest.restoreAllMocks());
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 1, 12) });
+    jest.mocked(router.replace).mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   const renderById = async (row: Partial<Schemas["BillOfMonth"]>) => {
     const queryClient = createTestQueryClient();
@@ -910,9 +924,44 @@ describe("PayBillById", () => {
     expect(screen.getByText("Internet · novembro")).toBeOnTheScreen();
   });
 
-  it.each([[{ paid: true }], [{ skipped: true, is_card: true }]])("stays out of %p", async (row) => {
-    await renderById(row);
+  const answerMonth = (rows: Schemas["BillOfMonth"][]) =>
+    jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: { ...month, bills_of_month: rows }, error: undefined, response: new Response() });
 
+  const settledRow = { ...internetRow, paid: true, payment_date: "2026-11-10", transaction_id: "tx-net" };
+
+  it("goes to the payment of a conta already settled", async () => {
+    answerMonth([settledRow]);
+    await renderById(settledRow);
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: "/transaction/[id]",
+        params: { id: "tx-net", month: "2026-11" },
+      }),
+    );
+    expect(screen.queryByText("Conta não encontrada")).not.toBeOnTheScreen();
+  });
+
+  it("reads the month again before paying a conta whose day has come", async () => {
+    jest.setSystemTime(new Date(2026, 11, 5, 12));
+    answerMonth([settledRow]);
+    await renderById({});
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(screen.queryByTestId("pay-amount-submit")).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    ["the month has no such conta", []],
+    ["the paid row names no entry yet", [{ ...settledRow, transaction_id: null }]],
+    ["the fatura was removed", [{ ...internetRow, skipped: true, is_card: true }]],
+  ])("goes to the bills list when %s", async (_why, rows) => {
+    answerMonth(rows);
+    await render(<PayBillById billId="bill-1" month="2026-11" onClose={jest.fn()} />, { wrapper: createWrapper() });
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/bills"));
     expect(screen.queryByTestId("pay-amount-submit")).not.toBeOnTheScreen();
   });
 });

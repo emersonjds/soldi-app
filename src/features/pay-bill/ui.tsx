@@ -1,4 +1,4 @@
-import { type Href, router } from "expo-router";
+import { type Href, Redirect, router } from "expo-router";
 import { CalendarClock } from "lucide-react-native";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
@@ -8,6 +8,7 @@ import {
   type BillOfMonth,
   canUndoPayment,
   isScheduled,
+  isSettled,
   payDateOf,
   usePayBill,
   useUnpayBill,
@@ -85,12 +86,12 @@ export const BillAmount = ({ row, name, children }: { row: BillOfMonth; name: st
   );
 };
 
-/** Port of web `BillStatus` at phone width: `Pagar` pays (a variable bill asks its amount first), `✓ Pago` and the clock of a payment dated ahead undo, and `✓ Pago` is plain text once the due day comes. `solid` is the Contas fixas frame's filled Pagar. */
+/** Port of web `BillStatus` at phone width: `Pagar` pays (a variable bill asks its amount first), `✓ Pago` and the clock of a payment dated ahead undo, and `✓ Pago` is plain text once the due day comes. A fatura has only the plain one. `solid` is the Contas fixas frame's filled Pagar. */
 export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; name: string; solid?: boolean }) => {
   const pay = usePayBill();
   const unpay = useUnpayBill();
-  if (row.skipped) return null;
-  if (row.paid && !canUndoPayment(row))
+  if (row.skipped || (row.is_card && !isSettled(row))) return null;
+  if (row.paid && (row.is_card || !canUndoPayment(row)))
     return (
       <View className={cn("h-8 justify-center rounded-full px-4", TONES.paid.pillClass)}>
         <Text className={cn("text-label-sm font-semibold", TONES.paid.textClass)}>✓ Pago</Text>
@@ -291,19 +292,23 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
 type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 
-/** The form-sheet route's body: the bill's unpaid row of `month`, removed or not (a removed fatura stays out); a fixed bill or a fatura comes here to pay on another date or amount. */
+/** The form-sheet route's body: the bill's unpaid row of `month`, removed or not (a removed fatura stays out); a fixed bill or a fatura comes here to pay on another date or amount. A row already settled goes to its payment, a missing one to the bills list: a reminder may be tapped days later. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
-  const found = monthQuery.data?.bills_of_month.find(
-    (candidate) =>
-      candidate.bill_id === billId &&
-      candidate.due_date.startsWith(month) &&
-      !candidate.paid &&
-      !(candidate.skipped && candidate.is_card),
+  const listed = monthQuery.data?.bills_of_month.find(
+    (candidate) => candidate.bill_id === billId && candidate.due_date.startsWith(month),
   );
+  const payable = listed && !listed.paid && !(listed.skipped && listed.is_card) ? listed : undefined;
+  // D72: the server settles a conta on its day, so an unpaid row kept from before it is out of date.
+  const upToDate = payable !== undefined && (payable.skipped || payable.due_date > todayISO());
+  const refreshing = monthQuery.isFetching && !upToDate;
+  const found = refreshing ? undefined : payable;
   // Held once found: paying flips the row to paid at once, and the sheet must stay until the server answers.
   const [held, setHeld] = useState<BillOfMonth>();
   if (found && !held) setHeld(found);
   const row = held ?? found;
-  return row ? <PayAmountSheet row={row} onClose={onClose} /> : <BillLookup query={monthQuery} onClose={onClose} />;
+  if (row) return <PayAmountSheet row={row} onClose={onClose} />;
+  if (monthQuery.isSuccess && !refreshing) return <Redirect href={(listed && paymentHref(listed)) ?? "/bills"} />;
+  const { isPending, isError, error, refetch } = monthQuery;
+  return <BillLookup query={{ isPending: isPending || refreshing, isError, error, refetch }} onClose={onClose} />;
 };
