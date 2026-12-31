@@ -10,6 +10,9 @@ export const useCofrinhos = (month: string) =>
     queryFn: async () => dataOrThrow(await api.GET("/api/cofrinhos", { params: { query: { month } } })),
   });
 
+/** The API names Economia's own money `Sem objetivo`; the product calls it Reserva Livre. */
+export const cofrinhoName = (cofrinho: Schemas["Cofrinho"]) => (cofrinho.parent ? "Reserva Livre" : cofrinho.name);
+
 type Move = { categoryId: string; amount: string; date: string };
 
 /** Moves the card and the total in every cached month at once, in integer cents; hands back the undo. */

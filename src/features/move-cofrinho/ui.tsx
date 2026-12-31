@@ -3,7 +3,7 @@ import { PiggyBank } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
-import { useCofrinhos, useSaveToCofrinho, useWithdrawFromCofrinho } from "@/entities/cofrinho/model";
+import { cofrinhoName, useCofrinhos, useSaveToCofrinho, useWithdrawFromCofrinho } from "@/entities/cofrinho/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useSettings } from "@/entities/settings/model";
 import type { Schemas } from "@/shared/api/client";
@@ -28,8 +28,6 @@ const COPY = {
   save: { title: "Guardar em", button: "Guardar" },
   withdraw: { title: "Resgatar de", button: "Resgatar" },
 } as const satisfies Record<CofrinhoAction, { title: string; button: string }>;
-
-const nameOf = (cofrinho: Schemas["Cofrinho"]) => (cofrinho.parent ? "Reserva Livre" : cofrinho.name);
 
 /** Guardar or Resgatar: an amount from the keypad and a day up to today; a resgate is capped at the balance before the API. */
 const MoveCofrinhoSheet = ({
@@ -100,7 +98,7 @@ const MoveCofrinhoSheet = ({
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="grow gap-5 p-4 pb-8">
-      <SheetHeader title={`${COPY[action].title} ${nameOf(cofrinho)}`} onClose={onClose} />
+      <SheetHeader title={`${COPY[action].title} ${cofrinhoName(cofrinho)}`} onClose={onClose} />
       <View className="min-h-16 flex-1 justify-center">
         <View className="self-center border-b border-input px-8 pb-2">
           <AmountDisplay amountCents={amountCents} />
