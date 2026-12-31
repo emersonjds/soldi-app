@@ -17,8 +17,38 @@ name: Contas fixas
     optional: true
 - assertVisible: Saldo hoje
 # The seed's bills recur, so "Contas do mês" shows in the device's month.
+# SOLM-106: an unpaid row opens its month sheet; deleted, it is only behind the closed line until Desfazer.
+- scrollUntilVisible:
+    element: Abrir Luz
+    centerElement: true
+- tapOn: Abrir Luz
+- scrollUntilVisible:
+    element: "Excluir só de .*"
+- tapOn: "Excluir só de .*"
+- assertVisible: "Luz saiu de .*"
+- assertVisible: "Fora do saldo de .* \\(1\\)"
+- assertNotVisible: Abrir Luz
+- tapOn: Desfazer
+- assertVisible: Abrir Luz
+- assertNotVisible: "Fora do saldo de .*"
+# Once paid, the row opens the payment, which leaves the same month.
+- tapOn: Abrir Aluguel
+- tapOn:
+    id: pay-amount-submit
+- waitForAnimationToEnd
+- tapOn: Abrir Aluguel
+- assertVisible: Editar lançamento
+- scrollUntilVisible:
+    element: "Excluir só de .*"
+    centerElement: true
+- tapOn: "Excluir só de .*"
+- assertVisible: "Aluguel saiu de .*"
+- assertNotVisible: Abrir Aluguel
+- tapOn: Desfazer
+- assertVisible: Abrir Aluguel
 - scrollUntilVisible:
     element: Ver todas
+    direction: UP
 - tapOn: Ver todas
 # A row reads as its edit button, "Editar <nome>".
 - assertVisible: Editar Aluguel
