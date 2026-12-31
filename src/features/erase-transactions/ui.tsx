@@ -117,7 +117,7 @@ export const EraseTransactionsSheet = ({ onClose }: { onClose: () => void }) => 
         disabled={typed !== CONFIRM_WORD || !count.data || erase.isPending}
         onPress={submit}
       >
-        {erase.isPending ? <ActivityIndicator colorClassName="accent-white" /> : null}
+        {erase.isPending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
         <Text className="text-base leading-6 font-semibold">Apagar</Text>
       </Button>
     </ScrollView>
