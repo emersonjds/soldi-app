@@ -116,6 +116,7 @@ export const BillsCard = ({ month }: { month: string }) => {
 
   const kept = monthQuery.data.bills_of_month
     .filter((row) => !pendingIds.has(row.bill_id) && !(row.transaction_id && pendingIds.has(row.transaction_id)))
+    .filter((row) => !row.skipped || row.due_date.startsWith(month))
     .sort((left, right) => left.due_date.localeCompare(right.due_date));
   if (kept.length === 0) return null;
   const rows = kept.filter((row) => !row.skipped);
