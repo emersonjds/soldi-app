@@ -33,6 +33,26 @@ export const monthShort = (month: string) => `${monthName(month).slice(0, 3)} ${
 /** `2026-11-02` → `02/11`. */
 export const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
+/** `2027-01-04` → `04/01/2027`. */
+export const slashDate = (date: string) => `${dayMonth(date)}/${date.slice(0, 4)}`;
+
+/** `2027-01-04` seen from `2027-01` → `04/01`; from `2026-12` → `04/01/2027`; ported from web. */
+export const dayMonthSeen = (date: string, viewing: string) =>
+  date.slice(0, 4) === viewing.slice(0, 4) ? dayMonth(date) : slashDate(date);
+
+/** No other month of its name sits between the two, so the year can stay out; ported from web. */
+const isNear = (date: string, from: string) =>
+  addMonths(from, -12) < date.slice(0, 7) && date.slice(0, 7) < addMonths(from, 12);
+
+/** `2027-01` from `2026-12` → `janeiro`; `2027-12` → `dezembro de 2027`. */
+export const nearMonth = (month: string, from: string) => (isNear(month, from) ? monthName(month) : monthLong(month));
+
+/** `2027-01-04` from `2026-12` → `04/01`; `2027-12-04` → `04/12/2027`. */
+export const nearDay = (date: string, from: string) => (isNear(date, from) ? dayMonth(date) : slashDate(date));
+
+/** The latest date the API takes for an entry. */
+export const LAST_DATE = "2100-12-31";
+
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** `2026-11-07` seen from `2026-11-10` → `sáb, 7 nov`; the last two days read `Hoje`/`Ontem`. */

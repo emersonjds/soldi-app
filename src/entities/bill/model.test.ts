@@ -1,10 +1,13 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
+import { todayISO } from "@/shared/lib/date";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 import { setPending } from "@/shared/ui/undo-toast";
 
 import {
+  isScheduled,
+  isSettled,
   payDateOf,
   useBills,
   useCards,
@@ -106,6 +109,23 @@ describe("payDateOf", () => {
 
   it("dates a row of the current month today", () => {
     expect(payDateOf({ ...internetRow, due_date: "2026-12-20" })).toBe("2026-12-05");
+  });
+});
+
+describe("isScheduled and isSettled", () => {
+  const paid = { ...internetRow, paid: true };
+
+  it("is scheduled only while a payment's date is after today", () => {
+    expect(isScheduled({ ...paid, payment_date: "2027-01-04" }, "2027-01-03")).toBe(true);
+    expect(isScheduled({ ...paid, payment_date: "2027-01-04" }, "2027-01-04")).toBe(false);
+    expect(isScheduled(paid, "2027-01-03")).toBe(false);
+    expect(isScheduled({ ...internetRow, payment_date: "2027-01-04" }, "2027-01-03")).toBe(false);
+  });
+
+  it("settles a paid row once its date arrives", () => {
+    expect(isSettled({ ...paid, payment_date: "2027-01-04" }, "2027-01-03")).toBe(false);
+    expect(isSettled({ ...paid, payment_date: "2027-01-04" }, "2027-01-04")).toBe(true);
+    expect(isSettled(internetRow, "2027-01-04")).toBe(false);
   });
 });
 
@@ -264,13 +284,30 @@ describe("usePayBill", () => {
 
     const { result } = await renderHook(() => usePayBill(), { wrapper: createWrapper(queryClient) });
     await act(async () => {
-      result.current.mutate({ billId: "bill-1", month: "2026-11" });
+      result.current.mutate({ billId: "bill-1", month: "2026-11", date: "2026-12-04" });
     });
 
-    await waitFor(() =>
-      expect(rowsOf(queryClient)).toEqual([{ ...internetRow, paid: true, overdue: false, lands_on: null }, otherRow]),
-    );
+    const paidRow = { ...internetRow, paid: true, payment_date: "2026-12-04", overdue: false, lands_on: null };
+    await waitFor(() => expect(rowsOf(queryClient)).toEqual([paidRow, otherRow]));
     expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
+  });
+
+  it("patches only the paid month's row where one list shows the bill twice, and rolls it back", async () => {
+    let refuse: (reply: typeof conflict) => void = () => undefined;
+    jest.spyOn(api, "POST").mockReturnValue(new Promise((resolve) => (refuse = resolve)));
+    const queryClient = seededClient();
+    const owedDecember = { ...decemberRow, paid: false, transaction_id: null };
+    queryClient.setQueryData(["month", "2026-12"], { ...december, bills_of_month: [internetRow, owedDecember] });
+
+    const { result } = await renderHook(() => usePayBill(), { wrapper: createWrapper(queryClient) });
+    await act(async () => {
+      result.current.mutate({ billId: "bill-1", month: "2026-12", date: "2027-01-04" });
+    });
+
+    await waitFor(() => expect(rowsOf(queryClient, "2026-12")?.[1].payment_date).toBe("2027-01-04"));
+    expect(rowsOf(queryClient, "2026-12")?.[0]).toEqual(internetRow);
+    await act(async () => refuse(conflict));
+    await waitFor(() => expect(rowsOf(queryClient, "2026-12")).toEqual([internetRow, owedDecember]));
   });
 
   it("leaves a cached fatura under the month alone, never reading it as a month", async () => {
@@ -321,7 +358,10 @@ describe("usePayBill", () => {
     await act(async () => failFirst(conflict));
 
     await waitFor(() => expect(first.result.current.isError).toBe(true));
-    expect(rowsOf(queryClient)).toEqual([internetRow, { ...otherRow, paid: true, overdue: false, lands_on: null }]);
+    expect(rowsOf(queryClient)).toEqual([
+      internetRow,
+      { ...otherRow, paid: true, payment_date: todayISO(), overdue: false, lands_on: null },
+    ]);
   });
 
   it("puts the row back and refreshes bills, months, transactions, the forecast, reports and cofrinhos when the payment fails", async () => {
@@ -349,7 +389,9 @@ describe("useUnpayBill", () => {
 
   const paidMonth = {
     ...month,
-    bills_of_month: [{ ...internetRow, paid: true, overdue: false, transaction_id: "tx-1" }],
+    bills_of_month: [
+      { ...internetRow, paid: true, payment_date: "2026-11-12", overdue: false, transaction_id: "tx-1" },
+    ],
   };
 
   it("accepts the empty 204 reply and keeps the row unpaid, overdue past its due date", async () => {
@@ -368,7 +410,9 @@ describe("useUnpayBill", () => {
     expect(remove).toHaveBeenCalledWith("/api/bills/{id}/pay", {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
     });
-    expect(rowsOf(queryClient)).toEqual([{ ...internetRow, paid: false, overdue: true, transaction_id: null }]);
+    expect(rowsOf(queryClient)).toEqual([
+      { ...internetRow, paid: false, payment_date: null, overdue: true, transaction_id: null },
+    ]);
     expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
   });
 

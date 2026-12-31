@@ -79,6 +79,13 @@ describe("planReminders", () => {
     expect(reminders).toEqual([]);
   });
 
+  it("reminds nothing of a row paid with a date ahead", () => {
+    const rows = [row("gas", "2026-11-20", { paid: true, payment_date: "2026-11-18" })];
+
+    expect(planReminders([bill("gas")], rows, TODAY, "day-before")).toEqual([]);
+    expect(planReminders([bill("gas")], rows, TODAY, "due-day")).toEqual([]);
+  });
+
   it("reminds of a card's fatura and opens the card", () => {
     const [reminder] = planReminders(
       [bill("nubank", { name: "Nubank", closing_day: 3, amount: null })],

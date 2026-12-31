@@ -20,8 +20,8 @@ const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response
 const mockMonth = (reply: Schemas["MonthView"] | Error) =>
   jest.spyOn(api, "GET").mockImplementation(() => (reply instanceof Error ? Promise.reject(reply) : ok(reply)));
 
-const renderCard = async () => {
-  await render(<BillsCard month="2026-11" />, { wrapper: createWrapper() });
+const renderCard = async (month = "2026-11") => {
+  await render(<BillsCard month={month} />, { wrapper: createWrapper() });
   return userEvent.setup();
 };
 
@@ -101,7 +101,10 @@ describe("BillsCard", () => {
 
     await user.press(await screen.findByRole("button", { name: "Abrir Aluguel" }));
 
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/bills/[id]/edit", params: { id: "bill-aluguel" } });
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/edit",
+      params: { id: "bill-aluguel", month: "2026-11" },
+    });
   });
 
   it("marks an unpaid variable bill as an estimate and asks its amount before paying", async () => {
@@ -134,6 +137,66 @@ describe("BillsCard", () => {
 
     expect(screen.getByText("Nenhuma conta paga ainda.")).toBeOnTheScreen();
     expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("counts a payment dated ahead as still to pay, captioned with its date", async () => {
+    const scheduled = { ...internet, due_date: "2099-01-10", paid: true, payment_date: "2099-01-04", lands_on: null };
+    mockMonth({ ...monthViewFixture, bills_of_month: [scheduled] });
+    const user = await renderCard("2099-01");
+
+    expect(await screen.findByText("1 contas · 1 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Marcada para 04/01")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "A pagar" }));
+    expect(screen.getByText(internet.name)).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Pagas" }));
+    expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
+  });
+
+  it("tells an earlier month's row from this month's, and opens the month of the pressed one", async () => {
+    const earlier = { ...internet, due_date: "2099-10-15", paid: true, payment_date: "2099-11-20", lands_on: null };
+    const ownRow = { ...internet, due_date: "2099-11-15" };
+    const fatura = { ...earlier, bill_id: "bill-visa", name: "Visa", is_card: true };
+    mockMonth({ ...monthViewFixture, bills_of_month: [ownRow, earlier, fatura] });
+    const user = await renderCard("2099-11");
+
+    expect(await screen.findByText("Conta de outubro · Marcada para 20/11")).toBeOnTheScreen();
+    expect(screen.getByText("Fatura de outubro · Marcada para 20/11")).toBeOnTheScreen();
+    expect(screen.getByText("Vence dia 15/11")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: `Abrir ${internet.name}` })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Ver fatura Visa de outubro" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: `Desfazer pagamento marcado para 20/11, ${internet.name} de outubro` }),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: `Abrir ${internet.name} de outubro` }));
+
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/bills/[id]/edit",
+      params: { id: internet.bill_id, month: "2099-10" },
+    });
+  });
+
+  it("says the day of a payment made outside the bill's month", async () => {
+    const paidOn = (id: string, due_date: string, payment_date: string) => ({
+      ...internet,
+      bill_id: id,
+      due_date,
+      paid: true,
+      payment_date,
+    });
+    mockMonth({
+      ...monthViewFixture,
+      bills_of_month: [
+        paidOn("late", "2025-12-15", "2026-01-04"),
+        paidOn("early", "2026-01-10", "2025-12-30"),
+        paidOn("on-month", "2026-01-15", "2026-01-12"),
+      ],
+    });
+    await renderCard("2026-01");
+
+    expect(await screen.findByText("3 contas · 0 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Paga em 04/01")).toBeOnTheScreen();
+    expect(screen.getByText("Paga em 30/12/2025")).toBeOnTheScreen();
+    expect(screen.getByText("Vence dia 15/01")).toBeOnTheScreen();
   });
 
   it("shows at most 5 rows", async () => {

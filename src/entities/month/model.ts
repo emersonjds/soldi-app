@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api, dataOrThrow } from "@/shared/api/client";
 import { todayISO } from "@/shared/lib/date";
 
-export const useMonth = (month = todayISO().slice(0, 7)) =>
+export const useMonth = (month = todayISO().slice(0, 7), enabled = true) =>
   useQuery({
     queryKey: ["month", month],
+    enabled,
     queryFn: async () => dataOrThrow(await api.GET("/api/months/{month}", { params: { path: { month } } })),
   });

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 
 import type { BillOfMonth } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
@@ -9,6 +10,7 @@ import { TOAST_MS, ToastHost, useToastStore } from "@/shared/ui/undo-toast";
 
 import { PayFaturaButton } from "./ui";
 
+jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -175,18 +177,48 @@ describe("PayFaturaButton", () => {
 
     await user.press(await screen.findByRole("button", { name: "Pagar fatura" }));
 
-    expect(await screen.findByText("Essa conta já foi paga neste mês.")).toBeOnTheScreen();
+    expect(await screen.findByText("A fatura de novembro já está paga.")).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(TOAST_MS));
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("is disabled once the fatura is paid", async () => {
-    await renderButton([{ ...row, paid: true }]);
-    expect(await screen.findByRole("button", { name: "Pagar fatura" })).toBeDisabled();
+  it("says Marcada, never paga, when the due date it pays on is ahead", async () => {
+    const post = jest
+      .spyOn(api, "POST")
+      .mockResolvedValue({ data: payment, error: undefined, response: new Response() });
+    jest.setSystemTime(new Date(2026, 9, 30, 12));
+    const user = await renderButton();
+
+    await user.press(await screen.findByRole("button", { name: "Pagar fatura" }));
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Fatura marcada para 15/11")).toBeOnTheScreen();
+    expect(screen.queryByText("Fatura paga")).not.toBeOnTheScreen();
   });
+
+  it("opens the pay sheet of the fatura's month to pay on another date", async () => {
+    const user = await renderButton();
+
+    await user.press(await screen.findByRole("link", { name: "Pagar em outra data" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: "card-1", month: "2026-11" },
+    });
+  });
+
+  it.each([[{}], [{ payment_date: "2026-12-04" }]])(
+    "is disabled with no link once paid or scheduled %p",
+    async (dated) => {
+      await renderButton([{ ...row, paid: true, ...dated }]);
+      expect(await screen.findByRole("button", { name: "Pagar fatura" })).toBeDisabled();
+      expect(screen.queryByRole("link", { name: "Pagar em outra data" })).not.toBeOnTheScreen();
+    },
+  );
 
   it("is disabled at a zero total", async () => {
     await renderButton([row], "0.00");
     expect(await screen.findByRole("button", { name: "Pagar fatura" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: "Pagar em outra data" })).not.toBeOnTheScreen();
   });
 });

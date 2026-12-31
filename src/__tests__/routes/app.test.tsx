@@ -1220,6 +1220,18 @@ describe("bill sheet routes", () => {
     expect(router.getPathname()).toBe("/bills");
   });
 
+  it("edits the month the link asks for, not the one open on Mês", async () => {
+    const october = { ...water, bill_id: rent.id, name: rent.name, due_date: "2026-10-05", variable: false };
+    mockApi({
+      "/api/bills": [rent],
+      "/api/months/{month}": { ...monthView("2026-10", [today]), bills_of_month: [october] },
+    });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-rent/edit?month=2026-10" });
+
+    expect(await screen.findByText("Só em outubro")).toBeOnTheScreen();
+  });
+
   it("says so when the bill to edit no longer exists", async () => {
     mockApi({ "/api/bills": [rent] });
 
