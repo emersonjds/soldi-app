@@ -317,7 +317,9 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
           disabled={pending}
           onPress={() => (series ? setAskingScope(true) : onDelete("this"))}
         >
-          <Text className="text-base leading-6 font-semibold text-destructive">Excluir</Text>
+          <Text className="text-base leading-6 font-semibold text-destructive">
+            {paid.removal ? `Excluir só de ${paid.removal.month}` : "Excluir"}
+          </Text>
         </Button>
       </ScrollView>
     </View>

@@ -7,7 +7,7 @@ import { useToastStore } from "@/shared/ui/undo-toast";
 import { type BillOfMonth, type MonthState, monthStateOf, useBills, useSetBillMonth } from "./model";
 
 const MONTH_FAILED = "Não foi possível mudar este mês. Tente de novo.";
-const REMOVE_FAILED = "Não foi possível excluir deste mês. Tente de novo.";
+export const REMOVE_FAILED = "Não foi possível excluir deste mês. Tente de novo.";
 const PUT_BACK_FAILED = "Não foi possível colocar de volta. Tente de novo.";
 const UNDO_FAILED = "Não foi possível desfazer. Tente de novo.";
 

@@ -3,7 +3,7 @@ import { act, render, screen, userEvent, waitFor } from "@testing-library/react-
 import { scheduleReplan } from "@/entities/bill/reminder-service";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
-import { useToastStore } from "@/shared/ui/undo-toast";
+import { TOAST_MS, ToastHost, useToastStore } from "@/shared/ui/undo-toast";
 
 import { EditTransactionSheet } from "./ui";
 
@@ -101,7 +101,13 @@ const mockGet = ({ bills = [gas], rows = [january] }: Server = {}) =>
 const openSheet = async (entry = payment) => {
   const patch = jest.spyOn(api, "PATCH").mockReturnValue(ok(entry));
   const onClose = jest.fn();
-  await render(<EditTransactionSheet transaction={entry} onClose={onClose} />, { wrapper: createWrapper() });
+  await render(
+    <>
+      <EditTransactionSheet transaction={entry} onClose={onClose} />
+      <ToastHost />
+    </>,
+    { wrapper: createWrapper() },
+  );
   const user = userEvent.setup();
   const pick = async (day: string) => {
     mockPicked.day = day;
@@ -155,11 +161,69 @@ describe("EditTransactionSheet of a bill payment", () => {
     mockGet();
     jest.spyOn(api, "DELETE").mockReturnValue(ok(undefined));
     const { user } = await openSheet();
-    await user.press(screen.getByRole("button", { name: "Excluir" }));
+    await user.press(await screen.findByRole("button", { name: "Excluir só de dezembro" }));
     expect(scheduleReplan).not.toHaveBeenCalled();
     await act(() => useToastStore.getState().toast?.onExpire?.());
 
     await waitFor(() => expect(scheduleReplan).toHaveBeenCalledTimes(1));
+  });
+
+  it("deletes only the month the conta settles, not the month it was paid, once the toast expires", async () => {
+    mockGet();
+    const remove = jest.spyOn(api, "DELETE").mockReturnValue(ok(undefined));
+    const { user, onClose } = await openSheet({ ...payment, date: "2027-01-04" });
+    await user.press(await screen.findByRole("button", { name: "Excluir só de dezembro" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(useToastStore.getState().toast?.message).toBe("Gás saiu de dezembro");
+    expect(remove).not.toHaveBeenCalled();
+    await act(() => useToastStore.getState().toast?.onExpire?.());
+
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith("/api/transactions/{id}", {
+      params: { path: { id: "tx-gas" }, query: { scope: "this" } },
+    });
+  });
+
+  it("sends nothing when Desfazer comes before the toast expires", async () => {
+    mockGet();
+    const remove = jest.spyOn(api, "DELETE");
+    const { user } = await openSheet();
+    await user.press(await screen.findByRole("button", { name: "Excluir só de dezembro" }));
+    await user.press(await screen.findByRole("button", { name: "Desfazer" }));
+    await act(() => jest.advanceTimersByTime(TOAST_MS * 2));
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+
+  it("says the month delete failed", async () => {
+    mockGet();
+    jest.spyOn(api, "DELETE").mockResolvedValue(refusal(500, "internal"));
+    const { user } = await openSheet();
+    await user.press(await screen.findByRole("button", { name: "Excluir só de dezembro" }));
+    await act(() => useToastStore.getState().toast?.onExpire?.());
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toast).toEqual({
+        message: "Não foi possível excluir deste mês. Tente de novo.",
+        tone: "error",
+      }),
+    );
+  });
+
+  it.each<[string, Server]>([
+    ["a fatura", { bills: [{ ...gas, closing_day: 28 }] }],
+    ["an archived conta", { bills: [] }],
+  ])("keeps Excluir and its toast for %s", async (_what, server) => {
+    const get = mockGet(server);
+    const { user } = await openSheet();
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/api/bills", expect.anything()));
+    await act(() => jest.advanceTimersByTime(0));
+    expect(screen.queryByRole("button", { name: /^Excluir só de/ })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Excluir" }));
+
+    expect(useToastStore.getState().toast?.message).toBe("Lançamento excluído");
   });
 
   it("leaves the reminders alone when the entry pays no bill", async () => {
