@@ -1,0 +1,44 @@
+appId: app.getsoldi.mobile
+name: Aparência
+---
+# Face ID needs host commands; scripts/device-check.sh serves them on :8099 (docs/e2e.md).
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+# iOS offers to save the password after a sign-in that leaves the screen.
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- evalScript: ${http.get('http://localhost:8099/enroll')}
+- tapOn: "Ajustes(, tab.*)?"
+- scrollUntilVisible:
+    element: "Aparência, Claro"
+- tapOn: "Aparência, Claro"
+- assertVisible: "Automático, Segue o seu aparelho"
+- tapOn: Escuro
+# iOS back gesture from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 80%, 50%
+- assertVisible: "Aparência, Escuro"
+# A relaunch keeps the stored session and the choice.
+- stopApp
+- launchApp
+# The system Face ID prompt covers the lock screen while it asks.
+- assertVisible: "Face ID|Desbloquear o Soldi"
+- evalScript: ${http.get('http://localhost:8099/match')}
+- assertVisible: Saldo hoje
+- tapOn: "Ajustes(, tab.*)?"
+- scrollUntilVisible:
+    element: "Aparência, Escuro"
+- tapOn: "Mês(, tab.*)?"
+- assertVisible: Saldo hoje
+- takeScreenshot: appearance
