@@ -60,9 +60,9 @@ describe("SavingsScreen › Cofrinhos", () => {
     expect(screen.getByLabelText("5.450 reais")).toBeOnTheScreen();
     expect(screen.getByText("em 3 cofrinhos")).toBeOnTheScreen();
     const reservaCard = card("Reserva de emergência");
-    expect(within(reservaCard).getByText(/^Meta R\$\s10\.000,00 · até out 2027$/)).toBeOnTheScreen();
+    expect(within(reservaCard).getByText("Até out 2027")).toBeOnTheScreen();
     expect(within(reservaCard).getByText(/^R\$\s3\.200,00 de R\$\s10\.000,00 · 32%$/)).toBeOnTheScreen();
-    expect(within(reservaCard).getByText(/^Faltam R\$\s6\.800,00 · R\$\s566,67\/mês até out 2027$/)).toBeOnTheScreen();
+    expect(within(reservaCard).getByText(/^Faltam R\$\s6\.800,00 · R\$\s566,67\/mês$/)).toBeOnTheScreen();
     expect(within(card("Viagem")).getByText(/^Faltam R\$\s3\.550,00$/)).toBeOnTheScreen();
   });
 
@@ -71,24 +71,27 @@ describe("SavingsScreen › Cofrinhos", () => {
     await render(<SavingsScreen />, { wrapper: createWrapper() });
 
     const notebookCard = await screen.findByTestId("cofrinho-Notebook");
-    expect(within(notebookCard).getByText("Meta atingida")).toBeOnTheScreen();
+    expect(within(notebookCard).getByText("Meta batida")).toBeOnTheScreen();
     expect(within(notebookCard).queryByText(/Faltam/)).not.toBeOnTheScreen();
   });
 
-  it("leaves Sem objetivo out when the API omits it at zero", async () => {
+  it("leaves Reserva Livre out when the API omits it at zero", async () => {
     mockApi();
     await render(<SavingsScreen />, { wrapper: createWrapper() });
 
     await screen.findByText("Guardado");
-    expect(screen.queryByText("Sem objetivo")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Reserva Livre")).not.toBeOnTheScreen();
   });
 
-  it("shows Sem objetivo when the API sends the money saved outside the cofrinhos", async () => {
-    const livre = { ...reserva, category_id: "economia", name: "Economia", balance: "416.53", parent: true };
+  it("shows Reserva Livre, without Movimentos, when the API sends the money saved outside the cofrinhos", async () => {
+    const livre = { ...reserva, category_id: "economia", name: "Sem objetivo", balance: "416.53", parent: true };
     mockApi({ cofrinhos: { ...cofrinhos, items: [...cofrinhos.items, livre] } });
     await render(<SavingsScreen />, { wrapper: createWrapper() });
 
-    expect(await screen.findByText("Sem objetivo")).toBeOnTheScreen();
+    expect(await screen.findByText("Reserva Livre")).toBeOnTheScreen();
+    expect(screen.queryByText("Sem objetivo")).not.toBeOnTheScreen();
+    expect(screen.getAllByText("Movimentos")).toHaveLength(3);
+    expect(within(card("Sem objetivo")).queryByText("Movimentos")).not.toBeOnTheScreen();
     expect(screen.getByText("Guardado fora dos cofrinhos")).toBeOnTheScreen();
     expect(screen.getByText("em 3 cofrinhos")).toBeOnTheScreen();
   });
@@ -105,6 +108,56 @@ describe("SavingsScreen › Cofrinhos", () => {
       params: { id: reserva.category_id },
     });
     expect(screen.getByRole("button", { name: "Resgatar de Viagem" })).toBeDisabled();
+  });
+
+  it("says since when an overdue goal is late, in place of its deadline and pace", async () => {
+    const late = { ...reserva, balance: "9700.00", deadline: "2026-10-31", overdue: true, monthly_suggestion: null };
+    mockApi({ cofrinhos: { ...cofrinhos, items: [late] } });
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText(/^Faltam R\$\s300,00 · Prazo vencido em out 2026$/)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Até/)).not.toBeOnTheScreen();
+  });
+
+  it.each<[string, Partial<Schemas["NextContribution"]>]>([
+    ["todo dia 05", { every: "month", day: 5, date: "2026-12-05" }],
+    ["todo domingo", { every: "week", date: "2026-11-15" }],
+    ["toda segunda", { every: "week", date: "2026-11-16" }],
+    ["toda terça", { every: "week", date: "2026-11-17" }],
+    ["toda quarta", { every: "week", date: "2026-11-11" }],
+    ["toda quinta", { every: "week", date: "2026-11-12" }],
+    ["toda sexta", { every: "week", date: "2026-11-13" }],
+    ["todo sábado", { every: "week", date: "2026-11-14" }],
+    ["todo ano em 05/03", { every: "year", day: 5, date: "2027-03-05" }],
+    ["todo dia", { every: "day", date: "2026-11-11" }],
+  ])("announces the scheduled deposit as %s, without its end", async (cadence, contribution) => {
+    const next = { amount: "200.00", day: 1, every: "month", date: "2026-12-01", until: "2027-12-01" } as const;
+    mockApi({ cofrinhos: { ...cofrinhos, items: [{ ...viagem, next_contribution: { ...next, ...contribution } }] } });
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+
+    const line = await screen.findByText(/^Aporte automático/);
+    expect(line).toHaveTextContent(new RegExp(`^Aporte automático: R\\$\\s200,00 ${cadence}$`));
+  });
+
+  it("has no Aporte automático without a scheduled deposit", async () => {
+    mockApi({ cofrinhos: { ...cofrinhos, items: [{ ...viagem, next_contribution: null }] } });
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+
+    await screen.findByText("Viagem");
+    expect(screen.queryByText(/Aporte automático/)).not.toBeOnTheScreen();
+  });
+
+  it("opens the cofrinho's history from Movimentos, a 44 pt target", async () => {
+    mockApi();
+    await render(<SavingsScreen />, { wrapper: createWrapper() });
+
+    const link = await screen.findByRole("link", { name: "Movimentos de Viagem" });
+    expect(link).toHaveProp("hitSlop", 12);
+    await fireEvent.press(link);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/cofrinhos/[id]/movements",
+      params: { id: viagem.category_id },
+    });
   });
 
   it("opens the create sheet from the footer button", async () => {

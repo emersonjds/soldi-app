@@ -5,10 +5,10 @@ import { Check, PiggyBank } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 
-import { useCofrinhos } from "@/entities/cofrinho/model";
+import { cofrinhoName, useCofrinhos } from "@/entities/cofrinho/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import type { Schemas } from "@/shared/api/client";
-import { monthShort } from "@/shared/lib/date";
+import { dayMonth, monthShort } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { formatPct } from "@/shared/lib/percent";
 import { cents, fromCents } from "@/shared/lib/tier";
@@ -26,6 +26,7 @@ import { SafeAreaView } from "@/shared/ui/safe-area-view";
 import { ScreenHeader } from "@/shared/ui/screen-header";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
+import { TextLink } from "@/shared/ui/text-link";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import { SavingsYearView } from "./year";
@@ -42,12 +43,9 @@ const PRIMARY = "h-11 flex-1 rounded-xl bg-brand active:bg-brand-hover";
 
 const createCofrinho = () => router.push("/cofrinhos/new");
 
-const until = (cofrinho: Cofrinho) => (cofrinho.deadline ? `até ${monthShort(cofrinho.deadline.slice(0, 7))}` : "");
-
-const goalCaption = (cofrinho: Cofrinho) => {
-  if (cofrinho.parent) return "Guardado fora dos cofrinhos";
-  const goal = cofrinho.target ? `Meta ${formatBRL(cofrinho.target)}` : "";
-  return [goal, until(cofrinho)].filter(Boolean).join(" · ");
+const goalCaption = ({ parent, deadline, overdue }: Cofrinho) => {
+  if (parent) return "Guardado fora dos cofrinhos";
+  return deadline && !overdue ? `Até ${monthShort(deadline)}` : "";
 };
 
 /** "Faltam" is target − balance in cents; the monthly pace is the server's `monthly_suggestion`. */
@@ -55,14 +53,33 @@ const missingCaption = (cofrinho: Cofrinho) => {
   if (!cofrinho.target || cofrinho.done) return "";
   const missing = cents(cofrinho.target) - cents(cofrinho.balance);
   if (missing <= 0) return "";
-  const pace = cofrinho.monthly_suggestion
-    ? ` · ${formatBRL(cofrinho.monthly_suggestion)}/mês${until(cofrinho) ? ` ${until(cofrinho)}` : ""}`
-    : "";
-  return `Faltam ${formatBRL(fromCents(missing))}${pace}`;
+  const amount = `Faltam ${formatBRL(fromCents(missing))}`;
+  if (cofrinho.overdue && cofrinho.deadline) return `${amount} · Prazo vencido em ${monthShort(cofrinho.deadline)}`;
+  return cofrinho.monthly_suggestion ? `${amount} · ${formatBRL(cofrinho.monthly_suggestion)}/mês` : amount;
+};
+
+const WEEKLY = [
+  "todo domingo",
+  "toda segunda",
+  "toda terça",
+  "toda quarta",
+  "toda quinta",
+  "toda sexta",
+  "todo sábado",
+];
+
+const contributionCaption = ({ amount, day, every, date }: Schemas["NextContribution"]) => {
+  const cadence = {
+    day: "todo dia",
+    week: WEEKLY[new Date(date).getUTCDay()],
+    month: `todo dia ${String(day).padStart(2, "0")}`,
+    year: `todo ano em ${dayMonth(date)}`,
+  }[every];
+  return `Aporte automático: ${formatBRL(amount)} ${cadence}`;
 };
 
 const CofrinhoCard = ({ cofrinho }: { cofrinho: Cofrinho }) => {
-  const title = cofrinho.parent ? "Sem objetivo" : cofrinho.name;
+  const title = cofrinhoName(cofrinho);
   const caption = goalCaption(cofrinho);
   const missing = missingCaption(cofrinho);
   const params = { id: cofrinho.category_id };
@@ -77,7 +94,7 @@ const CofrinhoCard = ({ cofrinho }: { cofrinho: Cofrinho }) => {
         {cofrinho.done ? (
           <Badge className="flex-row gap-1 bg-income-soft">
             <Icon as={Check} size={12} className="text-income-text" />
-            <Text className="text-income-text">Meta atingida</Text>
+            <Text className="text-income-text">Meta batida</Text>
           </Badge>
         ) : null}
       </View>
@@ -100,6 +117,9 @@ const CofrinhoCard = ({ cofrinho }: { cofrinho: Cofrinho }) => {
       ) : (
         <Money amount={cofrinho.balance} size="card" />
       )}
+      {cofrinho.next_contribution ? (
+        <Text className="text-caption text-muted-foreground">{contributionCaption(cofrinho.next_contribution)}</Text>
+      ) : null}
       <View className="flex-row gap-2">
         <Button
           accessibilityLabel={`Guardar em ${title}`}
@@ -118,6 +138,14 @@ const CofrinhoCard = ({ cofrinho }: { cofrinho: Cofrinho }) => {
           <Text className="font-semibold">Resgatar</Text>
         </Button>
       </View>
+      {cofrinho.parent ? null : (
+        <TextLink
+          accessibilityLabel={`Movimentos de ${title}`}
+          onPress={() => router.push({ pathname: "/cofrinhos/[id]/movements", params })}
+        >
+          Movimentos
+        </TextLink>
+      )}
     </Card>
   );
 };
