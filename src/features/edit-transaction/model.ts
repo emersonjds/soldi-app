@@ -1,10 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { dayIn } from "@/entities/bill/fatura";
+import { askMonth, type PaymentKind, paymentRefusal } from "@/entities/bill/month-question";
+import { billsQuery } from "@/entities/bill/queries";
+import { useMonth } from "@/entities/month/model";
+import { useSettings } from "@/entities/settings/model";
 import {
   hideTransactions,
   unhideTransactions,
@@ -13,6 +18,7 @@ import {
 } from "@/entities/transaction/model";
 import { ApiError, type Schemas } from "@/shared/api/client";
 import { problemMessage } from "@/shared/api/problem-message";
+import { nearMonth } from "@/shared/lib/date";
 import { cents, fromCents } from "@/shared/lib/tier";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
@@ -60,6 +66,34 @@ export const scopeLocked = (transaction: Schemas["Transaction"], date: string) =
 
 const haptic = (type: Haptics.NotificationFeedbackType) => void Haptics.notificationAsync(type).catch(() => undefined);
 
+/** D69: the month a bill's payment settles once dated `date`; an entry that pays no bill has none. */
+const usePaidMonth = (transaction: Schemas["Transaction"], date: string) => {
+  const [chosen, setChosen] = useState<string>();
+  const stored = (transaction.recurring_bill_id && transaction.bill_month) || undefined;
+  const dateMonth = date.slice(0, 7);
+  const elsewhere = stored !== undefined && dateMonth !== stored && !transaction.date.startsWith(dateMonth);
+  const bills = useQuery({ ...billsQuery, enabled: stored !== undefined });
+  const otherMonth = useMonth(dateMonth, elsewhere);
+  const waiting = elsewhere && (bills.isPending || otherMonth.isPending);
+  const bill = bills.data?.find(({ id }) => id === transaction.recurring_bill_id);
+  const question =
+    elsewhere && bill
+      ? askMonth({
+          mode: "edit",
+          dueDate: dayIn(stored, bill.due_day),
+          date,
+          other: otherMonth.data?.bills_of_month.find(
+            (row) => row.bill_id === bill.id && row.due_date.startsWith(dateMonth),
+          ),
+          chosen,
+        })
+      : null;
+  const month = question?.month ?? stored;
+  const kind: PaymentKind = bill?.closing_day == null ? "conta" : "fatura";
+  const named = !bills.isPending && !waiting && (question !== null || month !== dateMonth);
+  return { kind, question, month, waiting, noteMonth: named ? month : undefined, choose: setChosen };
+};
+
 export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDone: () => void) => {
   const updateTransaction = useUpdateTransaction();
   const queryClient = useQueryClient();
@@ -90,6 +124,9 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
     },
   });
 
+  const openingDate = useSettings().data?.opening_date;
+  const paid = usePaidMonth(transaction, useWatch({ control: form.control, name: "date" }));
+
   const onSubmit = () =>
     form.handleSubmit(async (values) => {
       if (saving.current) return;
@@ -106,6 +143,7 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
           category_id: values.categoryId,
           date: values.date,
           note: values.note || null,
+          ...(paid.month && { bill_month: paid.month }),
           ...(resized && { repeat_months: values.months }),
           // Absent keeps the stored card; `null` takes it off.
           ...(cardId !== (transaction.card_id ?? null) && { card_id: cardId }),
@@ -146,7 +184,16 @@ export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDo
   };
 
   const pending = form.formState.isSubmitting || updateTransaction.isPending;
-  const submitError = updateTransaction.error ? messageOf(updateTransaction.error) : null;
+  const { error, variables } = updateTransaction;
+  const refusal =
+    variables?.bill_month && variables.date
+      ? paymentRefusal(error, {
+          kind: paid.kind,
+          month: nearMonth(variables.bill_month, variables.date),
+          openingDate,
+        })
+      : undefined;
+  const submitError = error ? (refusal ?? messageOf(error)) : null;
 
-  return { form, onSubmit, onDelete, pending, submitError };
+  return { form, onSubmit, onDelete, pending, submitError, paid, openingDate };
 };
