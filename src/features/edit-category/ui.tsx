@@ -7,7 +7,7 @@ import { CategoryChips } from "@/entities/category/ui";
 import type { Schemas } from "@/shared/api/client";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { CATEGORY_COLORS, CATEGORY_ICON_NAMES, CategoryIcon } from "@/shared/ui/category-icon";
+import { CATEGORY_ICON_NAMES, CategoryIcon } from "@/shared/ui/category-icon";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Input } from "@/shared/ui/input";
@@ -84,7 +84,7 @@ type EditCategorySheetProps = CategoryStart & {
   onSaved?: (saved: Category) => void;
 };
 
-/** Nova/Editar categoria: a category with its kind and color, or a subcategory that takes its parent's (D26). */
+/** Nova/Editar categoria: a category with its kind, or a subcategory that takes its parent's color (D26). */
 export const EditCategorySheet = ({ category, onClose, onSaved, ...start }: EditCategorySheetProps) => {
   const categories = useCategories();
   const all = categories.data ?? [];
@@ -92,9 +92,9 @@ export const EditCategorySheet = ({ category, onClose, onSaved, ...start }: Edit
     onSaved?.(saved);
     onClose();
   });
-  const [level, kind, parentId, color, icon] = useWatch({
+  const [level, kind, parentId, icon] = useWatch({
     control: form.control,
-    name: ["level", "kind", "parentId", "color", "icon"],
+    name: ["level", "kind", "parentId", "icon"],
   });
   const { errors } = form.formState;
 
@@ -107,10 +107,7 @@ export const EditCategorySheet = ({ category, onClose, onSaved, ...start }: Edit
     (candidate) => candidate.parent_id == null && candidate.id !== category?.id && sameSide(candidate),
   );
   const kinds = editableKinds(category).map((value) => ({ value, label: KIND_LABELS[value] }));
-  const takenColors = all
-    .filter((candidate) => candidate.parent_id == null && candidate.kind === kind && candidate.id !== category?.id)
-    .map((candidate) => candidate.color);
-  const previewColor = level === "subcategory" ? (parent?.color ?? "") : color;
+  const previewColor = (level === "subcategory" ? parent : category)?.color ?? "";
 
   // react-native-screens stretches a form sheet's scroll view over the whole sheet: header and Criar live inside it.
   return (
@@ -166,32 +163,6 @@ export const EditCategorySheet = ({ category, onClose, onSaved, ...start }: Edit
           <FieldError message={errors.parentId?.message} />
         </View>
       ) : null}
-
-      {level === "category" ? (
-        <View className="gap-2">
-          <SectionLabel>Cor</SectionLabel>
-          <View className="flex-row flex-wrap gap-2">
-            {CATEGORY_COLORS.map((swatch, index) => (
-              <Toggle
-                key={swatch}
-                role="radio"
-                accessibilityLabel={`Cor ${index + 1}`}
-                pressed={color === swatch}
-                disabled={takenColors.includes(swatch)}
-                onPressedChange={() => form.setValue("color", swatch)}
-                className={cn(
-                  "h-11 w-11 rounded-full border-2 px-0",
-                  color === swatch ? "border-brand bg-transparent" : "border-transparent",
-                )}
-              >
-                <CategoryIcon size={32} icon="" color={swatch} />
-              </Toggle>
-            ))}
-          </View>
-        </View>
-      ) : (
-        parent && <Text className="text-body-md text-muted-foreground">{`Usa a cor de ${parent.name}`}</Text>
-      )}
 
       <View className="gap-2">
         <SectionLabel>Ícone</SectionLabel>

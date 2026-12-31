@@ -15,7 +15,6 @@ const editCategorySchema = z
     name: z.string().trim().min(1, "Informe o nome").max(50, "Use até 50 caracteres"),
     kind: z.enum(["income", "bill", "daily"]),
     parentId: z.string(),
-    color: z.string(),
     icon: z.string(),
   })
   .refine((values) => values.level === "category" || values.parentId !== "", {
@@ -38,7 +37,6 @@ const defaultsOf = (category: Category | undefined, { initialKind, initialParent
     name: category?.name ?? initialName ?? "",
     kind: category?.kind ?? initialKind ?? "daily",
     parentId,
-    color: category?.color ?? "",
     icon: category?.icon ?? "circle-dashed",
   } satisfies EditCategoryValues;
 };
@@ -51,7 +49,6 @@ const changesOf = (category: Category, values: EditCategoryValues): Schemas["Upd
     ...(values.name !== category.name && { name: values.name }),
     ...(values.icon !== category.icon && { icon: values.icon }),
     ...(topLevel && values.kind !== category.kind && { kind: values.kind }),
-    ...(topLevel && values.color !== "" && values.color !== category.color && { color: values.color }),
     ...(parentId !== (category.parent_id ?? null) && { parent_id: parentId }),
   };
 };
@@ -84,12 +81,7 @@ export const useEditCategoryForm = (
         : createCategory.mutateAsync(
             values.level === "subcategory"
               ? { name: values.name, kind: subcategoryKind, icon: values.icon, parent_id: values.parentId }
-              : {
-                  name: values.name,
-                  kind: values.kind,
-                  icon: values.icon,
-                  ...(values.color && { color: values.color }),
-                },
+              : { name: values.name, kind: values.kind, icon: values.icon },
           );
       await save.then(
         (saved) => {
