@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
+import { MonthQuestion, PaidMonthNote } from "@/entities/bill/month-question";
 import { PayWith } from "@/entities/bill/ui";
 import { useCategories } from "@/entities/category/model";
 import { CategoryChips, CategoryPicker } from "@/entities/category/ui";
 import { useTransactions } from "@/entities/transaction/model";
 import { seriesBadge } from "@/entities/transaction/ui";
 import type { Schemas } from "@/shared/api/client";
-import { addMonths, monthShort } from "@/shared/lib/date";
+import { addMonths, LAST_DATE, monthShort } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { fromCents } from "@/shared/lib/tier";
 import { cn } from "@/shared/lib/utils";
@@ -129,7 +130,10 @@ type EditTransactionSheetProps = { transaction: Schemas["Transaction"]; onClose:
 
 /** Lançar's form prefilled; the kind stays, so the chips list the entry's kind plus its own category. */
 export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSheetProps) => {
-  const { form, onSubmit, onDelete, pending, submitError } = useEditTransactionForm(transaction, onClose);
+  const { form, onSubmit, onDelete, pending, submitError, paid, openingDate } = useEditTransactionForm(
+    transaction,
+    onClose,
+  );
   const [amountCents, date, scope, months, cardId] = useWatch({
     control: form.control,
     name: ["amountCents", "date", "scope", "months", "cardId"],
@@ -139,6 +143,10 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
   const { errors } = form.formState;
   const categories = useCategories();
 
+  const changeDate = (picked: string) => {
+    form.setValue("date", picked);
+    if (!date.startsWith(picked.slice(0, 7))) paid.choose(undefined);
+  };
   const setScope = (choice: Schemas["Scope"]) => form.setValue("scope", choice);
 
   if (series && askingScope) {
@@ -173,8 +181,12 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
           render={({ field }) => <AmountKeypad amountCents={field.value} onChange={field.onChange} />}
         />
         <FieldError message={submitError} />
-        <Button className="h-13 rounded-[14px] bg-brand active:bg-brand-hover" disabled={pending} onPress={onSubmit}>
-          {pending ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
+        <Button
+          className="h-13 rounded-[14px] bg-brand active:bg-brand-hover"
+          disabled={pending || paid.waiting}
+          onPress={onSubmit}
+        >
+          {pending || paid.waiting ? <ActivityIndicator colorClassName="accent-brand-foreground" /> : null}
           <Text className="text-base leading-6 font-semibold text-brand-foreground">Salvar</Text>
         </Button>
       </View>
@@ -245,9 +257,18 @@ export const EditTransactionSheet = ({ transaction, onClose }: EditTransactionSh
 
         <View className="gap-1">
           <SectionLabel>Data</SectionLabel>
-          <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
+          <DateChips date={date} onChange={changeDate} min={paid.month && openingDate} max={paid.month && LAST_DATE} />
           {helper ? <Text className="text-caption text-muted-foreground">{helper}</Text> : null}
         </View>
+        {paid.question ? (
+          <MonthQuestion
+            kind={paid.kind}
+            options={paid.question.options}
+            chosen={paid.question.month}
+            onChoose={paid.choose}
+          />
+        ) : null}
+        {paid.month ? <PaidMonthNote kind={paid.kind} month={paid.noteMonth} date={date} /> : null}
 
         <View className="gap-1">
           <SectionLabel>Observação</SectionLabel>

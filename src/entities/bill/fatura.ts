@@ -4,7 +4,8 @@ import { type BillOfMonth, isScheduled } from "./model";
 
 export type FaturaStatus = "Aberta" | "Fechada" | "Paga" | "Vencida" | `Marcada para ${string}`;
 
-const dayIn = (month: string, day: number) => {
+/** A day past the month's end falls on its last day. */
+export const dayIn = (month: string, day: number) => {
   const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
   return `${month}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
 };
