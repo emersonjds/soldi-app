@@ -272,7 +272,7 @@ describe("EditTransactionSheet", () => {
       expect(screen.getByRole("button", { name: "Economia" })).toBeSelected();
     });
 
-    it("moves a deposit to a plain category and back to another cofrinho", async () => {
+    it("moves a deposit to a plain category or to another cofrinho", async () => {
       const patchSpy = jest.spyOn(api, "PATCH").mockReturnValue(ok(deposit));
       const { onClose, user } = await renderSheet(deposit, "Cofrinho ou categoria");
 
