@@ -64,7 +64,7 @@ export default function RootLayout() {
         <StatusBar style="auto" />
         <ThemeProvider value={navigationTheme}>
           <OnboardingGate />
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack screenOptions={{ headerShown: false, statusBarStyle: theme === "dark" ? "light" : "dark" }}>
             <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
             <Stack.Screen name="account/change-password" options={FORM_SHEET} />
             <Stack.Screen name="account/delete" options={FORM_SHEET} />

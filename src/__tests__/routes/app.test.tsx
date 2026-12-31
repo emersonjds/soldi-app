@@ -257,6 +257,17 @@ describe("appearance", () => {
     await act(() => useAppearanceStore.getState().choose("light"));
     expect(screen.getByText("navigation light")).toBeOnTheScreen();
   });
+
+  it("keeps the clock and battery readable on each choice", async () => {
+    mockApi();
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+
+    await act(() => useAppearanceStore.getState().choose("dark"));
+    expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"light"');
+
+    await act(() => useAppearanceStore.getState().choose("light"));
+    expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"dark"');
+  });
 });
 
 describe("sign-in route", () => {
