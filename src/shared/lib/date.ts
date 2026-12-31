@@ -33,6 +33,20 @@ export const monthShort = (month: string) => `${monthName(month).slice(0, 3)} ${
 /** `2026-11-02` → `02/11`. */
 export const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
+/** `2027-01-04` → `04/01/2027`. */
+export const slashDate = (date: string) => `${dayMonth(date)}/${date.slice(0, 4)}`;
+
+/** `2027-01-04` seen from `2027-01` → `04/01`; from `2026-12` → `04/01/2027`; ported from web. */
+export const dayMonthSeen = (date: string, viewing: string) =>
+  date.slice(0, 4) === viewing.slice(0, 4) ? dayMonth(date) : slashDate(date);
+
+/** `2027-01` from `2026-12` → `janeiro`; the year shows from twelve months away; ported from web. */
+export const nearMonth = (month: string, from: string) =>
+  addMonths(from, -12) < month && month < addMonths(from, 12) ? monthName(month) : monthLong(month);
+
+/** The latest date the API takes for an entry. */
+export const LAST_DATE = "2100-12-31";
+
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** `2026-11-07` seen from `2026-11-10` → `sáb, 7 nov`; the last two days read `Hoje`/`Ontem`. */

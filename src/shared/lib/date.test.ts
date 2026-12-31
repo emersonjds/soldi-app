@@ -1,4 +1,15 @@
-import { addMonths, dayLabel, monthName, monthShort, previousDay, repeatDates, todayISO } from "./date";
+import {
+  addMonths,
+  dayLabel,
+  dayMonthSeen,
+  monthName,
+  monthShort,
+  nearMonth,
+  previousDay,
+  repeatDates,
+  slashDate,
+  todayISO,
+} from "./date";
 
 describe("monthName", () => {
   it("names the month alone in Portuguese", () => {
@@ -14,6 +25,27 @@ describe("monthShort", () => {
   it("abbreviates the month with its year", () => {
     expect([monthShort("2026-11"), monthShort("2027-03")]).toEqual(["nov 2026", "mar 2027"]);
   });
+});
+
+describe("nearMonth", () => {
+  it("adds the year only from twelve months away", () => {
+    expect([nearMonth("2027-01", "2026-12"), nearMonth("2027-11", "2026-12")]).toEqual(["janeiro", "novembro"]);
+    expect([nearMonth("2027-12", "2026-12"), nearMonth("2025-12", "2026-12")]).toEqual([
+      "dezembro de 2027",
+      "dezembro de 2025",
+    ]);
+  });
+});
+
+describe("dayMonthSeen", () => {
+  it("adds the year only when it is not the viewed one", () => {
+    expect(dayMonthSeen("2027-01-04", "2027-01")).toBe("04/01");
+    expect(dayMonthSeen("2027-01-04", "2026-12")).toBe("04/01/2027");
+  });
+});
+
+describe("slashDate", () => {
+  it("writes the full date", () => expect(slashDate("2026-12-01")).toBe("01/12/2026"));
 });
 
 describe("dayLabel", () => {
