@@ -9,7 +9,7 @@ import { REMOVE_FAILED } from "@/entities/bill/change-month";
 import { dayIn } from "@/entities/bill/fatura";
 import { useFaturaChange } from "@/entities/bill/fatura-change";
 import { askMonth, type PaymentKind, paymentRefusal } from "@/entities/bill/month-question";
-import { billsQuery } from "@/entities/bill/queries";
+import { billsQuery, faturaQuery } from "@/entities/bill/queries";
 import { scheduleReplan } from "@/entities/bill/reminder-service";
 import { useMonth } from "@/entities/month/model";
 import { useSettings } from "@/entities/settings/model";
@@ -70,12 +70,12 @@ export const scopeLocked = (transaction: Schemas["Transaction"], date: string) =
 };
 
 /** D72: before its day a fatura is only unpaid again; from it on, the amount joins the next one. */
-const removalOf = ({ amount }: Schemas["Transaction"], bill: Schemas["Bill"], month: string) => {
+const removalOf = (amountCents: number, bill: Schemas["Bill"], month: string) => {
   const mes = monthName(month);
   if (bill.closing_day == null)
     return { label: `Excluir só de ${mes}`, message: `${bill.name} saiu de ${mes}`, failure: REMOVE_FAILED };
   const ahead = dayIn(month, bill.due_day) > todayISO();
-  const moved = `${formatBRL(amount)} passou para a fatura de ${monthName(addMonths(month, 1))}`;
+  const moved = `${formatBRL(fromCents(amountCents))} passou para a fatura de ${monthName(addMonths(month, 1))}`;
   return {
     label: "Excluir lançamento",
     message: ahead ? "Pagamento desfeito" : moved,
@@ -112,7 +112,13 @@ const usePaidMonth = (transaction: Schemas["Transaction"], date: string) => {
   const kind: PaymentKind = isFatura ? "fatura" : "conta";
   const named = !bills.isPending && !waiting && (question !== null || month !== dateMonth);
   // An archived bill is no longer listed.
-  const removal = stored && bill ? removalOf(transaction, bill, stored) : undefined;
+  const fatura = useQuery({
+    ...faturaQuery(stored ?? "", bill?.id ?? ""),
+    enabled: stored !== undefined && bill?.closing_day != null,
+  });
+  const paidCents = cents(transaction.amount);
+  const removedCents = fatura.data ? Math.min(paidCents, cents(fatura.data.total)) : paidCents;
+  const removal = stored && bill ? removalOf(removedCents, bill, stored) : undefined;
   return { kind, question, month, waiting, noteMonth: named ? month : undefined, choose: setChosen, removal };
 };
 

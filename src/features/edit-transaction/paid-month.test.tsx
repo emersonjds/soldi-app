@@ -82,6 +82,7 @@ const refusal = (status: number, slug: string) => ({
 type Server = {
   bills?: Schemas["Bill"][] | "pending" | "failed";
   rows?: Schemas["BillOfMonth"][] | "pending" | "failed";
+  faturaTotal?: string;
 };
 
 const answer = <Row, Body>(state: Row[] | "pending" | "failed", toBody: (list: Row[]) => Body) => {
@@ -90,11 +91,12 @@ const answer = <Row, Body>(state: Row[] | "pending" | "failed", toBody: (list: R
   return ok(toBody(state));
 };
 
-const mockGet = ({ bills = [gas], rows = [january] }: Server = {}) =>
+const mockGet = ({ bills = [gas], rows = [january], faturaTotal = "90.00" }: Server = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
     if (path === "/api/categories") return ok([payment.category]);
     if (path === "/api/settings") return ok({ opening_date: "2026-10-01" });
     if (path === "/api/bills") return answer(bills, (list) => list);
+    if (path === "/api/months/{month}/faturas/{card_id}") return ok({ total: faturaTotal });
     return answer(rows, (list) => ({ bills_of_month: list }));
   });
 
@@ -230,6 +232,15 @@ describe("EditTransactionSheet of a bill payment", () => {
       await user.press(await screen.findByRole("button", { name: "Desfazer" }));
       await act(() => jest.advanceTimersByTime(TOAST_MS * 2));
       expect(remove).not.toHaveBeenCalled();
+    });
+
+    it("moves no more than the fatura's total when more than it was paid", async () => {
+      jest.setSystemTime(new Date("2026-12-30T12:00:00"));
+      mockGet({ bills: [card], faturaTotal: "70.00" });
+      const { user } = await openSheet({ ...payment, date: "2026-12-02" });
+      await user.press(await screen.findByRole("button", { name: "Excluir lançamento" }));
+
+      expect(useToastStore.getState().toast?.message).toMatch(/^R\$\s70,00 passou para a fatura de janeiro$/);
     });
 
     it("says the delete failed", async () => {
