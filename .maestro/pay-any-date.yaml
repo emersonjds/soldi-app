@@ -1,0 +1,41 @@
+appId: app.getsoldi.mobile
+name: Pagar em outra data
+---
+- clearKeychain
+- launchApp:
+    clearState: true
+- tapOn:
+    id: sign-in-email
+- inputText: ${E2E_EMAIL}
+- tapOn:
+    id: sign-in-password
+- inputText: ${E2E_PASSWORD}
+- tapOn: Entrar
+- tapOn:
+    text: Not Now
+    optional: true
+- assertVisible: Saldo hoje
+- scrollUntilVisible:
+    element: Ver todas
+- tapOn: Ver todas
+# The seed's Aluguel is due on the 5th of every month: next month's 5th asks which month it settles.
+- tapOn: Editar Aluguel
+- tapOn: Pagar em outra data ou valor
+- tapOn: Escolher data
+- tapOn: Next Month
+- tapOn: ".*\\b5\\b.*"
+- assertVisible: "Esta conta é de qual mês\\?"
+- takeScreenshot: pay-any-date-question
+- tapOn:
+    id: pay-amount-submit
+- assertVisible: "Aluguel de .* marcada para 05/.*"
+- assertVisible: ".*Marcada para 05/.*"
+# The year turns with the month: the money leaves next month, for this month's bill.
+# iOS back gesture from the left edge.
+- swipe:
+    start: 1%, 50%
+    end: 80%, 50%
+- tapOn: Próximo mês
+- scrollUntilVisible:
+    element: ".*Conta de .*"
+- takeScreenshot: pay-any-date

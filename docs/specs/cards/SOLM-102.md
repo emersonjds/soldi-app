@@ -85,3 +85,10 @@ Built in two steps: A1 is the model, the question, the sheet, the date chips and
 14. Jest (B): payment with December `bill_month` dated in January shows `Conta de dezembro`.
 15. Jest (B): `planReminders` returns nothing for a row paid with a future date.
 16. Maestro: open a fixed bill, `Pagar em outra data ou valor`, pick a day next month, `Marcar para`, see `Marcada para`; switch months into 2027.
+
+## After the review
+- A payment edited or deleted plans the reminders again, as paying and undoing already did.
+- The pay sheet reports its outcome in a toast when it was closed before the server answered.
+- When the bill cannot be loaded, the note says "fatura" from the payment's category.
+- `Alert` no longer hands its container classes to its text: the toast drew a second shadow behind the message.
+- Checked on the iPhone 17e simulator with `pay-any-date`, `bills` and `edit-transaction`. Android not run.
