@@ -58,7 +58,7 @@ Already right: Guardar asks no category; Resgatar is off at zero and capped at t
 1. `entities/transaction/ui.test.tsx`: deposit in a child, deposit in Economia, resgate, deposit in a series, future deposit (`Previsto`), no `categories`, note as title. A plain `bill` and a plain income keep `Conta` and `Entrada`.
 2. `/transactions` and the Mês card show `Voltou pra conta` for a resgate, and no row with `cofrinho_id` reads `Entrada`.
 3. Hero: `Entradas`, `Gastos`, `Projetado`; `Saídas` is gone. Report: `Total de gastos`.
-4. Editing a deposit lists every cofrinho under `Cofrinho ou categoria`, with its own selected; picking another sends that `category_id`; picking a plain category works too.
+4. Editing a deposit lists every cofrinho under `Cofrinho ou categoria`, with its own selected; picking another sends that `category_id`; picking a plain category works too, and is one-way: the entry becomes a plain bill, whose sheet lists no cofrinho (way back: delete it and Guardar).
 5. Editing a resgate shows `Valor resgatado`, `Saiu do cofrinho {nome}` and no category; saving still sends its stored `category_id`.
 6. Guardar and Resgatar send the picked date, today by default. The picker is bounded by the opening date and today. `future-guardar` shows its copy.
 7. Card: the line for each `every`, never `até`, absent without `next_contribution`; the overdue line; `Meta batida`; `Reserva Livre`.
@@ -69,7 +69,7 @@ Already right: Guardar asks no category; Resgatar is off at zero and capped at t
 ## 6. Slices
 
 **Slice 1, what the entry is (15 min).** Models: `src/entities/transaction/ui.tsx:17-33` (caption helpers), `src/widgets/transaction-list/ui.tsx:40,91` (`useCategories` next to the row), `src/features/pay-bill/ui.tsx:109,190-192` (date label, chips, opening date). Red: acceptance 1 to 6.
-- `TransactionRow` gains an optional `categories`; `isDeposit(transaction, categories)` is exported beside it and used by the edit sheet too. Pass it in `transaction-list` and `transactions-card` only: a fatura and the report never hold these entries.
+- `TransactionRow` gains an optional `categories`; `isDeposit(transaction, categories)` is exported beside it and used by the edit sheet too. Pass it in `transaction-list` and `transactions-card`. A fatura never holds these entries; the report's `Últimos gastos` receives them from the API and drops deposits, as its total does.
 - Edit sheet: for a deposit, `CategoryChips` with Economia (`is_savings`, kind `bill`) and its children, then the `CategoryPicker` as it is.
 - `move-cofrinho/ui.tsx`: `date` state and `DateChips`; `Move` in `entities/cofrinho/model.ts:14` gains `date`. Two labels, one `RULE_COPY` line.
 - Traps: `category.is_savings` is true only on Economia, so a child needs the list. There are two Economia-side parents: `Resgate` is income with `is_savings`, never list it. Test the deposit on the **stored** category, or the cofrinho row vanishes when another is picked. Do not loosen `pickable`: Lançar uses it. `Gastos` now appears twice in the hero test. `edit-transaction/ui.test.tsx:246` asserts the old resgate chip and must change.
@@ -83,6 +83,10 @@ Already right: Guardar asks no category; Resgatar is off at zero and capped at t
 ## 7. By hand, iPhone 17e
 
 Guardar with the calendar open: the button is reachable by scrolling. Deposit 100, take back 100: Economia, Saldo and `Gastos` end where they started, and the two rows read `Guardado` and `Voltou pra conta`. Move a deposit to another cofrinho. Long cofrinho name in the row title and the history header. Escuro once on the card and the history. `.maestro/savings.yaml` still passes.
+
+## After the review
+
+The Resgatar sheet keeps its cofrinho once seen, because emptying Reserva Livre drops it from the list. An unknown id in the history reads `Cofrinho não encontrado`. A past deadline without a target reads `Prazo vencido em out 2025`: the server marks `overdue` only with a target. The history shows the latest 200 movements and does not say when it cuts.
 
 ## Out of scope
 
