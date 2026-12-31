@@ -1,6 +1,6 @@
 # SOLM-101: dark mode
 
-Owner request. Web decision D67 and the dark table in `soldi-web`'s `docs/specs/cards/SOL-289.md` are binding. No API change, no new dependency, no native change (ships over the air).
+Owner request. Web decision D67 and the dark table in `soldi-web`'s `docs/specs/cards/SOL-289.md` are binding. No API change, no new dependency, no native change (ships over the air), except the Android navigation bar buttons: they need `expo-navigation-bar` and a store build (SOLM-104).
 
 ## Rules
 
@@ -27,7 +27,7 @@ Owner request. Web decision D67 and the dark table in `soldi-web`'s `docs/specs/
 
 | Where | Fix |
 |---|---|
-| `src/app/_layout.tsx:43` StatusBar | `style="auto"` (reads `Appearance`, which `setTheme` sets) |
+| `src/app/_layout.tsx:43` StatusBar | `style="auto"`, plus `statusBarStyle` from `useUniwind().theme` in the root Stack: on iOS react-native-screens paints the bar and keeps the old theme after a change inside the app |
 | `src/app/_layout.tsx:36-38` native header; container behind every screen and sheet | Wrap `OnboardingGate` and `Stack` in expo-router's `ThemeProvider`: `dark` from `useUniwind().theme`, `fonts` from `DefaultTheme`, colors from `useCSSVariable`: primary, background, card, text = foreground, border, notification = destructive. Drop `headerStyle`. Without it the title is `rgb(28,28,30)` on a dark card, the container is `rgb(242,242,242)` and the header is forced light. In light, the back arrow goes from iOS blue to brand |
 | `src/app/(tabs)/_layout.tsx:21-43` tab bar | None: live tokens. Scene background comes from `ThemeProvider` |
 | `src/widgets/app-shell/privacy-cover.tsx:17`, `src/features/biometric-unlock/ui.tsx:52-80` | None: tokens; needs the three derived values below |
