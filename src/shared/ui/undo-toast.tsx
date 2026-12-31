@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck } from "lucide-react-native";
 import { useEffect } from "react";
-import { View } from "react-native";
+import { AppState, View } from "react-native";
 import { create } from "zustand";
 
 import { Alert } from "./alert";
@@ -35,23 +35,36 @@ export const setPending = (ids: string[], pending: boolean) =>
     return { pendingIds: next };
   });
 
+/** Takes `toast` down; false when it is already gone, its action sent or undone. */
+const dismiss = (toast: Toast) => {
+  if (useToastStore.getState().toast !== toast) return false;
+  useToastStore.setState({ toast: null });
+  return true;
+};
+
 /** Pinned above the tab bar on the root screen; it outlives the form sheet that asked for it. */
 export const ToastHost = () => {
   const toast = useToastStore((state) => state.toast);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => {
-      useToastStore.setState({ toast: null });
-      toast.onExpire?.();
-    }, TOAST_MS);
-    return () => clearTimeout(timer);
+    const expire = () => {
+      if (dismiss(toast)) toast.onExpire?.();
+    };
+    const timer = setTimeout(expire, TOAST_MS);
+    // iOS reports `inactive` for the control centre and `background` before it suspends the app.
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status === "background" && toast.onExpire) expire();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, [toast]);
 
   if (!toast) return null;
   const undo = () => {
-    useToastStore.setState({ toast: null });
-    toast.onUndo?.();
+    if (dismiss(toast)) toast.onUndo?.();
   };
   return (
     <View pointerEvents="box-none" className="absolute inset-x-4 bottom-24">

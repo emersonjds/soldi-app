@@ -267,9 +267,14 @@ export const EditBillSheet = ({ bill, month, prefill, onClose, onCreated }: Edit
           </Button>
         ) : null}
         {bill ? (
-          <Button variant="ghost" className="h-11" disabled={pending} onPress={() => onDelete(bill.id)}>
-            <Text className="font-semibold text-destructive">Excluir esta conta fixa</Text>
-          </Button>
+          <View>
+            <Button variant="ghost" className="h-11" disabled={pending} onPress={() => onDelete(bill.id)}>
+              <Text className="font-semibold text-destructive">Excluir conta de todos os meses</Text>
+            </Button>
+            <Text className="text-center text-sm leading-5 text-muted-foreground">
+              Sai de todos os meses; os pagamentos já feitos continuam nos lançamentos.
+            </Text>
+          </View>
         ) : null}
       </ScrollView>
     </View>

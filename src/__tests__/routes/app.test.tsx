@@ -1380,14 +1380,23 @@ describe("bill sheet routes", () => {
 
   it.each([
     { kind: "paid", row: { ...water, paid: true } },
-    { kind: "skipped", row: { ...water, skipped: true } },
+    { kind: "removed card", row: { ...water, is_card: true, skipped: true } },
   ])("refuses a deep link to pay a $kind bill", async ({ row }) => {
     mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [row] } });
 
     await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
 
     expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
-    expect(screen.queryByText("Pagar Água")).not.toBeOnTheScreen();
+    expect(screen.queryByTestId("pay-amount-submit")).not.toBeOnTheScreen();
+  });
+
+  it("opens the pay sheet of a removed conta", async () => {
+    mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [{ ...water, skipped: true }] } });
+
+    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+
+    expect(await screen.findByText("Água · novembro")).toBeOnTheScreen();
+    expect(screen.getByText("Fora do saldo de novembro.")).toBeOnTheScreen();
   });
 
   it.each([
