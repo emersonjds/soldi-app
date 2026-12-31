@@ -502,6 +502,38 @@ describe("PayAmountSheet on another date", () => {
     expect(await screen.findByText("Não foi possível atualizar o pagamento. Tente de novo.")).toBeOnTheScreen();
   });
 
+  it.each([
+    ["the payment lands", paidReply, "Gás de dezembro marcada para 04/01"],
+    ["the payment fails", refusalOf("bill-already-paid"), "A conta de dezembro já está paga."],
+  ])("still says so when the sheet was closed before %s", async (_case, reply, message) => {
+    mockGet();
+    let answer: (value: typeof reply) => void = () => undefined;
+    jest.spyOn(api, "POST").mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const onClose = jest.fn();
+    const Screen = ({ open }: { open: boolean }) => (
+      <>
+        {open ? <PayAmountSheet row={december} onClose={onClose} /> : null}
+        <ToastHost />
+      </>
+    );
+    const { rerender } = await render(<Screen open />, { wrapper: createWrapper() });
+    const user = userEvent.setup();
+    mockPicked.day = "2027-01-04";
+    await user.press(screen.getByRole("radio", { name: "Escolher data" }));
+    await user.press(screen.getByTestId("picker"));
+    await waitFor(() => expect(screen.getByTestId("pay-amount-submit")).toBeEnabled());
+    await user.press(screen.getByTestId("pay-amount-submit"));
+    await rerender(<Screen open={false} />);
+    answer(reply);
+
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("keeps the chosen month and its amount while the payment is in flight", async () => {
     mockGet({ "2027-01": [january] });
     jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
