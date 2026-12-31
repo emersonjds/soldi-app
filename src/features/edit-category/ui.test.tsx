@@ -1,4 +1,4 @@
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 
 import { ApiError, api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
@@ -50,10 +50,17 @@ const renderSheet = async (props: Partial<Parameters<typeof EditCategorySheet>[0
   return { onClose, user: userEvent.setup() };
 };
 
+const previewClassName = (icon: string) => {
+  const preview = screen.getByRole("radio", { name: `Ícone ${icon}` });
+  let node = within(preview).getByTestId("category-glyph", { includeHiddenElements: true }).parent;
+  while (node && !String(node.props.className ?? "").includes("bg-")) node = node.parent;
+  return node?.props.className;
+};
+
 afterEach(() => jest.restoreAllMocks());
 
 describe("EditCategorySheet", () => {
-  it("creates a category with its kind, color and icon", async () => {
+  it("creates a category with its kind and icon, and no color", async () => {
     mockApi();
     const post = jest.spyOn(api, "POST").mockImplementation(() => reply(housing, 201));
     const { onClose, user } = await renderSheet();
@@ -61,30 +68,47 @@ describe("EditCategorySheet", () => {
     expect(screen.getByRole("header", { name: "Nova categoria" })).toBeOnTheScreen();
     await user.type(screen.getByLabelText("Nome"), "Pets");
     await user.press(screen.getByText("Conta"));
-    await user.press(screen.getByRole("radio", { name: "Cor 7" }));
     await user.press(screen.getByRole("radio", { name: "Ícone paw-print" }));
+    expect(screen.queryByText("Cor")).not.toBeOnTheScreen();
+    expect(screen.queryByRole("radio", { name: /^Cor / })).not.toBeOnTheScreen();
+    expect(previewClassName("paw-print")).toContain("bg-muted-foreground");
     await user.press(screen.getByText("Criar"));
 
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/api/categories", {
-        body: { name: "Pets", kind: "bill", icon: "paw-print", color: "cat-7" },
+        body: { name: "Pets", kind: "bill", icon: "paw-print" },
       }),
     );
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("disables a color another category of the kind already uses", async () => {
-    mockApi();
-    const { user } = await renderSheet({ initialKind: "bill" });
+  it("creates a category when every color is in use", async () => {
+    const everyColor = Array.from({ length: 24 }, (_, index) =>
+      category(`Categoria ${index + 1}`, "daily", { color: `cat-${index + 1}` }),
+    );
+    jest.spyOn(api, "GET").mockImplementation(() => reply(everyColor));
+    const post = jest.spyOn(api, "POST").mockImplementation(() => reply(market, 201));
+    const { user } = await renderSheet();
 
-    await screen.findByRole("radio", { name: "Cor 5" });
+    await user.type(screen.getByLabelText("Nome"), "Pets");
+    await user.press(screen.getByText("Criar"));
 
-    expect(screen.getByRole("radio", { name: "Cor 5" })).toBeDisabled();
-    await user.press(screen.getByText("Diário"));
-    expect(screen.getByRole("radio", { name: "Cor 5" })).toBeEnabled();
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/api/categories", {
+        body: { name: "Pets", kind: "daily", icon: "circle-dashed" },
+      }),
+    );
   });
 
-  it("creates a subcategory in its parent's kind and color, without a color picker", async () => {
+  it("previews a top-level category in its stored color", async () => {
+    mockApi();
+    await renderSheet({ category: housing });
+
+    expect(previewClassName("home")).toContain("bg-cat-5");
+    expect(screen.queryByText("Cor")).not.toBeOnTheScreen();
+  });
+
+  it("creates a subcategory in its parent's kind, previewed in its parent's color", async () => {
     mockApi();
     const post = jest.spyOn(api, "POST").mockImplementation(() => reply(produce, 201));
     const { user } = await renderSheet();
@@ -94,7 +118,7 @@ describe("EditCategorySheet", () => {
     await user.press(await screen.findByRole("button", { name: "Mercado" }));
 
     expect(screen.getByText("Usa a cor de Mercado")).toBeOnTheScreen();
-    expect(screen.queryByRole("radio", { name: "Cor 7" })).not.toBeOnTheScreen();
+    expect(previewClassName("circle-dashed")).toContain("bg-cat-3");
     expect(screen.queryByText("Tipo")).not.toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Hortifruti" })).not.toBeOnTheScreen();
     await user.press(screen.getByText("Criar"));
