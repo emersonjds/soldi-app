@@ -5,10 +5,11 @@ import { ChartPie, Check } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 
+import { useCategories } from "@/entities/category/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useCategoryReport } from "@/entities/report/model";
 import { useTransactions } from "@/entities/transaction/model";
-import { TransactionRow } from "@/entities/transaction/ui";
+import { isDeposit, TransactionRow } from "@/entities/transaction/ui";
 import type { Schemas } from "@/shared/api/client";
 import { addMonths, monthName } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
@@ -107,6 +108,7 @@ const LegendRow = ({
 
 const RecentSpending = ({ month, category }: { month: string; category?: Share }) => {
   const transactionsQuery = useTransactions(month, category?.category_id);
+  const { data: categories = [] } = useCategories();
   const title = category ? `Lançamentos de ${category.name}` : "Últimos gastos";
 
   if (transactionsQuery.isError)
@@ -123,7 +125,7 @@ const RecentSpending = ({ month, category }: { month: string; category?: Share }
   if (!transactionsQuery.data) return <Skeleton className="h-60" />;
 
   const spent = transactionsQuery.data
-    .filter((transaction) => transaction.kind !== "income")
+    .filter((transaction) => transaction.kind !== "income" && !isDeposit(transaction, categories))
     .sort((left, right) => right.date.localeCompare(left.date));
 
   return (
