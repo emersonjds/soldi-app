@@ -62,7 +62,7 @@ describe("SpendingReport", () => {
     mockApi();
     await renderReport();
 
-    expect(await screen.findByText("Total de saídas")).toBeOnTheScreen();
+    expect(await screen.findByText("Total de gastos")).toBeOnTheScreen();
     expect(screen.getByLabelText("4.256 reais e 50 centavos")).toBeOnTheScreen();
     expect(screen.getByText("Detalhamento")).toBeOnTheScreen();
     expect(screen.getByText("Toque para filtrar")).toBeOnTheScreen();

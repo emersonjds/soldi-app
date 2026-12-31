@@ -29,7 +29,7 @@ const Figure = ({ icon, label, children }: { icon: ReactNode; label: string; chi
   </View>
 );
 
-/** Saldo hoje, then Entradas / Saídas / Projetado with the red-day alert and the split of the entrada. */
+/** Saldo hoje, then Entradas / Gastos / Projetado with the red-day alert and the split of the entrada. */
 export const HeroCard = ({ month }: { month: string }) => {
   const monthQuery = useMonth(month);
 
@@ -68,7 +68,7 @@ export const HeroCard = ({ month }: { month: string }) => {
           <Figure icon={<Icon as={ArrowUp} size={16} className="text-income-text" />} label="Entradas">
             <Money amount={view.totals.income} tone="income" />
           </Figure>
-          <Figure icon={<Icon as={ArrowDown} size={16} className="text-expense-text" />} label="Saídas">
+          <Figure icon={<Icon as={ArrowDown} size={16} className="text-expense-text" />} label="Gastos">
             <Money amount={view.totals.spent} />
           </Figure>
           <Figure icon={<Icon as={Trend} size={16} className="text-muted-foreground" />} label="Projetado">

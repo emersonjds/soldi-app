@@ -192,7 +192,7 @@ const MonthReport = ({ month }: { month: string }) => {
     <>
       <Card className="items-center">
         <DonutChart slices={slicesOf(shares, pick)} selectedKey={selected?.category_id}>
-          <Text className="text-caption text-muted-foreground">Total de saídas</Text>
+          <Text className="text-caption text-muted-foreground">Total de gastos</Text>
           <Money amount={reportQuery.data.spent_total} size="hero" />
         </DonutChart>
       </Card>

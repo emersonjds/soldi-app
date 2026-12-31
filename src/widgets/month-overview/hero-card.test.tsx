@@ -42,7 +42,8 @@ describe("HeroCard", () => {
     expect(screen.getByText("Confortável")).toBeOnTheScreen();
     expect(screen.getByText("Entradas")).toBeOnTheScreen();
     expect(screen.getByText("+R$ 6.361,60")).toBeOnTheScreen();
-    expect(screen.getByText("Saídas")).toBeOnTheScreen();
+    expect(screen.getAllByText("Gastos")).toHaveLength(2);
+    expect(screen.queryByText("Saídas")).not.toBeOnTheScreen();
     expect(screen.getAllByText("R$ 4.256,50")).toHaveLength(2);
     expect(screen.getByText("Projetado")).toBeOnTheScreen();
     expect(screen.getByText("-R$ 312,40")).toBeOnTheScreen();

@@ -62,7 +62,7 @@ name: Store screenshots
 - tapOn:
     id: tab-spending
 - extendedWaitUntil:
-    visible: Total de saídas
+    visible: Total de gastos
     timeout: 15000
 - waitForAnimationToEnd
 - evalScript: ${const start = Date.now(); while (Date.now() - start < 2000) {}}
