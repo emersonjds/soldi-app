@@ -14,6 +14,7 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 
 ### Fixed
 - A conta deleted from a month no longer shows or counts in Contas do mês; it waits behind a closed line (SOLM-106).
+- Leaving the app right after a delete no longer loses it: it is sent at once, and Desfazer goes with it (SOLM-106).
 
 ## [0.5.0] - 2026-12-23 (unreleased in the stores)
 
