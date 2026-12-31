@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { type BillOfMonth, isSettled, paymentCaption } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
 import { BillPayPill } from "@/features/pay-bill/ui";
+import { nearMonth } from "@/shared/lib/date";
 import { Card } from "@/shared/ui/card";
 import { Chip } from "@/shared/ui/chip";
 import { ListRow } from "@/shared/ui/list-row";
@@ -72,6 +73,7 @@ export const BillsCard = ({ month }: { month: string }) => {
       <View>
         {shown.slice(0, MAX_ROWS).map((row) => {
           const dueMonth = row.due_date.slice(0, 7);
+          const spokenName = dueMonth === month ? row.name : `${row.name} de ${nearMonth(dueMonth, month)}`;
           const listRow = (
             <ListRow
               icon={row.icon}
@@ -85,7 +87,7 @@ export const BillsCard = ({ month }: { month: string }) => {
                     {row.variable && !row.paid ? <Text className="text-muted-foreground">≈</Text> : null}
                     <Money amount={row.amount} />
                   </View>
-                  {row.is_card ? null : <BillPayPill row={row} name={row.name} />}
+                  {row.is_card ? null : <BillPayPill row={row} name={spokenName} />}
                 </View>
               }
             />
@@ -94,7 +96,7 @@ export const BillsCard = ({ month }: { month: string }) => {
             <Pressable
               key={`${row.bill_id}|${row.due_date}`}
               accessibilityRole="button"
-              accessibilityLabel={`${row.is_card ? "Ver fatura" : "Abrir"} ${row.name}`}
+              accessibilityLabel={`${row.is_card ? "Ver fatura" : "Abrir"} ${spokenName}`}
               className="active:bg-muted"
               onPress={() =>
                 router.push({

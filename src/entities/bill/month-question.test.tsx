@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 
 import { ApiError } from "@/shared/api/client";
 
@@ -111,6 +112,31 @@ describe("PaidMonthNote", () => {
     expect(screen.getByTestId("paid-month-note")).toHaveTextContent(
       "Paga a conta de dezembro. O dinheiro sai em 04/01/2027.",
     );
+  });
+});
+
+describe("PaidMonthNote to a screen reader", () => {
+  const SETTLES_JANUARY = "Paga a conta de janeiro. O dinheiro sai em 04/01/2027.";
+  const SETTLES_DECEMBER = "Paga a conta de dezembro. O dinheiro sai em 04/01/2027.";
+  const note = (month?: string) => <PaidMonthNote kind="conta" month={month} date="2027-01-04" />;
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["ios", [SETTLES_DECEMBER, SETTLES_JANUARY]],
+    // Its live region already speaks the shown sentence.
+    ["android", [SETTLES_JANUARY]],
+  ] as const)("on %s hears each month once, the date's own too, which stays off the screen", async (os, heard) => {
+    jest.replaceProperty(Platform, "OS", os);
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    const { rerender } = await render(note());
+    expect(announce).not.toHaveBeenCalled();
+
+    await rerender(note("2026-12"));
+    await rerender(note("2027-01"));
+
+    expect(screen.queryByText(SETTLES_JANUARY)).not.toBeOnTheScreen();
+    expect(announce.mock.calls).toEqual(heard.map((sentence) => [sentence]));
   });
 });
 

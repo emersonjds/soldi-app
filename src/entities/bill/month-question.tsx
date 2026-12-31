@@ -1,4 +1,5 @@
-import { View } from "react-native";
+import { useEffect } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
 
 import { problemType } from "@/shared/api/problem-message";
 import { nearMonth, slashDate } from "@/shared/lib/date";
@@ -98,16 +99,21 @@ export const MonthQuestion = ({ kind, options, chosen, onChoose }: MonthQuestion
 
 type PaidMonthNoteProps = { kind: PaymentKind; month: string | undefined; date: string };
 
-/** The month a payment settles, when it is not the month of `date`. */
-export const PaidMonthNote = ({ kind, month, date }: PaidMonthNoteProps) => (
-  <View testID="paid-month-note" accessibilityLiveRegion="polite">
-    {month && !date.startsWith(month) ? (
-      <Text className="text-body-md text-muted-foreground">
-        {`Paga a ${kind} de ${nearMonth(month, date)}. O dinheiro sai em ${slashDate(date)}.`}
-      </Text>
-    ) : null}
-  </View>
-);
+/** The month a payment settles: shown when it is not the month of `date`, otherwise only announced. */
+export const PaidMonthNote = ({ kind, month, date }: PaidMonthNoteProps) => {
+  const note = month && `Paga a ${kind} de ${nearMonth(month, date)}. O dinheiro sai em ${slashDate(date)}.`;
+  const shown = month !== undefined && !date.startsWith(month);
+  // Live regions are Android only, and one speaks only the text it shows.
+  const spokenByRegion = shown && Platform.OS === "android";
+  useEffect(() => {
+    if (note && !spokenByRegion) AccessibilityInfo.announceForAccessibility(note);
+  }, [note, spokenByRegion]);
+  return (
+    <View testID="paid-month-note" accessibilityLiveRegion="polite">
+      {shown ? <Text className="text-body-md text-muted-foreground">{note}</Text> : null}
+    </View>
+  );
+};
 
 type RefusalContext = { kind: PaymentKind; month: string; openingDate: string | undefined };
 
