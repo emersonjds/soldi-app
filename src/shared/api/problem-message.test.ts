@@ -13,6 +13,7 @@ describe("problemMessage", () => {
     ["archived-cofrinho", "Esse cofrinho está arquivado."],
     ["before-opening-date", "A data é anterior à abertura da conta."],
     ["future-resgate", "Resgate não pode ter data futura."],
+    ["future-guardar", "Guardar não pode ter data futura."],
     ["quota", "A conta chegou ao limite de 50.000 lançamentos."],
     ["bill-limit", "Você chegou ao limite de 300 contas e cartões, contando os excluídos. Edite um que já existe."],
     ["category-limit", "Você chegou ao limite de 500 categorias, contando as excluídas. Edite uma que já existe."],

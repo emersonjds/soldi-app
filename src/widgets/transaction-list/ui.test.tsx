@@ -4,7 +4,11 @@ import { router } from "expo-router";
 
 import { monthViewFixture } from "@/entities/month/fixtures";
 import { useSelectedMonth } from "@/entities/month/selected-month";
-import { transactionsMockFixture } from "@/entities/transaction/fixtures";
+import {
+  savingsCategoriesFixture,
+  savingsEntriesFixture,
+  transactionsMockFixture,
+} from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
@@ -57,6 +61,21 @@ describe("TransactionList", () => {
     expect(spy).toHaveBeenCalledWith("/api/transactions", {
       params: { query: { month: "2026-11", category_id: undefined } },
     });
+  });
+
+  it("reads a resgate as money back and a deposit as Guardado, never Entrada or Conta", async () => {
+    const { deposit, withdrawal } = savingsEntriesFixture;
+    jest.spyOn(api, "GET").mockImplementation((path) => {
+      if (path === "/api/categories") return ok(savingsCategoriesFixture);
+      return ok(path === "/api/transactions" ? [deposit, withdrawal] : monthViewFixture);
+    });
+    await renderList();
+
+    expect(await screen.findByText("Resgate › Viagem")).toBeOnTheScreen();
+    expect(screen.getByText("Voltou pra conta")).toBeOnTheScreen();
+    expect(screen.getByText("Economia › Viagem")).toBeOnTheScreen();
+    expect(screen.getByText("Guardado")).toBeOnTheScreen();
+    expect(screen.queryByText(/^(Entrada|Conta)$/)).not.toBeOnTheScreen();
   });
 
   it("pills each day header with that day's projected tier", async () => {

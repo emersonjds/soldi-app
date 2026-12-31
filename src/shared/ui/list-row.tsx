@@ -36,7 +36,9 @@ export const ListRow = ({ icon, color, title, caption, trailing, muted, tint, te
       {caption ? (
         <View className="flex-row items-center gap-1">
           {tint ? <Icon as={Clock} testID="overdue-clock" size={12} className="text-expense-text" /> : null}
-          <Text className={cn("text-caption", tint ? "text-expense-text" : "text-muted-foreground")}>{caption}</Text>
+          <Text className={cn("shrink text-caption", tint ? "text-expense-text" : "text-muted-foreground")}>
+            {caption}
+          </Text>
         </View>
       ) : null}
     </View>

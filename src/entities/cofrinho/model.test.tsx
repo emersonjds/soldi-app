@@ -11,7 +11,6 @@ jest.mock("expo-secure-store", () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
-jest.mock("@/shared/lib/date", () => ({ ...jest.requireActual("@/shared/lib/date"), todayISO: () => "2026-11-10" }));
 
 const created = (data: unknown) => ({ data, error: undefined, response: new Response(null, { status: 201 }) });
 const refused = {
@@ -52,20 +51,22 @@ describe("useCofrinhos", () => {
 describe("useSaveToCofrinho", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("saves today as a Saída on the cofrinho and shows it on the card and the total at once", async () => {
+  it("saves on the given day as a Saída on the cofrinho and shows it on the card and the total at once", async () => {
     let answer: (value: unknown) => void = () => undefined;
     const post = jest.spyOn(api, "POST").mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const queryClient = seeded();
     const invalidate = jest.spyOn(queryClient, "invalidateQueries");
     const { result } = await renderHook(() => useSaveToCofrinho(), { wrapper: createWrapper(queryClient) });
 
-    await act(async () => result.current.mutate({ categoryId: reserva.category_id, amount: "50.10" }));
+    await act(async () =>
+      result.current.mutate({ categoryId: reserva.category_id, amount: "50.10", date: "2026-11-03" }),
+    );
 
     await waitFor(() => expect(cached(queryClient)?.total_saved).toBe("5500.10"));
     expect(cached(queryClient)?.items[0].balance).toBe("3250.10");
     expect(cached(queryClient)?.items[1].balance).toBe("1450.00");
     expect(post).toHaveBeenCalledWith("/api/transactions", {
-      body: { date: "2026-11-10", amount: "50.10", kind: "bill", category_id: reserva.category_id },
+      body: { date: "2026-11-03", amount: "50.10", kind: "bill", category_id: reserva.category_id },
     });
     await act(async () => answer(created({ id: "tx-1" })));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -79,7 +80,9 @@ describe("useSaveToCofrinho", () => {
     jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
     const { result } = await renderHook(() => useSaveToCofrinho(), { wrapper: createWrapper(queryClient) });
 
-    await act(async () => result.current.mutate({ categoryId: reserva.category_id, amount: "50.00" }));
+    await act(async () =>
+      result.current.mutate({ categoryId: reserva.category_id, amount: "50.00", date: "2026-11-03" }),
+    );
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(cached(queryClient)).toEqual(cofrinhosMockFixture);
@@ -89,20 +92,22 @@ describe("useSaveToCofrinho", () => {
 describe("useWithdrawFromCofrinho", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("takes the amount out of the card and the total, and asks the API to withdraw it today", async () => {
+  it("takes the amount out of the card and the total, and asks the API to withdraw it on the given day", async () => {
     let answer: (value: unknown) => void = () => undefined;
     const post = jest.spyOn(api, "POST").mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const queryClient = seeded();
     jest.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
     const { result } = await renderHook(() => useWithdrawFromCofrinho(), { wrapper: createWrapper(queryClient) });
 
-    await act(async () => result.current.mutate({ categoryId: reserva.category_id, amount: "200.00" }));
+    await act(async () =>
+      result.current.mutate({ categoryId: reserva.category_id, amount: "200.00", date: "2026-11-03" }),
+    );
 
     await waitFor(() => expect(cached(queryClient)?.items[0].balance).toBe("3000.00"));
     expect(cached(queryClient)?.total_saved).toBe("5250.00");
     expect(post).toHaveBeenCalledWith("/api/cofrinhos/{category_id}/withdraw", {
       params: { path: { category_id: reserva.category_id } },
-      body: { date: "2026-11-10", amount: "200.00" },
+      body: { date: "2026-11-03", amount: "200.00" },
     });
     await act(async () => answer(refused));
     await waitFor(() => expect(result.current.isError).toBe(true));

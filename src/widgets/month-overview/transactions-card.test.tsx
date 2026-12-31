@@ -2,7 +2,11 @@ import { render, screen, userEvent, waitFor, within } from "@testing-library/rea
 import { router } from "expo-router";
 
 import { monthViewFixture } from "@/entities/month/fixtures";
-import { transactionsMockFixture } from "@/entities/transaction/fixtures";
+import {
+  savingsCategoriesFixture,
+  savingsEntriesFixture,
+  transactionsMockFixture,
+} from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
@@ -23,6 +27,7 @@ type Replies = { month?: Schemas["MonthView"] | Error; transactions?: Schemas["T
 
 const mockApi = ({ month = monthViewFixture, transactions = transactionsMockFixture }: Replies = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
+    if (path === "/api/categories") return ok(savingsCategoriesFixture);
     const reply = path === "/api/transactions" ? transactions : month;
     return reply instanceof Error ? Promise.reject(reply) : ok(reply);
   });
@@ -48,6 +53,17 @@ describe("TransactionsCard", () => {
     expect(screen.getByText("Hortifruti")).toBeOnTheScreen();
     expect(screen.queryByText("Salário")).not.toBeOnTheScreen();
     expect(screen.queryByText("Luz (Enel)")).not.toBeOnTheScreen();
+  });
+
+  it("reads a resgate as money back and a deposit as Guardado, never Entrada or Conta", async () => {
+    mockApi({ transactions: [savingsEntriesFixture.deposit, savingsEntriesFixture.withdrawal] });
+    await renderCard();
+
+    expect(await screen.findByText("Resgate › Viagem")).toBeOnTheScreen();
+    expect(screen.getByText("Voltou pra conta")).toBeOnTheScreen();
+    expect(screen.getByText("Economia › Viagem")).toBeOnTheScreen();
+    expect(screen.getByText("Guardado")).toBeOnTheScreen();
+    expect(screen.queryByText(/^(Entrada|Conta)$/)).not.toBeOnTheScreen();
   });
 
   it("pills each day with the projected tier of that day", async () => {
