@@ -5,7 +5,7 @@ import type { Bill, BillOfMonth } from "@/entities/bill/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
-import { useToastStore } from "@/shared/ui/undo-toast";
+import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
 import { MonthAmountById, ThisMonth } from "./this-month";
 
@@ -165,11 +165,29 @@ describe("ThisMonth", () => {
     expect(screen.queryByRole("button", { name: "Excluir só de novembro" })).not.toBeOnTheScreen();
   });
 
-  it("shows nothing once the month is paid", async () => {
-    await renderSection({ paid: true });
+  it("only leads a paid month to its payment, listed under the month it was paid", async () => {
+    const { user } = await renderSection({ paid: true, payment_date: "2026-12-04", transaction_id: "tx-luz" });
+
+    expect(await screen.findByText("Só em novembro")).toBeOnTheScreen();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await user.press(screen.getByRole("button", { name: "Ver pagamento de novembro" }));
+
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-luz", month: "2026-12" },
+    });
+  });
+
+  it.each<[string, Partial<BillOfMonth>]>([
+    ["the server has not named its entry", { payment_date: "2026-11-10" }],
+    ["its payment's delete waits on the undo toast", { payment_date: "2026-11-10", transaction_id: "tx-deleted" }],
+  ])("shows nothing for a paid month while %s", async (_reason, row) => {
+    setPending(["tx-deleted"], true);
+    await renderSection({ paid: true, ...row });
 
     await waitFor(() => expect(api.GET).toHaveBeenCalledWith("/api/months/{month}", expect.anything()));
     expect(screen.queryByText("Só em novembro")).not.toBeOnTheScreen();
+    setPending(["tx-deleted"], false);
   });
 
   it("deletes only this month once on a double tap, closes, and Desfazer brings it back", async () => {
