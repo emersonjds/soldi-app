@@ -8,6 +8,7 @@ import { useCards, useFatura } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
 import { groupByDay } from "@/entities/transaction/day-groups";
 import { TransactionRow } from "@/entities/transaction/ui";
+import { paymentHref } from "@/features/pay-bill/ui";
 import { PayFaturaButton } from "@/features/pay-fatura/ui";
 import type { Schemas } from "@/shared/api/client";
 import { addMonths, dayLabel, dayMonth, monthName, todayISO } from "@/shared/lib/date";
@@ -20,6 +21,7 @@ import { Icon } from "@/shared/ui/icon";
 import { Money } from "@/shared/ui/money";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
+import { TextLink } from "@/shared/ui/text-link";
 
 type ListItem = { type: "day"; date: string } | { type: "row"; transaction: Schemas["Transaction"] };
 
@@ -48,6 +50,7 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
   // An archived card leaves the list (D28) but its faturas stay payable; its row still names it.
   const title = card?.name ?? (cards.data && loaded ? `Fatura de ${row?.name ?? "cartão excluído"}` : "Fatura");
   const today = todayISO();
+  const payment = row && paymentHref(row);
 
   const body = () => {
     if (fatura.isError) return <ErrorState error={fatura.error} onRetry={() => void fatura.refetch()} />;
@@ -128,8 +131,9 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
         </View>
       ) : null}
       {row && fatura.data ? (
-        <View className="border-t border-border bg-background px-4 pt-3 pb-8">
+        <View className="gap-4 border-t border-border bg-background px-4 pt-3 pb-8">
           <PayFaturaButton row={row} total={fatura.data.total} />
+          {payment ? <TextLink onPress={() => router.push(payment)}>Ajustar valor pago</TextLink> : null}
         </View>
       ) : null}
     </View>

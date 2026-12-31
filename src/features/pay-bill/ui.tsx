@@ -116,8 +116,12 @@ export const BillPayPill = ({ row, name, solid = false }: { row: BillOfMonth; na
       else showRemoveFailed();
     }, alertFailure);
   const press = () => {
-    if (row.paid) void undo();
-    else if (row.variable)
+    if (row.paid) {
+      // The due day may have come with this row still on screen; from it on a delete removes the month.
+      const href = canUndoPayment(row) ? undefined : paymentHref(row);
+      if (href) router.push(href);
+      else void undo();
+    } else if (row.variable)
       router.push({ pathname: "/bills/[id]/pay", params: { id: row.bill_id, month: payment.month } });
     else pay.mutate(payment, { onError: alertRefusal });
   };
@@ -292,7 +296,7 @@ export const PayAmountSheet = ({ row, onClose }: { row: BillOfMonth; onClose: ()
 
 type PayBillByIdProps = { billId: string; month: string; onClose: () => void };
 
-/** The form-sheet route's body: the bill's unpaid row of `month`, removed or not (a removed fatura stays out); a fixed bill or a fatura comes here to pay on another date or amount. A row already settled goes to its payment, a missing one to the bills list: a reminder may be tapped days later. */
+/** The form-sheet route's body: the bill's unpaid row of `month`, removed or not (a removed fatura stays out); a fixed bill or a fatura comes here to pay on another date or amount. A row already settled goes to its payment, a removed fatura to its card, a missing one to the bills list: a reminder may be tapped days later. */
 export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   const monthQuery = useMonth(month);
   const listed = monthQuery.data?.bills_of_month.find(
@@ -308,7 +312,10 @@ export const PayBillById = ({ billId, month, onClose }: PayBillByIdProps) => {
   if (found && !held) setHeld(found);
   const row = held ?? found;
   if (row) return <PayAmountSheet row={row} onClose={onClose} />;
-  if (monthQuery.isSuccess && !refreshing) return <Redirect href={(listed && paymentHref(listed)) ?? "/bills"} />;
+  if (monthQuery.isSuccess && !refreshing) {
+    const elsewhere: Href = listed?.is_card ? { pathname: "/cards/[id]", params: { id: billId, month } } : "/bills";
+    return <Redirect href={(listed && paymentHref(listed)) ?? elsewhere} />;
+  }
   const { isPending, isError, error, refetch } = monthQuery;
   return <BillLookup query={{ isPending: isPending || refreshing, isError, error, refetch }} onClose={onClose} />;
 };

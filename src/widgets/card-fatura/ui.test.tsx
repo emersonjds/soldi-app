@@ -201,6 +201,18 @@ describe("CardFatura", () => {
     expect(await screen.findByText("Paga")).toBeOnTheScreen();
   });
 
+  it("opens its payment to adjust what was paid", async () => {
+    mockApi({ month: monthOf([{ ...row, paid: true, payment_date: "2026-11-10", transaction_id: "tx-fatura" }]) });
+    const user = await renderFatura();
+
+    await user.press(await screen.findByRole("link", { name: "Ajustar valor pago" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-fatura", month: "2026-11" },
+    });
+  });
+
   it("is Marcada para the day of a payment dated ahead, matched by the fatura's own month", async () => {
     const october = { ...row, due_date: "2026-10-15", paid: true, payment_date: "2026-11-05" };
     mockApi({ month: monthOf([october, { ...row, paid: true, payment_date: "2026-11-20" }]) });
