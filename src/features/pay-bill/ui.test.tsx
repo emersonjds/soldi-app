@@ -5,9 +5,25 @@ import { Alert } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
+import { ToastHost, useToastStore } from "@/shared/ui/undo-toast";
 
 import { BillPayPill, PayAmountSheet, PayBillById } from "./ui";
 
+type PickerProps = { onChange: (event: { type: string }, picked: Date) => void };
+
+const mockPicked = { day: "" };
+
+jest.mock("@react-native-community/datetimepicker", () => {
+  const { Pressable } = jest.requireActual<typeof import("react-native")>("react-native");
+  const PickerMock = ({ onChange, ...bounds }: PickerProps) => (
+    <Pressable
+      testID="picker"
+      {...bounds}
+      onPress={() => onChange({ type: "set" }, new Date(`${mockPicked.day}T12:00:00`))}
+    />
+  );
+  return { __esModule: true, default: PickerMock, DateTimePickerAndroid: { open: jest.fn() } };
+});
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
@@ -49,6 +65,11 @@ const failure = {
   response: new Response(null, { status: 409 }),
 };
 
+const refusalOf = (slug: string) => ({
+  ...failure,
+  error: { ...failure.error, type: `urn:soldi:error:${slug}` },
+});
+
 const payment: Schemas["Transaction"] = {
   id: "tx-1",
   amount: "120.00",
@@ -84,12 +105,19 @@ const PillFromCache = () => {
 const renderPill = async (row: Partial<Schemas["BillOfMonth"]> = {}) => {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [{ ...internetRow, ...row }] });
-  await render(<PillFromCache />, { wrapper: createWrapper(queryClient) });
+  await render(
+    <>
+      <PillFromCache />
+      <ToastHost />
+    </>,
+    { wrapper: createWrapper(queryClient) },
+  );
   return { user: userEvent.setup() };
 };
 
 describe("BillPayPill", () => {
   afterEach(() => {
+    useToastStore.setState({ toast: null });
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
@@ -157,6 +185,51 @@ describe("BillPayPill", () => {
     });
   });
 
+  it("shows a payment dated ahead as a clock alone, named with its day, and undoes the row's own month", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
+    const remove = jest.spyOn(api, "DELETE").mockReturnValue(new Promise(() => undefined));
+    const { user } = await renderPill({ paid: true, payment_date: "2026-12-04" });
+
+    const pill = screen.getByRole("button", { name: "Desfazer pagamento marcado para 04/12, Internet" });
+    expect(pill).toHaveTextContent("");
+    expect(pill).toHaveProp("hitSlop", 6);
+    await user.press(pill);
+
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
+    });
+  });
+
+  it("books an undone payment again on its own date and amount, in the row's month", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
+    jest
+      .spyOn(api, "DELETE")
+      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+    const post = jest.spyOn(api, "POST").mockResolvedValue(failure);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { user } = await renderPill({ paid: true, payment_date: "2026-12-04", amount: "118.30" });
+
+    await user.press(screen.getByRole("button", { name: "Desfazer pagamento marcado para 04/12, Internet" }));
+    expect(await screen.findByText("Pagamento desfeito")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Desfazer" }));
+
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
+      body: { date: "2026-12-04", amount: "118.30" },
+    });
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+  });
+
+  it("names the month when the server says it is already paid", async () => {
+    jest.spyOn(api, "POST").mockResolvedValue(refusalOf("bill-already-paid"));
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { user } = await renderPill();
+
+    await user.press(screen.getByRole("button", { name: "Pagar Internet" }));
+
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("A conta de novembro já está paga."));
+  });
+
   it("opens the amount sheet route for a variable bill instead of paying", async () => {
     const post = jest.spyOn(api, "POST");
     const { user } = await renderPill({ variable: true, overdue: true });
@@ -217,6 +290,18 @@ describe("BillPayPill", () => {
 
 const variableRow: Schemas["BillOfMonth"] = { ...internetRow, name: "Luz", amount: "85.40", variable: true };
 
+const ok = (data: unknown) => Promise.resolve({ data, error: undefined, response: new Response() });
+
+/** Each month answers with its own rows; a month set to `null` never answers, an `Error` fails. */
+const mockGet = (months: Record<string, Schemas["BillOfMonth"][] | Error | null> = {}) =>
+  jest.spyOn(api, "GET").mockImplementation((path, options) => {
+    if (path === "/api/settings") return ok({ opening_date: "2026-10-01" });
+    const asked = (options as { params: { path: { month: string } } }).params.path.month;
+    const rows = asked in months ? months[asked] : [];
+    if (rows === null) return new Promise(() => undefined);
+    return rows instanceof Error ? Promise.reject(rows) : ok({ ...month, month: asked, bills_of_month: rows });
+  });
+
 const renderSheet = async () => {
   const onClose = jest.fn();
   await render(<PayAmountSheet row={variableRow} onClose={onClose} />, { wrapper: createWrapper() });
@@ -224,6 +309,7 @@ const renderSheet = async () => {
 };
 
 describe("PayAmountSheet", () => {
+  beforeEach(() => mockGet());
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
@@ -295,7 +381,20 @@ describe("PayAmountSheet", () => {
 
     await user.press(screen.getByRole("button", { name: "Pagar" }));
 
-    expect(await screen.findByText("Essa conta já foi paga neste mês.")).toBeOnTheScreen();
+    expect(await screen.findByText("A conta de novembro já está paga.")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["bill-ended", "Esta conta termina antes de novembro."],
+    ["before-opening-date", "Escolha uma data a partir de 01/10/2026."],
+  ])("words %s and keeps the sheet", async (slug, copy) => {
+    jest.spyOn(api, "POST").mockResolvedValue(refusalOf(slug));
+    const { user, onClose } = await renderSheet();
+
+    await user.press(screen.getByRole("button", { name: "Pagar" }));
+
+    expect(await screen.findByText(copy)).toBeOnTheScreen();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("closes on Fechar", async () => {
@@ -304,6 +403,184 @@ describe("PayAmountSheet", () => {
     await user.press(screen.getByRole("button", { name: "Fechar" }));
 
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("PayAmountSheet on another date", () => {
+  const december: Schemas["BillOfMonth"] = { ...internetRow, name: "Gás", amount: "90.00", due_date: "2026-12-28" };
+  const january: Schemas["BillOfMonth"] = { ...december, amount: "95.00", due_date: "2027-01-28" };
+
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 11, 30, 12) }));
+  afterEach(() => {
+    useToastStore.setState({ toast: null });
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const openSheet = async (row = december) => {
+    const onClose = jest.fn();
+    await render(
+      <>
+        <PayAmountSheet row={row} onClose={onClose} />
+        <ToastHost />
+      </>,
+      { wrapper: createWrapper() },
+    );
+    const user = userEvent.setup();
+    const pick = async (day: string) => {
+      mockPicked.day = day;
+      await user.press(screen.getByRole("radio", { name: /^Escolher data$|^\d\d\/\d\d$/ }));
+      await user.press(screen.getByTestId("picker"));
+    };
+    return { onClose, user, pick };
+  };
+
+  it("bounds the picker by the opening date and 2100", async () => {
+    mockGet();
+    const { user } = await openSheet();
+    await user.press(screen.getByRole("radio", { name: "Escolher data" }));
+
+    expect(screen.getByTestId("picker")).toHaveProp("minimumDate", new Date("2026-10-01T12:00:00"));
+    expect(screen.getByTestId("picker")).toHaveProp("maximumDate", new Date("2100-12-31T12:00:00"));
+    expect(screen.getByRole("radio", { name: "Ontem" })).toBeOnTheScreen();
+    expect(screen.getByText("Quando pagou?")).toBeOnTheScreen();
+  });
+
+  it("asks the month for a date in a later month it also owes, and pays the row's own by default", async () => {
+    mockGet({ "2027-01": [december, january] });
+    const post = jest.spyOn(api, "POST").mockResolvedValue(paidReply);
+    const { user, pick, onClose } = await openSheet();
+    await pick("2027-01-04");
+
+    expect(await screen.findByLabelText("Esta conta é de qual mês?")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "dezembro" })).toBeChecked();
+    expect(screen.getByText("Quando vai pagar?")).toBeOnTheScreen();
+    expect(screen.getByText("Paga a conta de dezembro. O dinheiro sai em 04/01/2027.")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Marcar para 04/01/2027" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2026-12" } },
+      body: { date: "2027-01-04", amount: "90.00" },
+    });
+    expect(screen.getByText("Gás de dezembro marcada para 04/01/2027")).toBeOnTheScreen();
+  });
+
+  it("pays the other month with its amount, and Desfazer removes that month's payment", async () => {
+    mockGet({ "2027-01": [january] });
+    const post = jest.spyOn(api, "POST").mockResolvedValue(paidReply);
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(failure);
+    const { user, pick } = await openSheet();
+    await pick("2027-01-04");
+    await user.press(await screen.findByRole("radio", { name: "janeiro" }));
+
+    expect(screen.getByLabelText("R$ 95,00")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Paga a conta/)).not.toBeOnTheScreen();
+    await user.press(screen.getByTestId("pay-amount-submit"));
+
+    expect(await screen.findByText("Gás de janeiro marcada para 04/01")).toBeOnTheScreen();
+    expect(post).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2027-01" } },
+      body: { date: "2027-01-04", amount: "95.00" },
+    });
+    await user.press(screen.getByRole("button", { name: "Desfazer" }));
+    expect(remove).toHaveBeenCalledWith("/api/bills/{id}/pay", {
+      params: { path: { id: "bill-1" }, query: { month: "2027-01" } },
+    });
+    expect(await screen.findByText("Não foi possível atualizar o pagamento. Tente de novo.")).toBeOnTheScreen();
+  });
+
+  it("keeps the chosen month and its amount while the payment is in flight", async () => {
+    mockGet({ "2027-01": [january] });
+    jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const { user, pick } = await openSheet();
+    await pick("2027-01-04");
+    await user.press(await screen.findByRole("radio", { name: "janeiro" }));
+    await user.press(screen.getByTestId("pay-amount-submit"));
+
+    await waitFor(() => expect(screen.getByTestId("pay-amount-submit")).toBeDisabled());
+    expect(screen.getByRole("radio", { name: "janeiro" })).toBeChecked();
+    expect(screen.getByLabelText("R$ 95,00")).toBeOnTheScreen();
+  });
+
+  it("keeps a typed amount when the month changes", async () => {
+    mockGet({ "2027-01": [january] });
+    const { user, pick } = await openSheet();
+    await user.press(screen.getByRole("button", { name: "Apagar" }));
+    await pick("2027-01-04");
+    await user.press(await screen.findByRole("radio", { name: "janeiro" }));
+
+    expect(screen.getByLabelText("R$ 9,00")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [{ paid: true, payment_date: "2026-12-29" }, "janeiro · já paga"],
+    [{ paid: true, payment_date: "2027-01-02" }, "janeiro · já marcada"],
+    [{ skipped: true }, "janeiro · pulada"],
+  ])("disables a month that owes nothing, %p", async (settled, label) => {
+    mockGet({ "2027-01": [{ ...january, ...settled }] });
+    const { pick } = await openSheet();
+    await pick("2027-01-04");
+
+    expect(await screen.findByRole("radio", { name: label })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "dezembro" })).toBeChecked();
+  });
+
+  it.each([["2026-12-29"], ["2026-11-20"]])("asks nothing for %s, in the same or an earlier month", async (day) => {
+    mockGet({ "2026-11": [{ ...december, due_date: "2026-11-28" }] });
+    const { pick } = await openSheet();
+    await pick(day);
+
+    expect(screen.queryByLabelText("Esta conta é de qual mês?")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar" })).toBeEnabled();
+  });
+
+  it("asks nothing when the later month does not owe it", async () => {
+    mockGet({ "2027-01": [december] });
+    const { pick } = await openSheet();
+    await pick("2027-01-04");
+
+    expect(await screen.findByText("Paga a conta de dezembro. O dinheiro sai em 04/01/2027.")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Esta conta é de qual mês?")).not.toBeOnTheScreen();
+  });
+
+  it("waits for the other month", async () => {
+    mockGet({ "2027-01": null });
+    const { pick } = await openSheet();
+    await pick("2027-01-04");
+
+    expect(screen.getByTestId("pay-amount-submit")).toBeDisabled();
+    expect(screen.queryByText(/^Paga a conta/)).not.toBeOnTheScreen();
+  });
+
+  it("pays the row's month, named by the helper, when the other month fails to load", async () => {
+    mockGet({ "2027-01": new TypeError("Network request failed") });
+    const post = jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const { user, pick } = await openSheet();
+    await pick("2027-01-04");
+
+    expect(await screen.findByText("Paga a conta de dezembro. O dinheiro sai em 04/01/2027.")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Esta conta é de qual mês?")).not.toBeOnTheScreen();
+    await user.press(screen.getByTestId("pay-amount-submit"));
+    expect(post).toHaveBeenCalledWith(
+      "/api/bills/{id}/pay",
+      expect.objectContaining({ params: { path: { id: "bill-1" }, query: { month: "2026-12" } } }),
+    );
+  });
+
+  it("words a fatura, with the other fatura's total", async () => {
+    const card = { ...december, name: "Nubank", is_card: true };
+    mockGet({ "2027-01": [{ ...january, is_card: true, amount: "310.00" }] });
+    jest.spyOn(api, "POST").mockResolvedValue(paidReply);
+    const { user, pick } = await openSheet(card);
+    expect(screen.getByText("Pagar fatura")).toBeOnTheScreen();
+    await pick("2027-01-04");
+
+    expect(await screen.findByLabelText("Esta fatura é de qual mês?")).toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "janeiro" }));
+    expect(screen.getByLabelText("R$ 310,00")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("pay-amount-submit"));
+    expect(await screen.findByText("Fatura marcada para 04/01")).toBeOnTheScreen();
   });
 });
 
