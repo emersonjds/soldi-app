@@ -1,4 +1,4 @@
-import { CalendarClock, Check, Clock, Lock, LockOpen, Receipt } from "lucide-react-native";
+import { CalendarClock, Check, Receipt } from "lucide-react-native";
 import { ActivityIndicator, View } from "react-native";
 
 import { cn } from "@/shared/lib/utils";
@@ -55,20 +55,13 @@ export const PayWith = ({ value, onChange }: PayWithProps) => {
   );
 };
 
-const STATUS_TONE = {
-  Aberta: { icon: LockOpen, badge: "bg-tier-yellow-soft", text: "text-tier-yellow-foreground" },
-  Fechada: { icon: Lock, badge: "bg-tier-light-red-soft", text: "text-tier-light-red-foreground" },
-  Paga: { icon: Check, badge: "bg-tier-green-soft", text: "text-tier-green-foreground" },
-  Vencida: { icon: Clock, badge: "bg-expense-soft", text: "text-expense-text" },
-} as const;
+const PAID_TONE = { icon: Check, badge: "bg-tier-green-soft", text: "text-tier-green-foreground" } as const;
 
 const SCHEDULED_TONE = { icon: CalendarClock, badge: "bg-muted", text: "text-primary" } as const;
 
-const hasOwnTone = (status: FaturaStatus): status is keyof typeof STATUS_TONE => status in STATUS_TONE;
-
 /** Always icon + word, never color alone. */
 export const FaturaStatusPill = ({ status }: { status: FaturaStatus }) => {
-  const tone = hasOwnTone(status) ? STATUS_TONE[status] : SCHEDULED_TONE;
+  const tone = status === "Paga" ? PAID_TONE : SCHEDULED_TONE;
   return (
     <Badge
       accessible

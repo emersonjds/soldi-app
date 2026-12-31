@@ -3,9 +3,8 @@ import { router, Stack } from "expo-router";
 import { Pencil } from "lucide-react-native";
 import { View } from "react-native";
 
-import { faturaDates, faturaStatus } from "@/entities/bill/fatura";
+import { faturaCloses, faturaLine } from "@/entities/bill/fatura";
 import { useCards, useFatura } from "@/entities/bill/model";
-import { FaturaStatusPill } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { groupByDay } from "@/entities/transaction/day-groups";
 import { TransactionRow } from "@/entities/transaction/ui";
@@ -45,13 +44,10 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
     (candidate) => candidate.bill_id === cardId && candidate.due_date.startsWith(month),
   );
   const loaded = monthQuery.data !== undefined;
-  const dates = card && faturaDates(month, card.closing_day, card.due_day);
+  const closes = card && faturaCloses(month, card.closing_day, card.due_day);
   // An archived card leaves the list (D28) but its faturas stay payable; its row still names it.
   const title = card?.name ?? (cards.data && loaded ? `Fatura de ${row?.name ?? "cartão excluído"}` : "Fatura");
   const today = todayISO();
-  const caption = dates
-    ? `Vence dia ${dayMonth(dates.due)} · fecha dia ${dayMonth(dates.closes)}`
-    : row && `Vence dia ${dayMonth(row.due_date)}`;
 
   const body = () => {
     if (fatura.isError) return <ErrorState error={fatura.error} onRetry={() => void fatura.refetch()} />;
@@ -68,12 +64,10 @@ export const CardFatura = ({ cardId, month }: CardFaturaProps) => {
     const items = itemsOf(entries);
     const hero = (
       <Card className="mb-4 gap-2">
-        <View className="flex-row items-center justify-between gap-2">
-          <Text className="text-body-md text-muted-foreground">{`Fatura de ${monthName(month)}`}</Text>
-          {dates && loaded ? <FaturaStatusPill status={faturaStatus(row, dates.closes, today)} /> : null}
-        </View>
+        <Text className="text-body-md text-muted-foreground">{`Fatura de ${monthName(month)}`}</Text>
         <Money amount={total} size="hero" />
-        {caption ? <Text className="text-body-md text-muted-foreground">{caption}</Text> : null}
+        {row ? <Text className="text-body-md text-foreground">{faturaLine(fatura.data, row)}</Text> : null}
+        {closes ? <Text className="text-body-md text-muted-foreground">{`Fecha dia ${dayMonth(closes)}`}</Text> : null}
         {cents(carried) > 0 ? (
           <View testID="fatura-carried" className="flex-row items-center justify-between gap-2">
             <Text className="shrink text-body-md text-foreground">
