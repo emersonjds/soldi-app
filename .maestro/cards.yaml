@@ -18,7 +18,7 @@ name: Cartões
 - assertVisible: Saldo hoje
 - tapOn:
     id: tab-settings
-- tapOn: Cartões
+- tapOn: "Cartões.*"
 # The seed's card closes the day after the API's today, its two spends on the 1st.
 # The row reads as one button; month and days follow the run date.
 - assertVisible: "Nubank, Fecha dia .* · entra dia .*"
