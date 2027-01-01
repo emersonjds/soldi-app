@@ -61,6 +61,8 @@ describe("planReminders", () => {
     expect(calendarDay(reminder.date)).toBe("2026-11-15");
     expect(reminder.date.getHours()).toBe(9);
     expect(reminder.title).toBe("Hoje vence: Aluguel");
+    expect(reminder.body).toMatch(/ · Toque para ver$/);
+    expect(reminder.url).toBe("/bills");
   });
 
   it("skips paid, skipped, paused and empty-fatura bills", () => {
@@ -141,9 +143,9 @@ describe("planReminders", () => {
 
   it("skips a due date before tomorrow and past the next 31 days", () => {
     const reminders = planReminders(
-      [bill("overdue"), bill("today"), bill("tomorrow"), bill("last"), bill("beyond")],
+      [bill("past"), bill("today"), bill("tomorrow"), bill("last"), bill("beyond")],
       [
-        row("overdue", "2026-11-09"),
+        row("past", "2026-11-09"),
         row("today", "2026-11-10"),
         row("tomorrow", "2026-11-11"),
         row("last", "2026-12-11"),

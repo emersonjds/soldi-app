@@ -9,6 +9,7 @@ import {
   isScheduled,
   isSettled,
   payDateOf,
+  rowCaption,
   useBills,
   useCards,
   useCreateBill,
@@ -46,7 +47,7 @@ const internetRow: Schemas["BillOfMonth"] = {
   amount: "120.00",
   due_date: "2026-11-10",
   paid: false,
-  overdue: true,
+  overdue: false,
   lands_on: "2026-11-10",
   is_card: false,
   variable: false,
@@ -95,11 +96,27 @@ const seededClient = () => {
 const rowsOf = (queryClient: ReturnType<typeof createTestQueryClient>, monthKey = "2026-11") =>
   queryClient.getQueryData<Schemas["MonthView"]>(["month", monthKey])?.bills_of_month;
 
+const payment: Schemas["Transaction"] = {
+  id: "tx-1",
+  amount: "130.50",
+  date: "2026-11-15",
+  kind: "bill",
+  category: {
+    id: "cat-1",
+    name: "Internet",
+    kind: "bill",
+    color: "cat-3",
+    icon: "wifi",
+    is_card_group: false,
+    is_savings: false,
+  },
+};
+
 describe("payDateOf", () => {
   beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 11, 5, 12) }));
   afterEach(() => jest.useRealTimers());
 
-  it("dates a Vencido row carried from an earlier month on its due date", () => {
+  it("dates an unpaid row carried from an earlier month on its due date", () => {
     expect(payDateOf(internetRow)).toBe("2026-11-10");
   });
 
@@ -126,6 +143,26 @@ describe("isScheduled and isSettled", () => {
     expect(isSettled({ ...paid, payment_date: "2027-01-04" }, "2027-01-03")).toBe(false);
     expect(isSettled({ ...paid, payment_date: "2027-01-04" }, "2027-01-04")).toBe(true);
     expect(isSettled(internetRow, "2027-01-04")).toBe(false);
+  });
+});
+
+describe("rowCaption", () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 12, 12) }));
+  afterEach(() => jest.useRealTimers());
+
+  it.each<[string, Partial<Schemas["BillOfMonth"]>]>([
+    ["Dia 20 · entra sozinha", { due_date: "2026-11-20" }],
+    ["Dia 20 · entra sozinha · valor variável", { due_date: "2026-11-20", variable: true }],
+    ["Dia 10 · entra sozinha", { overdue: true }],
+    ["Pago dia 3", { due_date: "2026-11-20", paid: true, payment_date: "2026-11-03" }],
+    ["Pago dia 10", { paid: true, payment_date: "2026-11-10" }],
+    ["Pago dia 10 · valor variável", { paid: true, variable: true }],
+    ["Paga em 02/11", { due_date: "2026-10-10", paid: true, payment_date: "2026-11-02" }],
+    ["Marcada para 15/11", { paid: true, payment_date: "2026-11-15" }],
+    ["Fora do saldo de novembro", { skipped: true, variable: true }],
+    ["Parcela 3/10 · fora do saldo", { skipped: true, installment: 3, installments: 10 }],
+  ])("reads %s", (caption, row) => {
+    expect(rowCaption({ ...internetRow, ...row }, "2026-11")).toBe(caption);
   });
 });
 
@@ -250,21 +287,6 @@ describe("usePayBill", () => {
 
   it("posts today's date and the typed amount for the month", async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
-    const payment: Schemas["Transaction"] = {
-      id: "tx-1",
-      amount: "130.50",
-      date: "2026-11-15",
-      kind: "bill",
-      category: {
-        id: "cat-1",
-        name: "Internet",
-        kind: "bill",
-        color: "cat-3",
-        icon: "wifi",
-        is_card_group: false,
-        is_savings: false,
-      },
-    };
     const post = jest
       .spyOn(api, "POST")
       .mockResolvedValue({ data: payment, error: undefined, response: new Response(null, { status: 201 }) });
@@ -411,11 +433,12 @@ describe("useUnpayBill", () => {
     ],
   };
 
-  it("accepts the empty 204 reply and keeps the row unpaid, overdue past its due date", async () => {
-    jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) });
-    const remove = jest
-      .spyOn(api, "DELETE")
-      .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+  const noContent = { data: undefined, error: undefined, response: new Response(null, { status: 204 }) };
+
+  it("accepts the empty 204 reply and leaves the row out of its month once its day came", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 10, 12) });
+    const remove = jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const put = jest.spyOn(api, "PUT");
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(["month", "2026-11"], paidMonth);
     queryClient.setQueryData(["month", "2026-12"], december);
@@ -427,10 +450,73 @@ describe("useUnpayBill", () => {
     expect(remove).toHaveBeenCalledWith("/api/bills/{id}/pay", {
       params: { path: { id: "bill-1" }, query: { month: "2026-11" } },
     });
-    expect(rowsOf(queryClient)).toEqual([
-      { ...internetRow, paid: false, payment_date: null, overdue: true, transaction_id: null },
-    ]);
+    expect(put).not.toHaveBeenCalled();
+    expect(rowsOf(queryClient)?.[0]).toMatchObject({
+      paid: false,
+      skipped: true,
+      payment_date: null,
+      transaction_id: null,
+    });
     expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
+  });
+
+  it("puts the row back to be paid while its day is ahead", async () => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 9, 12) });
+    jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], paidMonth);
+
+    const { result } = await renderHook(() => useUnpayBill(), { wrapper: createWrapper(queryClient) });
+    await act(() => result.current.mutateAsync({ billId: "bill-1", month: "2026-11" }));
+
+    expect(rowsOf(queryClient)?.[0]).toMatchObject({ paid: false, skipped: false });
+  });
+
+  const payThenUndo = async (row: Partial<Schemas["BillOfMonth"]>, times = 1) => {
+    jest.useFakeTimers({ now: new Date(2026, 10, 9, 12) });
+    jest.spyOn(api, "POST").mockResolvedValue({ data: payment, error: undefined, response: new Response() });
+    jest.spyOn(api, "DELETE").mockResolvedValue(noContent);
+    const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(["month", "2026-11"], { ...month, bills_of_month: [{ ...internetRow, ...row }] });
+    const wrapper = createWrapper(queryClient);
+    const pay = await renderHook(() => usePayBill(), { wrapper });
+    const unpay = await renderHook(() => useUnpayBill(), { wrapper });
+    const target = { billId: "bill-1", month: "2026-11" };
+    for (let round = 0; round < times; round += 1) {
+      await act(() => pay.result.current.mutateAsync({ ...target, amount: "99.00", undo: round > 0 }));
+      await act(() => unpay.result.current.mutateAsync(target));
+    }
+    return { put, row: rowsOf(queryClient)?.[0] };
+  };
+
+  it.each([1, 2])("takes a removed conta out again with its own amount, undone %i times", async (times) => {
+    const { put, row } = await payThenUndo({ skipped: true, adjusted: true, amount: "150.00" }, times);
+
+    expect(row).toMatchObject({ paid: false, skipped: true, adjusted: true, amount: "150.00" });
+    expect(put).toHaveBeenCalledTimes(times);
+    expect(put).toHaveBeenLastCalledWith("/api/bills/{id}/months/{month}", {
+      params: { path: { id: "bill-1", month: "2026-11" } },
+      body: { amount: "150.00", skipped: true },
+    });
+  });
+
+  it("never writes a card's month, and shows its fatura's total again", async () => {
+    const { put, row } = await payThenUndo({ skipped: true, is_card: true, amount: "500.00" });
+
+    expect(row).toMatchObject({ paid: false, skipped: true, amount: "500.00" });
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it("answers false when the month does not leave again", async () => {
+    await payThenUndo({ skipped: true });
+    const { result } = await renderHook(() => useUnpayBill(), { wrapper: createWrapper(createTestQueryClient()) });
+    const target = { billId: "bill-1", month: "2026-11" };
+
+    for (const reply of [Promise.resolve(conflict), Promise.reject(new TypeError("Network request failed"))]) {
+      jest.mocked(api.PUT).mockReturnValue(reply);
+      await act(async () => expect(await result.current.mutateAsync(target)).toBe(false));
+    }
   });
 
   it("puts the paid row back when undoing fails", async () => {
@@ -477,7 +563,7 @@ describe("useSetBillMonth", () => {
     expect(rowsOf(queryClient, "2026-12")).toEqual([decemberRow]);
   });
 
-  it("skips the month: the row reads skipped, no longer overdue, at once", async () => {
+  it("skips the month: the row reads skipped at once", async () => {
     const put = jest.spyOn(api, "PUT").mockReturnValue(new Promise(() => undefined));
     const { queryClient, result } = await renderSetMonth();
 
@@ -485,9 +571,7 @@ describe("useSetBillMonth", () => {
       result.current.mutate({ billId: "bill-1", month: "2026-11", amount: null, skipped: true });
     });
 
-    await waitFor(() =>
-      expect(rowsOf(queryClient)?.[0]).toMatchObject({ skipped: true, overdue: false, lands_on: null }),
-    );
+    await waitFor(() => expect(rowsOf(queryClient)?.[0]).toMatchObject({ skipped: true, lands_on: null }));
     expect(put).toHaveBeenCalledWith("/api/bills/{id}/months/{month}", {
       params: { path: { id: "bill-1", month: "2026-11" } },
       body: { amount: null, skipped: true },

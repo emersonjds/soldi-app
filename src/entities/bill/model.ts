@@ -4,7 +4,7 @@ import { api, dataOrThrow, okOrThrow, type Schemas } from "@/shared/api/client";
 import { dayMonthSeen, monthLong, monthName, todayISO } from "@/shared/lib/date";
 import { setPending, useToastStore } from "@/shared/ui/undo-toast";
 
-import { billsQuery } from "./queries";
+import { billsQuery, faturaQuery } from "./queries";
 import { scheduleReplan } from "./reminder-service";
 
 export type Bill = Schemas["Bill"];
@@ -29,15 +29,7 @@ export const useCards = () =>
       bills.flatMap((bill): Card[] => (bill.closing_day == null ? [] : [{ ...bill, closing_day: bill.closing_day }])),
   });
 
-/** Under `["month", month]`, so every bill and entry mutation refreshes it (web SOL-119). */
-export const useFatura = (month: string, cardId: string) =>
-  useQuery({
-    queryKey: ["month", month, "fatura", cardId],
-    queryFn: async () =>
-      dataOrThrow(
-        await api.GET("/api/months/{month}/faturas/{card_id}", { params: { path: { month, card_id: cardId } } }),
-      ),
-  });
+export const useFatura = (month: string, cardId: string) => useQuery(faturaQuery(month, cardId));
 
 // A bill changes the projection of every month it falls in; a payment is a transaction.
 const refresh = async (client: QueryClient) => {
@@ -92,16 +84,27 @@ export const isScheduled = ({ paid, payment_date }: Pick<BillOfMonth, "paid" | "
 export const isSettled = (row: Pick<BillOfMonth, "paid" | "payment_date">, today = todayISO()) =>
   row.paid && !isScheduled(row, today);
 
-/** D69: the caption of a payment dated ahead or outside its bill's month, seen from `month`; undefined for any other row. */
-export const paymentCaption = (row: BillOfMonth, month: string) => {
-  const { due_date, payment_date } = row;
-  if (!row.paid || !payment_date) return undefined;
-  const day = dayMonthSeen(payment_date, month);
-  if (!isScheduled(row)) return payment_date.startsWith(due_date.slice(0, 7)) ? undefined : `Paga em ${day}`;
+const settlementCaption = (row: BillOfMonth, month: string) => {
+  const { due_date } = row;
+  if (!row.paid) return `Dia ${Number(due_date.slice(8, 10))} · entra sozinha`;
+  const paidOn = row.payment_date ?? due_date;
+  const day = dayMonthSeen(paidOn, month);
+  if (!isScheduled(row))
+    return paidOn.startsWith(due_date.slice(0, 7)) ? `Pago dia ${Number(paidOn.slice(8, 10))}` : `Paga em ${day}`;
   if (due_date.startsWith(month)) return `Marcada para ${day}`;
   const dueMonth = due_date.startsWith(month.slice(0, 4)) ? monthName(due_date) : monthLong(due_date);
   return `${row.is_card ? "Fatura" : "Conta"} de ${dueMonth} · Marcada para ${day}`;
 };
+
+/** D72: the server settles every row on its due day, so the caption says when it does or when it did, seen from `month`. */
+export const rowCaption = (row: BillOfMonth, month: string) => {
+  if (row.skipped && row.installment) return `Parcela ${row.installment}/${row.installments} · fora do saldo`;
+  if (row.skipped) return `Fora do saldo de ${monthName(row.due_date)}`;
+  return `${settlementCaption(row, month)}${row.variable ? " · valor variável" : ""}`;
+};
+
+/** D72: once its due day comes a payment stays; one dated ahead can still be taken back. */
+export const canUndoPayment = (row: BillOfMonth) => isScheduled(row) || row.due_date > todayISO();
 
 /** Web `payDateFor`: today inside the row's month, else the row's due date. */
 export const payDateOf = (row: BillOfMonth) => {
@@ -135,11 +138,20 @@ const patchRow = async (
   };
 };
 
-/** `amount` omitted: the API pays the month's own amount, then the bill's (a card has none). `month` is the one it settles; `date` defaults to today and may sit in another. */
+// The API sends a paid row's payment, not its fatura's total nor that its month was removed.
+const rowsBeforePaying = new Map<string, BillOfMonth>();
+const paymentKey = ({ billId, month }: Payment) => `${billId}|${month}`;
+
+/** `undo`: books an undone payment again, so the row seen before it still holds. `amount` omitted: the API pays the month's own amount, then the bill's (a card has none). `month` is the one it settles; `date` defaults to today and may sit in another. */
 export const usePayBill = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ billId, month, amount, date = todayISO() }: Payment & Partial<Schemas["PayBill"]>) =>
+    mutationFn: async ({
+      billId,
+      month,
+      amount,
+      date = todayISO(),
+    }: Payment & Partial<Schemas["PayBill"]> & { undo?: boolean }) =>
       dataOrThrow(
         await api.POST("/api/bills/{id}/pay", {
           params: { path: { id: billId }, query: { month } },
@@ -147,14 +159,16 @@ export const usePayBill = () => {
         }),
       ),
     onMutate: (payment) =>
-      patchRow(client, payment, (row) => ({
-        paid: true,
-        skipped: false,
-        payment_date: payment.date ?? todayISO(),
-        overdue: false,
-        lands_on: null,
-        amount: payment.amount ?? row.amount,
-      })),
+      patchRow(client, payment, (row) => {
+        if (!payment.undo || row.is_card) rowsBeforePaying.set(paymentKey(payment), row);
+        return {
+          paid: true,
+          skipped: false,
+          payment_date: payment.date ?? todayISO(),
+          lands_on: null,
+          amount: payment.amount ?? row.amount,
+        };
+      }),
     onError: (_error, _payment, rollback) => rollback?.(),
     onSettled: () => refresh(client),
   });
@@ -163,15 +177,32 @@ export const usePayBill = () => {
 export const useUnpayBill = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ billId, month }: Payment) =>
-      okOrThrow(await api.DELETE("/api/bills/{id}/pay", { params: { path: { id: billId }, query: { month } } })),
+    /** False when the payment is undone but its month, removed before it, did not leave again. */
+    mutationFn: async ({ billId, month }: Payment) => {
+      okOrThrow(await api.DELETE("/api/bills/{id}/pay", { params: { path: { id: billId }, query: { month } } }));
+      const before = rowsBeforePaying.get(paymentKey({ billId, month }));
+      // The API takes no month of a card: its removed fatura leaves again by itself.
+      if (!before?.skipped || before.is_card) return true;
+      return api
+        .PUT("/api/bills/{id}/months/{month}", { params: { path: { id: billId, month } }, body: monthStateOf(before) })
+        .then(
+          ({ response }) => response.ok,
+          () => false,
+        );
+    },
     onMutate: (payment) =>
-      patchRow(client, payment, (row) => ({
-        paid: false,
-        payment_date: null,
-        transaction_id: null,
-        overdue: row.due_date < todayISO(),
-      })),
+      patchRow(client, payment, (row) => {
+        const before = rowsBeforePaying.get(paymentKey(payment));
+        const skipped = before?.skipped || row.due_date <= todayISO();
+        return {
+          paid: false,
+          payment_date: null,
+          transaction_id: null,
+          skipped,
+          adjusted: skipped && before ? before.adjusted : row.adjusted,
+          amount: before && (row.is_card || skipped) ? before.amount : row.amount,
+        };
+      }),
     onError: (_error, _payment, rollback) => rollback?.(),
     onSettled: () => refresh(client),
   });
@@ -209,7 +240,7 @@ export const useSetBillMonth = (
         amount: change.amount ?? change.normal ?? row.amount,
         adjusted: change.amount !== null,
         skipped: change.skipped,
-        ...(change.skipped && { lands_on: null, overdue: false }),
+        ...(change.skipped && { lands_on: null }),
       })),
     onError: (error, change, rollback) => {
       rollback?.();
