@@ -1,5 +1,6 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { Platform, ScrollView } from "react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
@@ -328,6 +329,43 @@ describe("AddTransactionSheet", () => {
       expect(useToastStore.getState().toast?.message).toMatch(/^Fatura de .+ passou para R\$\s520,00$/),
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("registers a first card from the draft, which stays, and comes back with it selected", async () => {
+    mockGet();
+    const push = jest.spyOn(router, "push").mockImplementation(() => undefined);
+    const post = mockPostSuccess();
+    const { user, onClose, queryClient } = await renderSheet();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+
+    await user.press(await screen.findByRole("link", { name: "Pagou no cartão? Cadastrar cartão" }));
+    expect(push).toHaveBeenCalledWith("/cards/new");
+    mockGet({ bills: [roxinho] });
+    await act(() => queryClient.invalidateQueries({ queryKey: ["bills"] }));
+
+    expect(await screen.findByRole("radio", { name: "Roxinho" })).toBeChecked();
+    await user.press(screen.getByText("Salvar"));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: expect.objectContaining({ amount: "0.05", category_id: "id-Mercado", card_id: "card-roxinho" }),
+    });
+  });
+
+  it("stays on Saldo when no card was registered after all", async () => {
+    mockGet();
+    jest.spyOn(router, "push").mockImplementation(() => undefined);
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(await screen.findByRole("link", { name: "Pagou no cartão? Cadastrar cartão" }));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Mercado", kind: "daily", date: TODAY, note: null },
+    });
   });
 
   it("offers Pagar com on Diário only and drops the card on another kind", async () => {
