@@ -52,6 +52,50 @@ const user: Schemas["User"] = {
 
 const responseOf = (status: number) => new Response(null, { status });
 
+describe("a session read still on its way", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [
+      "signing in",
+      () => {
+        const signIn = useSignIn();
+        return () => signIn.mutateAsync({ email: "bia@example.com", password: "a long password" });
+      },
+    ],
+    [
+      "changing the name",
+      () => {
+        const updateName = useUpdateName();
+        return () => updateName.mutateAsync("Bia");
+      },
+    ],
+  ])("does not undo %s when it answers late", async (_case, useChange) => {
+    const changed = { ...user, id: "7f1c2b8e-0000-4000-8000-000000000002", name: "Bia" };
+    let answerRead: () => void = () => undefined;
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest.spyOn(api, "GET").mockReturnValue(
+      new Promise((resolve) => {
+        answerRead = () => resolve({ data: user, error: undefined, response: responseOf(200) });
+      }),
+    );
+    const answer = { data: changed, error: undefined, response: responseOf(200) };
+    jest.spyOn(api, "POST").mockResolvedValue(answer);
+    jest.spyOn(api, "PATCH").mockResolvedValue(answer);
+    const { result } = await renderHook(() => ({ session: useSession(), change: useChange() }), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(api.GET).toHaveBeenCalled());
+
+    await act(async () => {
+      await result.current.change();
+    });
+    await act(async () => answerRead());
+
+    expect(result.current.session.data).toEqual(changed);
+  });
+});
+
 describe("useSession", () => {
   afterEach(() => jest.restoreAllMocks());
 
