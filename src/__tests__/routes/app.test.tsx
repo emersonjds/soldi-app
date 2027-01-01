@@ -1,9 +1,10 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
+import { NavigationBar } from "expo-navigation-bar";
 import { router as navigation, useTheme } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
-import { AppState, type AppStateStatus, Text } from "react-native";
+import { AppState, type AppStateStatus, DeviceEventEmitter, Text } from "react-native";
 
 import RootLayout from "@/app/_layout";
 import ResetPasswordScreen from "@/app/(auth)/reset-password";
@@ -54,6 +55,16 @@ import { savingsEntriesFixture, transactionsMockFixture } from "@/entities/trans
 import { api, type Schemas } from "@/shared/api/client";
 
 jest.mock("@/global.css", () => ({}));
+jest.mock("react-native/Libraries/Utilities/NativeAppearance", () => ({
+  __esModule: true,
+  default: {
+    getColorScheme: () => "light",
+    setColorScheme: () => undefined,
+    addListener: () => undefined,
+    removeListeners: () => undefined,
+  },
+}));
+jest.mock("expo-navigation-bar", () => ({ NavigationBar: jest.fn(() => null) }));
 jest.mock("expo-notifications", () => ({
   setNotificationHandler: jest.fn(),
   useLastNotificationResponse: () => null,
@@ -246,6 +257,7 @@ const appRoutes = {
 
 describe("appearance", () => {
   const NavigationTheme = () => <Text>{useTheme().dark ? "navigation dark" : "navigation light"}</Text>;
+  const navigationButtons = () => jest.mocked(NavigationBar).mock.lastCall?.[0].style;
 
   afterEach(() => act(() => useAppearanceStore.getState().choose("light")));
 
@@ -273,6 +285,31 @@ describe("appearance", () => {
 
     await act(() => useAppearanceStore.getState().choose("light"));
     expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"dark"');
+  });
+
+  it("keeps the Android navigation buttons readable on each choice", async () => {
+    mockApi();
+    await act(() => useAppearanceStore.getState().choose("light"));
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+    expect(navigationButtons()).toBe("dark");
+
+    await act(() => useAppearanceStore.getState().choose("dark"));
+    expect(navigationButtons()).toBe("light");
+
+    await act(() => useAppearanceStore.getState().choose("light"));
+    expect(navigationButtons()).toBe("dark");
+  });
+
+  it("turns the Android navigation buttons with the device in Automático", async () => {
+    mockApi();
+    await act(() => useAppearanceStore.getState().choose("auto"));
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+
+    await act(() => DeviceEventEmitter.emit("appearanceChanged", { colorScheme: "dark" }));
+    expect(navigationButtons()).toBe("light");
+
+    await act(() => DeviceEventEmitter.emit("appearanceChanged", { colorScheme: "light" }));
+    expect(navigationButtons()).toBe("dark");
   });
 });
 
