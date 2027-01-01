@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { useFaturaChange } from "@/entities/bill/fatura-change";
 import { useCreateTransaction } from "@/entities/transaction/model";
 import { problemMessage } from "@/shared/api/problem-message";
 import { addDays, addMonths, monthShort, todayISO } from "@/shared/lib/date";
@@ -76,6 +77,7 @@ const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
 export const useAddTransactionForm = (onDone: () => void) => {
   const createTransaction = useCreateTransaction();
+  const announceFatura = useFaturaChange();
   const showToast = useToastStore((state) => state.show);
   const saving = useRef(false);
   const form = useForm<AddTransactionValues>({
@@ -111,9 +113,10 @@ export const useAddTransactionForm = (onDone: () => void) => {
           ...(values.kind === "daily" && values.cardId && { card_id: values.cardId }),
         })
         .then(
-          () => {
+          (created) => {
             if (values.mode !== "none") showToast({ message: `${values.count} lançamentos criados` });
             onDone();
+            void announceFatura(undefined, created);
           },
           () => undefined,
         )

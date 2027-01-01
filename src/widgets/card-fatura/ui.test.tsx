@@ -129,14 +129,35 @@ describe("CardFatura", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows the server's total, the status and the fatura's days", async () => {
+  it("shows the server's total, the day it leaves the saldo and the day it closes", async () => {
     mockApi();
     await renderFatura();
 
     expect(await screen.findByText("Fatura de novembro")).toBeOnTheScreen();
     expect(screen.getByLabelText("1.562 reais e 94 centavos")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Fatura fechada")).toBeOnTheScreen();
-    expect(await screen.findByText("Vence dia 15/11 · fecha dia 08/11")).toBeOnTheScreen();
+    expect(await screen.findByText("Entra dia 15/11")).toBeOnTheScreen();
+    expect(screen.getByText("Fecha dia 08/11")).toBeOnTheScreen();
+    expect(screen.queryByText(/vence|vencid|atrasad|fechada|aberta/i)).not.toBeOnTheScreen();
+  });
+
+  it("says what a part paid fatura leaves for the next one", async () => {
+    mockApi({
+      fatura: { ...fatura, total: "500.00", paid: "300.00" },
+      month: monthOf([{ ...row, paid: true, payment_date: "2026-11-10" }]),
+    });
+    await renderFatura();
+
+    expect(
+      await screen.findByText(/^Pagou R\$\s300,00 · R\$\s200,00 vai para a fatura de dezembro$/),
+    ).toBeOnTheScreen();
+  });
+
+  it("says a deleted payment sent the total to the next fatura, with nothing to pay", async () => {
+    mockApi({ fatura: { ...fatura, total: "500.00" }, month: monthOf([{ ...row, skipped: true }]) });
+    await renderFatura();
+
+    expect(await screen.findByText(/^R\$\s500,00 foi para a fatura de dezembro$/)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Pagar fatura" })).toBeDisabled();
   });
 
   it("lists the compras by day, a parcela with its badge", async () => {
@@ -177,7 +198,19 @@ describe("CardFatura", () => {
     mockApi({ month: monthOf([{ ...row, paid: true }]) });
     await renderFatura();
 
-    expect(await screen.findByLabelText("Fatura paga")).toBeOnTheScreen();
+    expect(await screen.findByText("Paga")).toBeOnTheScreen();
+  });
+
+  it("opens its payment to adjust what was paid", async () => {
+    mockApi({ month: monthOf([{ ...row, paid: true, payment_date: "2026-11-10", transaction_id: "tx-fatura" }]) });
+    const user = await renderFatura();
+
+    await user.press(await screen.findByRole("link", { name: "Ajustar valor pago" }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-fatura", month: "2026-11" },
+    });
   });
 
   it("is Marcada para the day of a payment dated ahead, matched by the fatura's own month", async () => {
@@ -185,8 +218,7 @@ describe("CardFatura", () => {
     mockApi({ month: monthOf([october, { ...row, paid: true, payment_date: "2026-11-20" }]) });
     await renderFatura();
 
-    expect(await screen.findByLabelText("Fatura marcada para 20/11")).toBeOnTheScreen();
-    expect(screen.getByText("Marcada para 20/11")).toBeOnTheScreen();
+    expect(await screen.findByText("Marcada para 20/11")).toBeOnTheScreen();
     expect(screen.queryByText("Paga")).not.toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Pagar fatura" })).toBeDisabled();
   });
@@ -227,8 +259,8 @@ describe("CardFatura", () => {
     mockApi({ month: null });
     await renderFatura();
 
-    expect(await screen.findByText("Vence dia 15/11 · fecha dia 08/11")).toBeOnTheScreen();
-    expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
+    expect(await screen.findByText("Fecha dia 08/11")).toBeOnTheScreen();
+    expect(screen.queryByText(/^(Entra dia|Paga$)/)).not.toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Pagar fatura" })).not.toBeOnTheScreen();
   });
 
@@ -238,7 +270,7 @@ describe("CardFatura", () => {
 
     expect(await screen.findByText("Não deu para carregar esta parte.")).toBeOnTheScreen();
     expect(screen.getByText("Notebook")).toBeOnTheScreen();
-    expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^(Entra dia|Paga$)/)).not.toBeOnTheScreen();
     get.mockImplementation((path) =>
       ok(path === "/api/bills" ? [nubank] : path === "/api/months/{month}" ? monthOf([row]) : fatura),
     );
@@ -252,8 +284,8 @@ describe("CardFatura", () => {
     await renderFatura();
 
     expect(await screen.findByText("Fatura de Nubank")).toBeOnTheScreen();
-    expect(await screen.findByText("Vence dia 15/11")).toBeOnTheScreen();
-    expect(screen.queryByLabelText(/^Fatura /)).not.toBeOnTheScreen();
+    expect(await screen.findByText("Entra dia 15/11")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Fecha dia/)).not.toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Editar cartão" })).not.toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Pagar fatura" })).toBeEnabled();
   });
@@ -263,6 +295,6 @@ describe("CardFatura", () => {
     await renderFatura();
 
     expect(await screen.findByText("Fatura de cartão excluído")).toBeOnTheScreen();
-    expect(screen.queryByText(/^Vence dia/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^(Entra|Fecha) dia/)).not.toBeOnTheScreen();
   });
 });

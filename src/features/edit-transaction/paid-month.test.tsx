@@ -82,6 +82,7 @@ const refusal = (status: number, slug: string) => ({
 type Server = {
   bills?: Schemas["Bill"][] | "pending" | "failed";
   rows?: Schemas["BillOfMonth"][] | "pending" | "failed";
+  faturaTotal?: string;
 };
 
 const answer = <Row, Body>(state: Row[] | "pending" | "failed", toBody: (list: Row[]) => Body) => {
@@ -90,11 +91,12 @@ const answer = <Row, Body>(state: Row[] | "pending" | "failed", toBody: (list: R
   return ok(toBody(state));
 };
 
-const mockGet = ({ bills = [gas], rows = [january] }: Server = {}) =>
+const mockGet = ({ bills = [gas], rows = [january], faturaTotal = "90.00" }: Server = {}) =>
   jest.spyOn(api, "GET").mockImplementation((path) => {
     if (path === "/api/categories") return ok([payment.category]);
     if (path === "/api/settings") return ok({ opening_date: "2026-10-01" });
     if (path === "/api/bills") return answer(bills, (list) => list);
+    if (path === "/api/months/{month}/faturas/{card_id}") return ok({ total: faturaTotal });
     return answer(rows, (list) => ({ bills_of_month: list }));
   });
 
@@ -212,11 +214,53 @@ describe("EditTransactionSheet of a bill payment", () => {
     );
   });
 
-  it.each<[string, Server]>([
-    ["a fatura", { bills: [{ ...gas, closing_day: 28 }] }],
-    ["an archived conta", { bills: [] }],
-  ])("keeps Excluir and its toast for %s", async (_what, server) => {
-    const get = mockGet(server);
+  describe("a fatura's payment", () => {
+    const card = { ...gas, closing_day: 28 };
+
+    it.each([
+      ["2026-12-30", /^R\$\s90,00 passou para a fatura de janeiro$/],
+      ["2026-12-03", /^Pagamento desfeito$/],
+    ])("deleted on %s says where the money went", async (today, message) => {
+      jest.setSystemTime(new Date(`${today}T12:00:00`));
+      mockGet({ bills: [card] });
+      const remove = jest.spyOn(api, "DELETE").mockReturnValue(ok(undefined));
+      const { user } = await openSheet({ ...payment, date: "2026-12-02" });
+      await user.press(await screen.findByRole("button", { name: "Excluir lançamento" }));
+
+      expect(useToastStore.getState().toast?.message).toMatch(message);
+      expect(remove).not.toHaveBeenCalled();
+      await user.press(await screen.findByRole("button", { name: "Desfazer" }));
+      await act(() => jest.advanceTimersByTime(TOAST_MS * 2));
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it("moves no more than the fatura's total when more than it was paid", async () => {
+      jest.setSystemTime(new Date("2026-12-30T12:00:00"));
+      mockGet({ bills: [card], faturaTotal: "70.00" });
+      const { user } = await openSheet({ ...payment, date: "2026-12-02" });
+      await user.press(await screen.findByRole("button", { name: "Excluir lançamento" }));
+
+      expect(useToastStore.getState().toast?.message).toMatch(/^R\$\s70,00 passou para a fatura de janeiro$/);
+    });
+
+    it("says the delete failed", async () => {
+      mockGet({ bills: [card] });
+      jest.spyOn(api, "DELETE").mockResolvedValue(refusal(500, "internal"));
+      const { user } = await openSheet();
+      await user.press(await screen.findByRole("button", { name: "Excluir lançamento" }));
+      await act(() => useToastStore.getState().toast?.onExpire?.());
+
+      await waitFor(() =>
+        expect(useToastStore.getState().toast).toEqual({
+          message: "Não foi possível excluir o lançamento.",
+          tone: "error",
+        }),
+      );
+    });
+  });
+
+  it("keeps Excluir and its toast for an archived conta", async () => {
+    const get = mockGet({ bills: [] });
     const { user } = await openSheet();
     await waitFor(() => expect(get).toHaveBeenCalledWith("/api/bills", expect.anything()));
     await act(() => jest.advanceTimersByTime(0));

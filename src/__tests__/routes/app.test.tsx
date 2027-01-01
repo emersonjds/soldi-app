@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
 import { router as navigation, useTheme } from "expo-router";
-import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { AppState, type AppStateStatus, Text } from "react-native";
 
@@ -683,6 +683,56 @@ describe("cartões routes", () => {
   });
 });
 
+describe("calendar day change (SOLM-108)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date("2026-12-31T23:59:58-03:00") });
+    useSelectedMonth.getState().reset();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+    useSelectedMonth.getState().reset();
+  });
+
+  const monthReads = (getSpy: ReturnType<typeof mockApi>) =>
+    getSpy.mock.calls.filter((call: unknown[]) => call[0] === "/api/months/{month}").length;
+
+  it("moves the open app to the new day's month and reads it again when midnight passes", async () => {
+    const getSpy = mockApi({ "/api/months/{month}": monthViewFixture });
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+    expect(await screen.findByText("dezembro de 2026")).toBeOnTheScreen();
+    const reads = monthReads(getSpy);
+
+    await act(() => jest.advanceTimersByTimeAsync(3000));
+
+    expect(await screen.findByText("janeiro de 2027")).toBeOnTheScreen();
+    expect(monthReads(getSpy)).toBeGreaterThan(reads);
+  });
+
+  it("stays on a month the person chose, and on the open tab", async () => {
+    mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/spending" });
+    await act(() => useSelectedMonth.getState().setMonth("2026-10"));
+
+    await act(() => jest.advanceTimersByTimeAsync(3000));
+
+    expect(useSelectedMonth.getState().month).toBe("2026-10");
+    expect(router.getPathname()).toBe("/spending");
+  });
+
+  it("waits for an open sheet to close", async () => {
+    mockApi();
+    await renderRouter(appRoutes, { initialUrl: "/month" });
+    await act(() => navigation.navigate("/add-transaction"));
+
+    await act(() => jest.advanceTimersByTimeAsync(3000));
+    expect(useSelectedMonth.getState().month).toBe("2026-12");
+
+    await act(() => navigation.back());
+    expect(useSelectedMonth.getState().month).toBe("2027-01");
+  });
+});
+
 describe("month screen", () => {
   beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15, 12) }));
   afterEach(() => {
@@ -1340,12 +1390,12 @@ describe("bill sheet routes", () => {
     expect(router.getPathname()).toBe("/month");
   });
 
-  it("says so when the bill to pay is not in that month", async () => {
+  it("goes to Contas fixas when the bill to pay is not in that month", async () => {
     mockApi({ "/api/months/{month}": monthView("2026-11", [today]) });
 
-    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+    const router = await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
 
-    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+    await waitFor(() => expect(router.getPathname()).toBe("/bills"));
   });
 
   it("asks another amount for a fixed bill on the same route", async () => {
@@ -1378,16 +1428,14 @@ describe("bill sheet routes", () => {
     expect(screen.queryByText("Água em novembro")).not.toBeOnTheScreen();
   });
 
-  it.each([
-    { kind: "paid", row: { ...water, paid: true } },
-    { kind: "removed card", row: { ...water, is_card: true, skipped: true } },
-  ])("refuses a deep link to pay a $kind bill", async ({ row }) => {
-    mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [row] } });
+  it("opens the payment from a reminder of a conta settled since", async () => {
+    const settled = { ...water, paid: true, payment_date: "2026-11-20", transaction_id: "tx-water" };
+    mockApi({ "/api/months/{month}": { ...monthWithWater, bills_of_month: [settled] } });
 
-    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+    const router = await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
 
-    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
-    expect(screen.queryByTestId("pay-amount-submit")).not.toBeOnTheScreen();
+    await waitFor(() => expect(router.getPathname()).toBe("/transaction/tx-water"));
+    expect(screen.queryByText("Conta não encontrada")).not.toBeOnTheScreen();
   });
 
   it("opens the pay sheet of a removed conta", async () => {
@@ -1547,12 +1595,12 @@ describe("bill sheet routes without a fixed clock", () => {
   it("offers a retry when the month of the bill to pay still fails after the automatic retry", async () => {
     mockApi({ "/api/months/{month}": failure });
 
-    await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
+    const router = await renderRouter(appRoutes, { initialUrl: "/bills/bill-water/pay?month=2026-11" });
 
     expect(await screen.findByText("Não deu para carregar", {}, { timeout: 3000 })).toBeOnTheScreen();
     mockApi();
     await fireEvent.press(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByText("Conta não encontrada")).toBeOnTheScreen();
+    await waitFor(() => expect(router.getPathname()).toBe("/bills"));
   });
 });
 

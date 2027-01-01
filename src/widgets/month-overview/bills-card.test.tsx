@@ -42,7 +42,7 @@ describe("BillsCard", () => {
     mockMonth(monthViewFixture);
     await renderCard();
 
-    expect(await screen.findByText("4 contas · 3 a pagar")).toBeOnTheScreen();
+    expect(await screen.findByText("4 contas · 2 a pagar")).toBeOnTheScreen();
     expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
   });
 
@@ -51,8 +51,8 @@ describe("BillsCard", () => {
     await renderCard();
 
     expect(await screen.findByText("Contas do mês")).toBeOnTheScreen();
-    expect(screen.getByText("5 contas · 4 a pagar")).toBeOnTheScreen();
-    expect(screen.getByText("Vence dia 05/11")).toBeOnTheScreen();
+    expect(screen.getByText("5 contas · 3 a pagar")).toBeOnTheScreen();
+    expect(screen.getByText("Pago dia 5")).toBeOnTheScreen();
     const titles = screen
       .getAllByText(/^(Seguro Auto|Aluguel|Luz \(Enel\)|Internet Fibra|Nubank)$/)
       .map((node) => node.props.children);
@@ -65,30 +65,46 @@ describe("BillsCard", () => {
 
     await user.press(await screen.findByRole("button", { name: "A pagar" }));
     expect(screen.queryByText("Aluguel")).not.toBeOnTheScreen();
-    expect(screen.getByText("Seguro Auto")).toBeOnTheScreen();
+    expect(screen.getByText("Internet Fibra")).toBeOnTheScreen();
 
     await user.press(screen.getByRole("button", { name: "Pagas" }));
     expect(screen.getByText("Aluguel")).toBeOnTheScreen();
-    expect(screen.queryByText("Seguro Auto")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Internet Fibra")).not.toBeOnTheScreen();
 
     await user.press(screen.getByRole("button", { name: "Todas" }));
-    expect(screen.getByText("Seguro Auto")).toBeOnTheScreen();
+    expect(screen.getByText("Internet Fibra")).toBeOnTheScreen();
   });
 
-  it("tints an overdue bill with the clock, the past due day and the Vencido pill", async () => {
+  it("reads a settled conta by its day, with a static ✓ Pago and its amount opening the payment", async () => {
     mockMonth(monthViewFixture);
-    await renderCard();
+    const user = await renderCard();
 
-    expect(await screen.findByText("Venceu dia 02/11")).toBeOnTheScreen();
-    expect(screen.getByTestId("overdue-clock", { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Pagar Seguro Auto, vencida" })).toHaveTextContent("Vencido");
+    expect(await screen.findByText("Pago dia 2")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /(Pago|Pagar) Seguro Auto|Pago, Seguro Auto/ })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: /^R\$\s380,00: ajustar valor pago de Seguro Auto$/ }));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-seguro", month: "2026-11" },
+    });
+  });
+
+  it("shows nothing late for an unpaid row past its day", async () => {
+    const past = { ...internet, due_date: "2020-11-02", overdue: true };
+    mockMonth({ ...monthViewFixture, bills_of_month: [past, { ...past, bill_id: "bill-visa", is_card: true }] });
+    await renderCard("2020-11");
+
+    expect(await screen.findAllByText("Dia 2 · entra sozinha")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Pagar Internet Fibra" })).toBeOnTheScreen();
+    expect(screen.queryByText(/atrasad|venc(eu|ido|ida)|não paguei/i)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(/vencid|não paguei/i)).not.toBeOnTheScreen();
   });
 
   it("shows the fatura amount with no pay pill, and opens the fatura of its due month", async () => {
     mockMonth(monthViewFixture);
     const user = await renderCard();
 
-    expect(await screen.findByText("Fatura · vence dia 23/11")).toBeOnTheScreen();
+    expect(await screen.findByText("Dia 23 · entra sozinha")).toBeOnTheScreen();
     expect(screen.getByText("R$ 1.562,94")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /Pagar Nubank/ })).not.toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Ver fatura Nubank" }));
@@ -146,6 +162,15 @@ describe("BillsCard", () => {
     });
   });
 
+  it.each(["2026-11-02", "2099-11-23"])("shows a static ✓ Pago on a paid fatura due %s", async (dueDate) => {
+    const fatura = { ...nubank, due_date: dueDate, paid: true, payment_date: "2020-01-02", transaction_id: "tx-visa" };
+    mockMonth({ ...monthViewFixture, bills_of_month: [fatura] });
+    await renderCard();
+
+    expect(await screen.findByText("✓ Pago")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /desfazer|^Pago/i })).not.toBeOnTheScreen();
+  });
+
   it("hides a paid conta while its entry's delete waits, and shows it again on Desfazer", async () => {
     mockMonth({ ...monthViewFixture, bills_of_month: [settled, nubank] });
     await renderCard();
@@ -170,8 +195,8 @@ describe("BillsCard", () => {
     }
   });
 
-  it("lists a removed conta under the closed line, with no pill or late wording, and opens its month sheet", async () => {
-    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...removed, overdue: true }, nubank] });
+  it("lists a removed conta under the closed line, struck, with no pill, and opens its month sheet", async () => {
+    mockMonth({ ...monthViewFixture, bills_of_month: [removed, nubank] });
     const user = await renderCard();
 
     const line = await screen.findByRole("button", { name: "Fora do saldo de novembro (1)" });
@@ -180,8 +205,9 @@ describe("BillsCard", () => {
 
     expect(line).toBeExpanded();
     expect(screen.getByText(internet.name)).toBeOnTheScreen();
-    expect(screen.queryByText(/^(Venceu|Vencido|Vence dia 15|Pagar|Fora do saldo$)/)).not.toBeOnTheScreen();
-    expect(screen.queryByTestId("overdue-clock", { includeHiddenElements: true })).not.toBeOnTheScreen();
+    expect(screen.getByText("Fora do saldo de novembro")).toBeOnTheScreen();
+    expect(screen.getByText(/^R\$\s149,90$/)).toHaveProp("className", expect.stringContaining("line-through"));
+    expect(screen.queryByText(/^(Pagar|✓ Pago)$/)).not.toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Abrir Internet Fibra" }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/bills/[id]/pay",
@@ -197,6 +223,8 @@ describe("BillsCard", () => {
     const user = await renderCard();
 
     expect(await screen.findByRole("button", { name: "Fora do saldo de novembro (1)" })).toBeOnTheScreen();
+    expect(screen.getByText("Nada a pagar neste mês")).toBeOnTheScreen();
+    expect(screen.queryByText(/^0 contas/)).not.toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Pagas" }));
     expect(screen.queryByText(/^Nenhuma conta/)).not.toBeOnTheScreen();
     expect(screen.queryByText(internet.name)).not.toBeOnTheScreen();
@@ -215,7 +243,7 @@ describe("BillsCard", () => {
     mockMonth(monthViewFixture);
     await renderCard();
 
-    expect(await screen.findByText("5 contas · 4 a pagar")).toBeOnTheScreen();
+    expect(await screen.findByText("5 contas · 3 a pagar")).toBeOnTheScreen();
     expect(screen.queryByText(/^Fora do saldo/)).not.toBeOnTheScreen();
   });
 
@@ -232,7 +260,7 @@ describe("BillsCard", () => {
   });
 
   it("says so when no bill is left to pay on A pagar", async () => {
-    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...internet, paid: true, overdue: false }] });
+    mockMonth({ ...monthViewFixture, bills_of_month: [{ ...internet, paid: true }] });
     const user = await renderCard();
 
     await user.press(await screen.findByRole("button", { name: "A pagar" }));
@@ -273,7 +301,7 @@ describe("BillsCard", () => {
 
     expect(await screen.findByText("Conta de outubro · Marcada para 20/11")).toBeOnTheScreen();
     expect(screen.getByText("Fatura de outubro · Marcada para 20/11")).toBeOnTheScreen();
-    expect(screen.getByText("Vence dia 15/11")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 15 · entra sozinha")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: `Abrir ${internet.name}` })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Ver fatura Visa de outubro" })).toBeOnTheScreen();
     expect(
@@ -308,7 +336,7 @@ describe("BillsCard", () => {
     expect(await screen.findByText("3 contas · 0 a pagar")).toBeOnTheScreen();
     expect(screen.getByText("Paga em 04/01")).toBeOnTheScreen();
     expect(screen.getByText("Paga em 30/12/2025")).toBeOnTheScreen();
-    expect(screen.getByText("Vence dia 15/01")).toBeOnTheScreen();
+    expect(screen.getByText("Pago dia 12")).toBeOnTheScreen();
   });
 
   it("shows at most 5 rows", async () => {
@@ -319,7 +347,7 @@ describe("BillsCard", () => {
     });
     await renderCard();
 
-    expect(await screen.findByText("7 contas · 6 a pagar")).toBeOnTheScreen();
+    expect(await screen.findByText("7 contas · 5 a pagar")).toBeOnTheScreen();
     expect(screen.getByText("Nubank")).toBeOnTheScreen();
     expect(screen.queryByText("Academia")).not.toBeOnTheScreen();
     expect(screen.queryByText("Gás")).not.toBeOnTheScreen();
