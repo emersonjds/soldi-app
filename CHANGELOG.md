@@ -14,6 +14,7 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 - A conta or fatura counts as paid once its day comes: no Não paga, Atrasada or vencidas, and nothing to confirm. Before its day it can still be paid or undone (SOLM-107).
 - A fatura says how much was paid and what goes to the next one; deleting its payment says where the amount went (SOLM-107).
 - A purchase entered on a past fatura says the new total of that fatura (SOLM-107).
+- In Contas fixas, a screen reader now hears when the conta settles or that it is out of the month (SOLM-107).
 
 ### Fixed
 - A conta deleted from a month no longer shows or counts in Contas do mês; it waits behind a closed line (SOLM-106).

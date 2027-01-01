@@ -135,6 +135,7 @@ const BillRow = ({ item: { bill, row, category }, first, last }: BillRowProps) =
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Editar ${bill.name}`}
+        accessibilityValue={{ text: captionOf(bill, row) }}
         onPress={() => router.push({ pathname: "/bills/[id]/edit", params: { id: bill.id } })}
         className="min-h-11 flex-1 flex-row items-center gap-3"
       >
