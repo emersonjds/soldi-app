@@ -9,12 +9,12 @@ import { faturaStatus } from "@/entities/bill/fatura";
 import { type BillOfMonth, type Card, isScheduled, rowCaption, useCards } from "@/entities/bill/model";
 import { faturaQuery } from "@/entities/bill/queries";
 import { FaturaStatusPill } from "@/entities/bill/ui";
+import { useCurrentDay } from "@/entities/month/current-day";
 import { monthQuery, useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useFeature } from "@/entities/session/model";
 import { useSettings } from "@/entities/settings/model";
 import { BillAmount } from "@/features/pay-bill/ui";
-import { todayISO } from "@/shared/lib/date";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -161,7 +161,7 @@ const isFirstLoad = ({ isPending, isFetched, fetchStatus }: Read) =>
 const NOTHING: Fatura = { total: "0.00", paid: "0.00", next: "0.00" };
 
 const useCardRows = () => {
-  const today = todayISO();
+  const today = useCurrentDay();
   const cards = useCards();
   const settings = useSettings();
   const openingDate = settings.data?.opening_date ?? "";
@@ -195,12 +195,8 @@ const useCardRows = () => {
     const reads = readsOf(cardId, month);
     const [view, fatura] = [reads.view?.data, reads.fatura?.data];
     if (!view || !fatura) return undefined;
-    return {
-      total: fatura.total,
-      paid: fatura.paid,
-      next: fatura.ahead[0]?.total,
-      row: view.bills_of_month.find((bill) => bill.bill_id === cardId && bill.due_date.startsWith(month)),
-    };
+    const row = view.bills_of_month.find((bill) => bill.bill_id === cardId && bill.due_date.startsWith(month));
+    return { total: fatura.total, paid: row?.paid ? row.amount : fatura.paid, next: fatura.ahead[0]?.total, row };
   };
 
   /** SOL-290: only this month's view lists the payments of earlier months still ahead. */
@@ -214,15 +210,20 @@ const useCardRows = () => {
     cards,
     loading,
     rows: (cards.data ?? [])
-      .map((card) => ({
-        ...cardRow(
+      .map((card) => {
+        const row = cardRow(
           card,
           { read: (month) => read(card.id, month), earlier: earlier(card), opening: openingDate },
           today,
           formatBRL,
-        ),
-        loading: queriesOf(card).some(isFirstLoad),
-      }))
+        );
+        const reads = [...queriesOf(card), ...(thisMonthView ? [thisMonthView] : [])];
+        return {
+          ...row,
+          incomplete: row.incomplete || (thisMonthView !== undefined && !thisMonthView.data),
+          loading: reads.some(isFirstLoad),
+        };
+      })
       .sort(byDateThenName),
     refetch: () => Promise.all([cards, settings, ...views, ...faturas].map((query) => query.refetch())),
     retry: (card: Card) => {
