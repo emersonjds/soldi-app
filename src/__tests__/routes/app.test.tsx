@@ -104,6 +104,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const responseOf = (status: number) => new Response(null, { status });

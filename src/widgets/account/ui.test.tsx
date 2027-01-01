@@ -20,6 +20,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const ok = (data: Schemas["User"]) => ({ data, error: undefined, response: new Response() });
