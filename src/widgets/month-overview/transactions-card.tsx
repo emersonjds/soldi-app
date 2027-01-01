@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { Receipt } from "lucide-react-native";
 import { View } from "react-native";
 
+import { useFaturaMark } from "@/entities/bill/bank-mark";
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { groupByDay, recentDays } from "@/entities/transaction/day-groups";
@@ -25,6 +26,7 @@ export const TransactionsCard = ({ month }: { month: string }) => {
   const transactionsQuery = useTransactions(month);
   const monthQuery = useMonth(month);
   const categories = useCategories();
+  const faturaMark = useFaturaMark();
 
   if (transactionsQuery.isError)
     return (
@@ -71,6 +73,7 @@ export const TransactionsCard = ({ month }: { month: string }) => {
               key={transaction.id}
               transaction={transaction}
               categories={categories.data}
+              mark={faturaMark(transaction.recurring_bill_id)}
               onPress={openTransaction}
             />
           ))}

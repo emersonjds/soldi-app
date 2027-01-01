@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
@@ -62,8 +62,23 @@ describe("PayWith", () => {
     expect(onChange).toHaveBeenCalledWith("");
   });
 
-  it("wraps five or more choices in chips", async () => {
-    const names = ["Roxinho", "Azul", "Preto", "Ouro"];
+  it.each([
+    { choices: "segments", names: ["Porto", "Nubank"], role: "radio" },
+    { choices: "chips", names: ["Porto", "Nubank", "Inter"], role: "button" },
+  ])("marks each card with its bank's color and Saldo with none, in $choices", async ({ names, role }) => {
+    await renderPayWith(names.map((name) => card(name)));
+    await screen.findByText("Pagar com");
+    const hidden = { includeHiddenElements: true };
+
+    for (const name of names)
+      expect(within(screen.getByRole(role, { name })).getByTestId("bank-mark-card", hidden)).toBeOnTheScreen();
+    expect(
+      within(screen.getByRole(role, { name: "Saldo" })).queryByTestId("bank-mark-card", hidden),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("wraps four or more choices in chips", async () => {
+    const names = ["Roxinho", "Azul", "Ouro"];
     const { onChange, user } = await renderPayWith(
       names.map((name) => card(name)),
       "card-Azul",

@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { monthViewFixture } from "@/entities/month/fixtures";
@@ -113,6 +113,18 @@ describe("BillsCard", () => {
       pathname: "/cards/[id]",
       params: { id: "bill-nubank", month: "2026-11" },
     });
+  });
+
+  it("marks a fatura with its bank's color in place of the category circle, and no other conta", async () => {
+    mockMonth(monthViewFixture);
+    await renderCard();
+    const hidden = { includeHiddenElements: true };
+
+    const fatura = within(await screen.findByRole("button", { name: "Ver fatura Nubank" }));
+    expect(fatura.getByText("N", hidden)).toBeOnTheScreen();
+    expect(fatura.queryByTestId("category-glyph", hidden)).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId("bank-mark-card", hidden)).toHaveLength(1);
+    expect(screen.getAllByTestId("category-glyph", hidden)).toHaveLength(4);
   });
 
   it("opens the month sheet when an unpaid conta is tapped", async () => {

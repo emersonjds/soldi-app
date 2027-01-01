@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { BankMark } from "@/entities/bill/bank-mark";
 import { type BillOfMonth, isSettled, rowCaption } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
 import { useFeature } from "@/entities/session/model";
@@ -53,6 +54,7 @@ const BillRow = ({ row, month }: { row: BillOfMonth; month: string }) => {
       <ListRow
         icon={row.icon}
         color={row.color}
+        mark={row.is_card ? <BankMark name={row.name} /> : undefined}
         title={row.name}
         caption={rowCaption(row, month)}
         muted={row.skipped}

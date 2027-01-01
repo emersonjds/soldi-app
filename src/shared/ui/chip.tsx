@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { X } from "lucide-react-native";
+import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -13,6 +14,8 @@ type ChipProps = {
   variant?: "filter" | "suggestion" | "removable" | "link";
   selected?: boolean;
   accessibilityLabel?: string;
+  /** Decoration before the label. */
+  mark?: ReactNode;
 };
 
 const TONE = {
@@ -22,7 +25,7 @@ const TONE = {
 } as const;
 
 /** Pill control: single-select filter, suggestion, removable (✕) or "… ›" link. */
-export const Chip = ({ label, onPress, variant = "filter", selected = false, accessibilityLabel }: ChipProps) => {
+export const Chip = ({ label, onPress, variant = "filter", selected = false, accessibilityLabel, mark }: ChipProps) => {
   const filter = variant === "filter";
   const link = variant === "link";
   const state = selected ? "selected" : "idle";
@@ -41,7 +44,8 @@ export const Chip = ({ label, onPress, variant = "filter", selected = false, acc
       hitSlop={6}
       className={cn("h-auto min-h-8 gap-1 self-start rounded-full px-3 py-0", tone.pill)}
     >
-      <Text className={cn("text-label-md font-semibold", tone.text)}>{link ? `${label} ›` : label}</Text>
+      {mark}
+      <Text className={cn("shrink text-label-md font-semibold", tone.text)}>{link ? `${label} ›` : label}</Text>
       {variant === "removable" ? <Icon as={X} size={14} className="text-muted-foreground" /> : null}
     </Button>
   );

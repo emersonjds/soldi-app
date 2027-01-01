@@ -6,6 +6,7 @@ import { Icon } from "@/shared/ui/icon";
 import { Text } from "@/shared/ui/text";
 
 import { bankOf } from "./bank";
+import { useCards } from "./model";
 
 const SIZES = {
   row: { slot: "size-10", card: "h-7 w-10 rounded-[6px]", initial: "text-body-lg", icon: 20 },
@@ -32,4 +33,13 @@ export const BankMark = ({ name, size = "row" }: { name: string; size?: keyof ty
       </View>
     </View>
   );
+};
+
+/** The mark of an entry that pays a card's fatura, by its `recurring_bill_id`; none for any other entry. */
+export const useFaturaMark = () => {
+  const cards = useCards().data;
+  return (billId?: string | null) => {
+    const card = cards?.find(({ id }) => id === billId);
+    return card ? <BankMark name={card.name} /> : undefined;
+  };
 };
