@@ -11,6 +11,7 @@ import { categoryReportMockFixture } from "@/entities/report/fixtures";
 import { transactionsMockFixture } from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
+import { measureSelectTrigger, SelectHost } from "@/shared/testing/select";
 
 import { MonthOverview } from "./ui";
 
@@ -66,7 +67,12 @@ const mockApi = (me: Schemas["User"] = userNamed("Ana Souza")) =>
   );
 
 const renderOverview = async () => {
-  await render(<MonthOverview />, { wrapper: createWrapper() });
+  await render(
+    <SelectHost>
+      <MonthOverview />
+    </SelectHost>,
+    { wrapper: createWrapper() },
+  );
   return userEvent.setup();
 };
 
@@ -82,7 +88,7 @@ describe("MonthOverview", () => {
     await renderOverview();
 
     expect(await screen.findByRole("header", { name: "Olá, Ana" })).toBeOnTheScreen();
-    expect(screen.getByText("novembro de 2026")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "novembro de 2026" })).toBeOnTheScreen();
     expect(await screen.findByText("Saldo hoje")).toBeOnTheScreen();
     for (const title of [
       "Contas do mês",
@@ -110,9 +116,21 @@ describe("MonthOverview", () => {
     await user.press(await screen.findByRole("button", { name: /mar 2027/ }));
 
     expect(useSelectedMonth.getState().month).toBe("2027-03");
-    expect(await screen.findByText("março de 2027")).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "março de 2027" })).toBeOnTheScreen();
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+  });
+
+  it("moves the shared month to the year picked beside the month name", async () => {
+    measureSelectTrigger();
+    mockApi();
+    const user = await renderOverview();
+
+    await user.press(await screen.findByRole("combobox", { name: "Ano, 2026" }));
+    await user.press(screen.getByRole("option", { name: "2027" }));
+
+    expect(useSelectedMonth.getState().month).toBe("2027-01");
+    expect(await screen.findByRole("combobox", { name: "Ano, 2027" })).toBeOnTheScreen();
   });
 
   it("refetches the month on pull-to-refresh and keeps the content", async () => {

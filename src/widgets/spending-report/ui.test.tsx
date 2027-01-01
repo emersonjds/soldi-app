@@ -10,6 +10,7 @@ import {
 } from "@/entities/transaction/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
+import { measureSelectTrigger, SelectHost } from "@/shared/testing/select";
 
 import { SpendingReport } from "./ui";
 
@@ -48,12 +49,18 @@ const mockApi = (replies: Replies = {}) =>
       return ok(categoryId ? rows.filter((row) => row.category.id === categoryId) : rows);
     }
     if (path === "/api/categories") return ok(savingsCategoriesFixture);
+    if (path === "/api/settings") return ok({ opening_date: "2026-03-01" });
     const reply = replies.report ?? report;
     return reply instanceof Error ? Promise.reject(reply) : ok(reply);
   });
 
 const renderReport = async () => {
-  await render(<SpendingReport />, { wrapper: createWrapper() });
+  await render(
+    <SelectHost>
+      <SpendingReport />
+    </SelectHost>,
+    { wrapper: createWrapper() },
+  );
   return userEvent.setup();
 };
 
@@ -75,6 +82,18 @@ describe("SpendingReport", () => {
     expect(within(housingRow).getByText("53,1% das saídas")).toBeOnTheScreen();
     expect(within(housingRow).getByText(/R\$\s2\.259,56/)).toBeOnTheScreen();
     expect(within(legendRow("Internet")).getByText("1,2% das saídas")).toBeOnTheScreen();
+  });
+
+  it("moves the shared month to the year picked beside the month name", async () => {
+    measureSelectTrigger();
+    mockApi();
+    const user = await renderReport();
+
+    await user.press(await screen.findByRole("combobox", { name: "Ano, 2026" }));
+    await user.press(screen.getByRole("option", { name: "2027" }));
+
+    expect(useSelectedMonth.getState().month).toBe("2027-01");
+    expect(await screen.findByRole("combobox", { name: "Ano, 2027" })).toBeOnTheScreen();
   });
 
   it("chips each delta with arrow and number and reads it against last month", async () => {
