@@ -82,7 +82,7 @@ const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 export const useAddTransactionForm = (onDone: () => void, initialCardId = "") => {
   const cards = useCards();
   const createTransaction = useCreateTransaction();
-  const announceFatura = useFaturaChange();
+  const { joined: announceFatura } = useFaturaChange();
   const showToast = useToastStore((state) => state.show);
   const saving = useRef(false);
   const form = useForm<AddTransactionValues>({
@@ -127,9 +127,9 @@ export const useAddTransactionForm = (onDone: () => void, initialCardId = "") =>
         })
         .then(
           (created) => {
-            if (values.mode !== "none") showToast({ message: `${values.count} lançamentos criados` });
             onDone();
-            void announceFatura(undefined, created);
+            if (values.mode === "none") void announceFatura(created);
+            else showToast({ message: `${values.count} lançamentos criados` });
           },
           () => undefined,
         )

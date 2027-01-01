@@ -125,7 +125,7 @@ const usePaidMonth = (transaction: Schemas["Transaction"], date: string) => {
 export const useEditTransactionForm = (transaction: Schemas["Transaction"], onDone: () => void) => {
   const updateTransaction = useUpdateTransaction();
   const queryClient = useQueryClient();
-  const announceFatura = useFaturaChange();
+  const { changed: announceFatura } = useFaturaChange();
   const showToast = useToastStore((state) => state.show);
   const saving = useRef(false);
   const open = useRef(true);
