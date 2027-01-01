@@ -1,4 +1,5 @@
 import { FlashList } from "@shopify/flash-list";
+import { useQueries } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { CreditCard, Plus } from "lucide-react-native";
 import { useState } from "react";
@@ -6,10 +7,15 @@ import { Pressable, View } from "react-native";
 
 import { faturaStatus } from "@/entities/bill/fatura";
 import { type BillOfMonth, type Card, rowCaption, useCards } from "@/entities/bill/model";
+import { faturaQuery } from "@/entities/bill/queries";
 import { FaturaStatusPill } from "@/entities/bill/ui";
-import { useMonth } from "@/entities/month/model";
+import { monthQuery, useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
+import { useFeature } from "@/entities/session/model";
+import { useSettings } from "@/entities/settings/model";
 import { BillAmount } from "@/features/pay-bill/ui";
+import { todayISO } from "@/shared/lib/date";
+import { formatBRL } from "@/shared/lib/format-brl";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -20,14 +26,45 @@ import { Money } from "@/shared/ui/money";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
 
+import { byDateThenName, type CardRow, cardMonths, cardRow, type Fatura } from "./card-row";
+
 type CardItem = { card: Card; row?: BillOfMonth; loaded: boolean };
 
 const openNewCard = () => router.push("/cards/new");
 
-type CardRowProps = { item: CardItem; month: string; first: boolean; last: boolean };
+const NoCard = ({ body }: { body: string }) => (
+  <EmptyState
+    icon={CreditCard}
+    title="Nenhum cartão ainda"
+    body={body}
+    action={{ label: "Adicionar cartão", onPress: openNewCard }}
+  />
+);
+
+const NewCardButton = () => (
+  <Button
+    accessibilityLabel="Novo cartão"
+    className="absolute right-5 bottom-10 h-14 w-14 rounded-full bg-brand shadow-lg active:bg-brand-hover"
+    onPress={openNewCard}
+  >
+    <Icon as={Plus} size={28} className="text-brand-foreground" />
+  </Button>
+);
+
+const useRefresh = (refetch: () => Promise<unknown>) => {
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+  return { refreshing, onRefresh };
+};
+
+type MonthCardRowProps = { item: CardItem; month: string; first: boolean; last: boolean };
 
 /** One segment of the frame's list card; the whole row opens the card's fatura of `month`. */
-const CardRow = ({ item: { card, row, loaded }, month, first, last }: CardRowProps) => {
+const MonthCardRow = ({ item: { card, row, loaded }, month, first, last }: MonthCardRowProps) => {
   const status = faturaStatus(row);
   const caption = row?.skipped ? rowCaption(row, month) : `Fecha dia ${card.closing_day} · entra dia ${card.due_day}`;
   const amount = (
@@ -68,17 +105,11 @@ const CardRow = ({ item: { card, row, loaded }, month, first, last }: CardRowPro
 };
 
 /** Cartões: each card's fatura of the month selected on Mês, from that month's rows (D28). */
-export const CardList = () => {
+const MonthCardList = () => {
   const selectedMonth = useSelectedMonth((state) => state.month);
   const cards = useCards();
   const month = useMonth(selectedMonth);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const refresh = async () => {
-    setRefreshing(true);
-    await Promise.all([cards.refetch(), month.refetch()]);
-    setRefreshing(false);
-  };
+  const refresh = useRefresh(() => Promise.all([cards.refetch(), month.refetch()]));
 
   const body = () => {
     if (cards.isError) return <ErrorState error={cards.error} onRetry={() => void cards.refetch()} />;
@@ -89,15 +120,7 @@ export const CardList = () => {
           <Skeleton className="h-18" />
         </View>
       );
-    if (cards.data.length === 0)
-      return (
-        <EmptyState
-          icon={CreditCard}
-          title="Nenhum cartão ainda"
-          body="Cadastre o cartão para lançar compras nele e ver a fatura."
-          action={{ label: "Adicionar cartão", onPress: openNewCard }}
-        />
-      );
+    if (cards.data.length === 0) return <NoCard body="Cadastre o cartão para lançar compras nele e ver a fatura." />;
     // A row carried from an earlier month (D17) is that month's fatura, not this one.
     const items: CardItem[] = cards.data.map((card) => ({
       card,
@@ -116,22 +139,162 @@ export const CardList = () => {
           data={items}
           keyExtractor={(item) => item.card.id}
           renderItem={({ item, index }) => (
-            <CardRow item={item} month={selectedMonth} first={index === 0} last={index === items.length - 1} />
+            <MonthCardRow item={item} month={selectedMonth} first={index === 0} last={index === items.length - 1} />
           )}
           contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
-          refreshing={refreshing}
-          onRefresh={refresh}
+          {...refresh}
         />
-        <Button
-          accessibilityLabel="Novo cartão"
-          className="absolute right-5 bottom-10 h-14 w-14 rounded-full bg-brand shadow-lg active:bg-brand-hover"
-          onPress={openNewCard}
-        >
-          <Icon as={Plus} size={28} className="text-brand-foreground" />
-        </Button>
+        <NewCardButton />
       </>
     );
   };
 
-  return <View className="flex-1 bg-background">{body()}</View>;
+  return body();
+};
+
+type Read = { isPending: boolean; isFetched: boolean; fetchStatus: string };
+
+/** A retry keeps the rows on screen, and an offline read never settles. */
+const isFirstLoad = ({ isPending, isFetched, fetchStatus }: Read) =>
+  isPending && !isFetched && fetchStatus !== "paused";
+
+const NOTHING: Fatura = { total: "0.00", paid: "0.00", next: "0.00" };
+
+const useCardRows = () => {
+  const today = todayISO();
+  const cards = useCards();
+  const settings = useSettings();
+  const opening = settings.data?.opening_date.slice(0, 7) ?? "";
+  const needed = isFirstLoad(settings)
+    ? []
+    : (cards.data ?? []).flatMap((card) =>
+        cardMonths(card, today)
+          .filter((month) => month >= opening)
+          .map((month) => ({ cardId: card.id, month })),
+      );
+  const months = [...new Set(needed.map(({ month }) => month))];
+  const views = useQueries({ queries: months.map((month) => monthQuery(month)) });
+  const faturas = useQueries({ queries: needed.map(({ cardId, month }) => faturaQuery(month, cardId)) });
+
+  const read = (cardId: string, month: string): Fatura | undefined => {
+    if (month < opening) return NOTHING;
+    const view = views[months.indexOf(month)]?.data;
+    const fatura = faturas[needed.findIndex((each) => each.cardId === cardId && each.month === month)]?.data;
+    if (!view || !fatura) return undefined;
+    return {
+      total: fatura.total,
+      paid: fatura.paid,
+      next: fatura.ahead[0]?.total,
+      row: view.bills_of_month.find((bill) => bill.bill_id === cardId && bill.due_date.startsWith(month)),
+    };
+  };
+
+  return {
+    cards,
+    loading: [cards, settings, ...views, ...faturas].some(isFirstLoad),
+    rows: (cards.data ?? [])
+      .map((card) => cardRow(card, (month) => read(card.id, month), today, formatBRL))
+      .sort(byDateThenName),
+    refetch: () => Promise.all([cards, settings, ...views, ...faturas].map((query) => query.refetch())),
+    retry: (cardId: string) => {
+      for (const [index, each] of needed.entries()) {
+        if (each.cardId !== cardId) continue;
+        for (const query of [views[months.indexOf(each.month)], faturas[index]]) if (!query.data) void query.refetch();
+      }
+    },
+  };
+};
+
+const FaturaRow = ({ row, onRetry }: { row: CardRow; onRetry: () => void }) => {
+  const { id, name, credit_limit } = row.card;
+  const details = [row.until, ...row.notes];
+  return (
+    <View className="mb-3 gap-3 rounded-card border border-border bg-card p-4">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={row.label}
+        accessibilityHint={details.join(". ")}
+        onPress={() => router.push({ pathname: "/cards/[id]", params: { id, month: row.bill.due_date.slice(0, 7) } })}
+        className="min-h-11 flex-row items-start gap-3 rounded-xl active:bg-muted"
+      >
+        <CategoryIcon size={40} icon="credit-card" color="" />
+        <View className="flex-1 gap-1">
+          <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
+            <Text numberOfLines={2} className="shrink text-body-lg font-semibold text-foreground">
+              {name}
+            </Text>
+            {row.amount === undefined ? (
+              <Text accessibilityLabel="valor indisponível" className="text-headline-md font-bold text-foreground">
+                —
+              </Text>
+            ) : (
+              <Money size="card" amount={row.amount} />
+            )}
+          </View>
+          <Text className="text-body-md text-foreground">{row.when}</Text>
+          {row.gathering ? <Text className="text-body-md text-muted-foreground">{row.gathering}</Text> : null}
+          {details.map((line) => (
+            <Text key={line} className="text-body-md text-muted-foreground">
+              {line}
+            </Text>
+          ))}
+        </View>
+      </Pressable>
+      {credit_limit ? (
+        <Text className="pl-13 text-caption text-muted-foreground">{`Limite ${formatBRL(credit_limit)}`}</Text>
+      ) : null}
+      {row.incomplete ? (
+        <Button
+          variant="ghost"
+          className="h-auto min-h-11"
+          accessibilityLabel={`Tentar de novo no ${name}`}
+          onPress={onRetry}
+        >
+          <Text className="text-brand-strong">Tentar de novo</Text>
+        </Button>
+      ) : null}
+      <Button
+        variant="outline"
+        className="h-auto min-h-11"
+        accessibilityLabel={`Lançar compra no ${name}`}
+        onPress={() => router.push({ pathname: "/add-transaction", params: { cardId: id } })}
+      >
+        <Text>Lançar compra</Text>
+      </Button>
+    </View>
+  );
+};
+
+/** Each card's leading fatura and the one gathering, whatever month Mês shows. */
+const FaturaCardList = () => {
+  const { cards, loading, rows, refetch, retry } = useCardRows();
+  const refresh = useRefresh(refetch);
+
+  if (loading)
+    return (
+      <View className="gap-3 p-4">
+        <Skeleton className="h-44 rounded-card" />
+        <Skeleton className="h-44 rounded-card" />
+      </View>
+    );
+  if (!cards.data) return <ErrorState error={cards.error} onRetry={() => void cards.refetch()} />;
+  if (rows.length === 0) return <NoCard body="Cadastre seu cartão. Cada compra nele se junta numa fatura só." />;
+  return (
+    <>
+      <FlashList
+        testID="card-list"
+        data={rows}
+        keyExtractor={(row) => row.card.id}
+        renderItem={({ item }) => <FaturaRow row={item} onRetry={() => retry(item.card.id)} />}
+        contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
+        {...refresh}
+      />
+      <NewCardButton />
+    </>
+  );
+};
+
+export const CardList = () => {
+  const showsFaturas = useFeature("cards");
+  return <View className="flex-1 bg-background">{showsFaturas ? <FaturaCardList /> : <MonthCardList />}</View>;
 };
