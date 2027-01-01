@@ -283,6 +283,7 @@ describe("BillList", () => {
 
     expect(screen.getByRole("button", { name: "Editar Aluguel" })).toBeOnTheScreen();
     expect(screen.getByText(/^Fora do saldo de /)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /^Editar /, value: { text: /^Fora do saldo de / } })).toBeOnTheScreen();
     expect(screen.getByText(/^R\$\s1\.500,00$/)).toHaveProp("className", expect.stringContaining("line-through"));
     expect(screen.getByText(/^pagas de R\$\s120,00$/)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /^(Pago|Pagar|Desfazer pagamento).*Aluguel/ })).not.toBeOnTheScreen();
