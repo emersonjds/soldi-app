@@ -30,6 +30,15 @@ export const useSession = () =>
 
 export const refetchSession = (queryClient: QueryClient) => queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
 
+/** A read already on its way would answer with the session as it was before this write. */
+const writeSession = async (
+  queryClient: QueryClient,
+  next: Session | ((current: Session | null | undefined) => Session | null | undefined),
+) => {
+  await queryClient.cancelQueries({ queryKey: SESSION_QUERY_KEY });
+  queryClient.setQueryData<Session | null>(SESSION_QUERY_KEY, next);
+};
+
 /** Off until the session is read, after a failed refetch and when an older API leaves the field out. */
 export const useFeature = (feature: Schemas["Feature"]) => {
   const session = useSession();
@@ -46,11 +55,11 @@ export const homeFor = (session: Session) => {
 };
 
 /** Nothing of a previous account survives, and a password just typed skips the biometric gate. */
-const enter = (queryClient: QueryClient, session: Session) => {
-  // ponytail: keeps the session query itself so its mounted observers see the new user.
+const enter = async (queryClient: QueryClient, session: Session) => {
+  // The session query stays: its mounted observers have to see the new user.
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_QUERY_KEY[0] });
   resetSelectedMonth();
-  queryClient.setQueryData(SESSION_QUERY_KEY, session);
+  await writeSession(queryClient, session);
   useLockStore.getState().unlock();
   router.replace(homeFor(session));
 };
@@ -79,7 +88,7 @@ export const useCompleteOnboarding = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: Schemas["Onboarding"]) => dataOrThrow(await api.POST("/api/onboarding", { body })),
-    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+    onSuccess: (session) => writeSession(queryClient, session),
     onError: async (error) => {
       if (error instanceof ApiError && error.status === 409) await refetchSession(queryClient);
     },
@@ -90,11 +99,7 @@ export const useMarkTourSeen = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => okOrThrow(await api.POST("/api/me/tour-seen")),
-    onSuccess: () =>
-      queryClient.setQueryData<Session | null>(
-        SESSION_QUERY_KEY,
-        (session) => session && { ...session, tour_seen: true },
-      ),
+    onSuccess: () => writeSession(queryClient, (session) => session && { ...session, tour_seen: true }),
   });
 };
 
@@ -133,7 +138,7 @@ export const useUpdateName = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (name: string) => dataOrThrow(await api.PATCH("/api/me", { body: { name } })),
-    onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
+    onSuccess: (session) => writeSession(queryClient, session),
   });
 };
 
