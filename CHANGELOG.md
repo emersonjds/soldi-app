@@ -12,6 +12,7 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 - A card can keep an optional limit, a reminder only, in the same menu under test; Mês links to Cartões when the month has a fatura (SOLM-110).
 - Editar cartão says that new days also apply to purchases already noted and can change past faturas and the Saldo (SOLM-110).
 - A purchase on a card says which fatura it joined, the new total and the day it leaves the Saldo; without a card, Lançar offers Cadastrar cartão and keeps what was typed (SOLM-105).
+- On Mês and Para onde vai, the year beside the month name opens a list of years, back to the opening one (SOLM-112).
 
 ### Changed
 - In Contas do mês, an unpaid conta opens its month and a paid one opens its payment; Editar conta is inside the month (SOLM-106).

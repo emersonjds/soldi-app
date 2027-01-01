@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView } from "react-native";
 
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useSession } from "@/entities/session/model";
+import { useSettings } from "@/entities/settings/model";
 import { MonthSwitcher } from "@/shared/ui/month-switcher";
 import { SafeAreaView } from "@/shared/ui/safe-area-view";
 import { ScreenHeader } from "@/shared/ui/screen-header";
@@ -20,6 +21,7 @@ import { TransactionsCard } from "./transactions-card";
 /** Mês home: greeting, shared month and the month's cards in the §2.1a order; pull to refresh every card. */
 export const MonthOverview = () => {
   const { month, setMonth } = useSelectedMonth();
+  const openingDate = useSettings().data?.opening_date;
   const firstName = useSession().data?.name.trim().split(/\s+/)[0];
   const queryClient = useQueryClient();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -46,7 +48,7 @@ export const MonthOverview = () => {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColorClassName="accent-brand" />
         }
       >
-        <MonthSwitcher month={month} onChange={setMonth} />
+        <MonthSwitcher month={month} onChange={setMonth} openingDate={openingDate} />
         <HeroCard month={month} />
         <BillsCard month={month} />
         <ThermometerCard month={month} />
