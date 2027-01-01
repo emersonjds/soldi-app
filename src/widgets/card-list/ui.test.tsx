@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
@@ -142,6 +142,15 @@ describe("CardList without the cards feature", () => {
     await renderList();
 
     expect(await screen.findByText("R$ 0,00")).toBeOnTheScreen();
+  });
+
+  it("marks each card with its bank's color, hidden from screen readers", async () => {
+    mockApi();
+    await renderList();
+
+    expect(await screen.findByText("Nubank")).toBeOnTheScreen();
+    expect(screen.queryByTestId("bank-mark-card")).not.toBeOnTheScreen();
+    expect(screen.getAllByTestId("bank-mark-card", { includeHiddenElements: true })).toHaveLength(3);
   });
 
   it("opens the card's fatura of the selected month", async () => {
@@ -291,6 +300,26 @@ describe("CardList with the cards feature", () => {
       name: /^Nubank: R\$\s240,00, sai do saldo dia 10\/01, fatura fechada; juntando R\$\s80,00 para 10\/02\. Abrir fatura$/,
     });
     expect(row).toHaveProp("accessibilityHint", "Entram compras até 02/02");
+  });
+
+  it("draws each card in its bank's color with its network, and says the network after the name", async () => {
+    const visa: Bill = { ...cardOf("Porto", 3, 10), network: "visa" };
+    mockFeatureApi({ bills: [visa, late], faturas: { "card-Porto 2027-01": faturaOf("320.00") } });
+    await renderList();
+
+    const face = await screen.findByRole("button", {
+      name: /^Porto, bandeira Visa: R\$\s320,00, sai do saldo dia 10\/01, fatura fechada; .*\. Abrir fatura$/,
+    });
+    expect(face).toHaveProp("className", expect.stringContaining("bg-bank-porto"));
+    expect(within(face).getByText("Visa")).toBeOnTheScreen();
+    expect(within(face).getByText("R$ 320,00")).toBeOnTheScreen();
+    expect(within(face).queryByText("P")).not.toBeOnTheScreen();
+    expect(within(face).getByText("P", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(within(face).queryByText(/^(Entram compras|Juntando|Limite)/)).not.toBeOnTheScreen();
+
+    const unknown = screen.getByRole("button", { name: /^Água: .* Abrir fatura$/ });
+    expect(unknown).toHaveProp("className", expect.stringContaining("bg-bank-neutral"));
+    expect(screen.queryByText(/mastercard|elo|hipercard/i)).not.toBeOnTheScreen();
   });
 
   it("orders by the day the money leaves, then by name, whatever month Mês shows", async () => {

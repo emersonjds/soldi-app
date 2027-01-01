@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import type { Schemas } from "@/shared/api/client";
+import { plain } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 import { CategoryIcon } from "@/shared/ui/category-icon";
 import { Chip } from "@/shared/ui/chip";
@@ -60,12 +61,6 @@ const pickable = (category: Category) => !category.is_card_group && !category.is
 /** The row of a kind: its top-level categories, card groups and Economia left out. */
 export const topCategories = (categories: Category[], kind: Schemas["CategoryKind"]) =>
   categories.filter((category) => category.kind === kind && category.parent_id == null && pickable(category));
-
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 
 type CategoryPickerProps = {
   /** Every category; the picker keeps `kind`'s own. */

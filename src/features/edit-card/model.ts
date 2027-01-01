@@ -17,6 +17,7 @@ const editCardSchema = z.object({
   closingDay: z.string().refine(isDay, DAY_MESSAGE),
   dueDay: z.string().refine(isDay, DAY_MESSAGE),
   limitCents: z.number().int(),
+  network: z.enum(["visa", "mastercard", "elo", "amex", "hipercard"]).nullable(),
 });
 
 type EditCardValues = z.infer<typeof editCardSchema>;
@@ -43,7 +44,7 @@ export const useEditCardForm = (
   const createBill = useCreateBill();
   const updateBill = useUpdateBill();
   const deleteBill = useDeleteBill(onDeleted);
-  const hasLimit = useFeature("cards");
+  const hasCardsMenu = useFeature("cards");
   const saving = useRef(false);
   const form = useForm<EditCardValues>({
     resolver: zodResolver(editCardSchema),
@@ -52,6 +53,7 @@ export const useEditCardForm = (
       closingDay: card ? String(card.closing_day) : "",
       dueDay: card ? String(card.due_day) : "",
       limitCents: cents(card?.credit_limit ?? "0.00"),
+      network: card?.network ?? null,
     },
   });
 
@@ -60,11 +62,14 @@ export const useEditCardForm = (
       if (saving.current) return;
       saving.current = true;
       const limitChanged = !card || values.limitCents !== form.formState.defaultValues?.limitCents;
+      const networkChanged = !card || values.network !== form.formState.defaultValues?.network;
       const fields = {
         name: values.name,
         closing_day: Number(values.closingDay),
         due_day: Number(values.dueDay),
-        ...(hasLimit && limitChanged && { credit_limit: values.limitCents > 0 ? fromCents(values.limitCents) : null }),
+        ...(hasCardsMenu &&
+          limitChanged && { credit_limit: values.limitCents > 0 ? fromCents(values.limitCents) : null }),
+        ...(hasCardsMenu && networkChanged && { network: values.network }),
       };
       await (card ? updateBill.mutateAsync({ id: card.id, ...fields }) : createBill.mutateAsync(fields))
         .then(card ? onDone : onCreated, () => undefined)
@@ -79,5 +84,5 @@ export const useEditCardForm = (
   const error = createBill.error ?? updateBill.error ?? deleteBill.error;
   const submitError = error ? problemMessage(error, SAVE_FAILED) : null;
 
-  return { form, onSubmit, remove, pending, submitError, hasLimit };
+  return { form, onSubmit, remove, pending, submitError, hasCardsMenu };
 };

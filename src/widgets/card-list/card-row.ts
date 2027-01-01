@@ -1,3 +1,4 @@
+import { networkLabel } from "@/entities/bill/card-network";
 import { dayIn, faturaCloses, faturaDue } from "@/entities/bill/fatura";
 import type { BillOfMonth, Card } from "@/entities/bill/model";
 import { addDays, addMonths, nearDay, nearMonth } from "@/shared/lib/date";
@@ -128,6 +129,8 @@ export const cardRow = (
     ? `Fatura ${alreadyLeft}`
     : `Juntando para ${gatheringDay}: ${gathers.leaves === undefined ? "—" : gatheringText}`;
   const gatheringSpoken = alreadyLeft ? `fatura ${alreadyLeft}` : `juntando ${gatheringText} para ${gatheringDay}`;
+  const network = networkLabel(card.network);
+  const spokenName = network ? `${card.name}, bandeira ${network}` : card.name;
   return {
     card,
     bill: billOf(card, leading),
@@ -148,7 +151,7 @@ export const cardRow = (
       ...passedOn(open, opening, today, money),
     ],
     incomplete: [leading, gathering, ...laterWaiting.map(({ slot }) => slot)].some(({ total }) => total === undefined),
-    label: `${card.name}: ${amountText}, ${spoken}${closedLeads ? `, fatura fechada; ${gatheringSpoken}` : ""}. Abrir fatura`,
+    label: `${spokenName}: ${amountText}, ${spoken}${closedLeads ? `, fatura fechada; ${gatheringSpoken}` : ""}. Abrir fatura`,
   };
 };
 

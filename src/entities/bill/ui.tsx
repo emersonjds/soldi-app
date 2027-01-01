@@ -11,10 +11,14 @@ import { Text } from "@/shared/ui/text";
 import { TextLink } from "@/shared/ui/text-link";
 import { SEGMENT_GROUP, segmentItem, segmentText, ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
+import { BankMark } from "./bank-mark";
 import type { FaturaStatus } from "./fatura";
 import { useCards } from "./model";
 
 const BALANCE = "saldo";
+
+const markOf = ({ id, name }: { id: string; name: string }) =>
+  id === BALANCE ? null : <BankMark name={name} size="chip" />;
 
 /** Without `onNewCard` there is no link when there is no card. */
 type PayWithProps = { value: string; onChange: (cardId: string) => void; onNewCard?: () => void };
@@ -33,11 +37,17 @@ export const PayWith = ({ value, onChange, onNewCard }: PayWithProps) => {
   return (
     <View className="gap-2">
       <Text className="text-label-md font-semibold text-foreground">Pagar com</Text>
-      {options.length <= 4 ? (
+      {options.length <= 3 ? (
         <ToggleGroup type="single" value={selected} onValueChange={pick} className={SEGMENT_GROUP}>
           {options.map((option) => (
-            <ToggleGroupItem key={option.id} value={option.id} className={segmentItem(selected === option.id)}>
-              <Text numberOfLines={1} className={segmentText(selected === option.id)}>
+            <ToggleGroupItem
+              key={option.id}
+              value={option.id}
+              aria-label={option.name}
+              className={cn("gap-1", segmentItem(selected === option.id))}
+            >
+              {markOf(option)}
+              <Text numberOfLines={1} className={cn("shrink", segmentText(selected === option.id))}>
                 {option.name}
               </Text>
             </ToggleGroupItem>
@@ -49,6 +59,7 @@ export const PayWith = ({ value, onChange, onNewCard }: PayWithProps) => {
             <Chip
               key={option.id}
               label={option.name}
+              mark={markOf(option)}
               selected={selected === option.id}
               onPress={() => pick(option.id)}
             />

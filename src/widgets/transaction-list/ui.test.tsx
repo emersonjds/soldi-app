@@ -78,6 +78,29 @@ describe("TransactionList", () => {
     expect(screen.queryByText(/^(Entrada|Conta)$/)).not.toBeOnTheScreen();
   });
 
+  it("marks a fatura's payment with its card's bank color, and no other entry", async () => {
+    const [purchase] = transactionsMockFixture.filter(({ id }) => id === "tx-12");
+    const payment = {
+      ...purchase,
+      id: "tx-fatura",
+      note: "Nubank",
+      kind: "bill" as const,
+      recurring_bill_id: "card-1",
+    };
+    const rent = { ...payment, id: "tx-rent", note: "Aluguel", recurring_bill_id: "bill-rent" };
+    const card = { id: "card-1", name: "Nubank", closing_day: 8, due_day: 15, active: true };
+    jest.spyOn(api, "GET").mockImplementation((path) => {
+      if (path === "/api/categories") return ok([]);
+      if (path === "/api/bills") return ok([card, { ...card, id: "bill-rent", name: "Aluguel", closing_day: null }]);
+      return ok(path === "/api/transactions" ? [{ ...purchase, card_id: "card-1" }, payment, rent] : monthViewFixture);
+    });
+    await renderList();
+
+    expect(await screen.findByText("N", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getAllByTestId("bank-mark-card", { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getByText("Nubank")).toBeOnTheScreen();
+  });
+
   it("pills each day header with that day's projected tier", async () => {
     const days = monthViewFixture.days.map((day) =>
       day.date === "2026-11-20" ? { ...day, projected_tier: "red" as const } : day,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 
 import type { Schemas } from "@/shared/api/client";
@@ -62,16 +63,19 @@ type TransactionRowProps = {
   transaction: Schemas["Transaction"];
   /** Every category: names a cofrinho's entries; without it a deposit reads as a plain Conta. */
   categories?: Schemas["Category"][];
+  /** Takes the place of the category icon. */
+  mark?: ReactNode;
   onPress?: (transaction: Schemas["Transaction"]) => void;
 };
 
 /** One lançamento: its title, kind caption with the series badge; a future date is muted "Previsto". */
-export const TransactionRow = ({ transaction, categories = [], onPress }: TransactionRowProps) => {
+export const TransactionRow = ({ transaction, categories = [], mark, onPress }: TransactionRowProps) => {
   const future = transaction.date > todayISO();
   const row = (
     <ListRow
       icon={transaction.category.icon}
       color={transaction.category.color}
+      mark={mark}
       title={titleOf(transaction, categories)}
       caption={`${future ? "Previsto" : captionOf(transaction, categories)}${settledCaption(transaction)}`}
       muted={future}
