@@ -3611,6 +3611,8 @@ export interface components {
         DeletedTransactions: {
             deleted: number;
         };
+        /** @enum {string} */
+        CardNetwork: "visa" | "mastercard" | "elo" | "amex" | "hipercard";
         CreateBill: {
             name: string;
             amount?: string | null;
@@ -3618,6 +3620,7 @@ export interface components {
             category_id?: string | null;
             closing_day?: number | null;
             credit_limit?: string | null;
+            network?: components["schemas"]["CardNetwork"] | null;
             installments?: number | null;
             last_month?: string | null;
             variable?: boolean;
@@ -3629,6 +3632,7 @@ export interface components {
             category_id?: string | null;
             closing_day?: number | null;
             credit_limit?: string | null;
+            network?: components["schemas"]["CardNetwork"] | null;
             installments?: number | null;
             last_month?: string | null;
             active?: boolean | null;
@@ -3654,6 +3658,7 @@ export interface components {
             active: boolean;
             closing_day?: number | null;
             credit_limit?: string | null;
+            network?: components["schemas"]["CardNetwork"] | null;
             last_month?: string | null;
             installments?: number | null;
             variable: boolean;
