@@ -37,6 +37,10 @@ name: Lançar no cartão com subcategoria
     above: Repetir
 - takeScreenshot: lancar-card-sheet
 - tapOn: Salvar
+- extendedWaitUntil:
+    visible: "Anotado no Nubank.*"
+    timeout: 15000
+- takeScreenshot: lancar-card-toast
 # The sheet slides away before Mês is visible again.
 - extendedWaitUntil:
     visible: Saldo hoje
@@ -44,8 +48,8 @@ name: Lançar no cartão com subcategoria
 # The seed's fatura held R$ 312,40; the spend lands on it, not on today's balance.
 - tapOn:
     id: tab-settings
-- tapOn: Cartões
-- tapOn: "Nubank, fatura (aberta|fechada)"
+- tapOn: "Cartões.*"
+- tapOn: "Nubank.*"
 - assertVisible: "Fatura de .*"
 - assertVisible: 319 reais e 40 centavos
 - scrollUntilVisible:
