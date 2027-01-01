@@ -138,6 +138,6 @@ export const AccountScreen = () => {
       </View>
     );
   }
-  if (session.isError) return <ErrorState error={session.error} onRetry={() => session.refetch()} />;
-  return session.data ? <AccountDetails session={session.data} /> : null;
+  if (session.data) return <AccountDetails session={session.data} />;
+  return session.isError ? <ErrorState error={session.error} onRetry={() => session.refetch()} /> : null;
 };
