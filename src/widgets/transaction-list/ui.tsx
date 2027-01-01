@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { Receipt } from "lucide-react-native";
 import { View } from "react-native";
 
+import { useFaturaMark } from "@/entities/bill/bank-mark";
 import { useCategories } from "@/entities/category/model";
 import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
@@ -38,6 +39,7 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
   const transactionsQuery = useTransactions(month, categoryId);
   const monthQuery = useMonth(month);
   const categories = useCategories();
+  const faturaMark = useFaturaMark();
 
   const filterLabel = day
     ? `Dia ${Number(day.slice(8, 10))}`
@@ -88,7 +90,12 @@ export const TransactionList = ({ day, categoryId }: TransactionListProps) => {
           item.type === "day" ? (
             <DayHeader label={dayLabel(item.date, today)} tier={tierOf(item.date)} />
           ) : (
-            <TransactionRow transaction={item.transaction} categories={categories.data} onPress={openTransaction} />
+            <TransactionRow
+              transaction={item.transaction}
+              categories={categories.data}
+              mark={faturaMark(item.transaction.recurring_bill_id)}
+              onPress={openTransaction}
+            />
           )
         }
       />

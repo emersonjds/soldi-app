@@ -195,7 +195,7 @@ describe("EditCardSheet limit", () => {
     await save(user, onClose);
 
     expect(post).toHaveBeenCalledWith("/api/bills", {
-      body: { name: "Nubank", closing_day: 8, due_day: 15, credit_limit: sent },
+      body: { name: "Nubank", closing_day: 8, due_day: 15, credit_limit: sent, network: null },
     });
   });
 
@@ -233,6 +233,61 @@ describe("EditCardSheet limit", () => {
     expect(screen.queryByLabelText(LIMIT)).not.toBeOnTheScreen();
     await save(editing.user, editing.onClose);
     expect(patch.mock.lastCall?.[1]).not.toHaveProperty("body.credit_limit");
+  });
+});
+
+describe("EditCardSheet bandeira", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const save = async (user: ReturnType<typeof userEvent.setup>, onClose: jest.Mock) => {
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  };
+
+  it("offers the five networks and Nenhuma, picked on a new card, and sends the chosen one", async () => {
+    withCards();
+    const post = jest.spyOn(api, "POST").mockImplementation(() => ok(nubank));
+    const { user, onClose } = await renderSheet();
+
+    expect(await screen.findByText("Bandeira (opcional)")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Nenhuma" })).toBeSelected();
+    for (const name of ["Mastercard", "Visa", "Elo", "American Express", "Hipercard"])
+      expect(screen.getByRole("button", { name })).not.toBeSelected();
+
+    await fill(user, "Nubank", "8", "15");
+    await user.press(screen.getByRole("button", { name: "American Express" }));
+    expect(screen.getByRole("button", { name: "American Express" })).toBeSelected();
+    await save(user, onClose);
+
+    expect(post.mock.lastCall?.[1]).toHaveProperty("body.network", "amex");
+  });
+
+  it("prefills the saved network, leaves it out of an edit that did not touch it and clears it with Nenhuma", async () => {
+    withCards();
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: nubank, error: undefined, response: new Response() });
+    const { user, onClose } = await renderSheet({ ...nubank, network: "visa" });
+
+    expect(await screen.findByRole("button", { name: "Visa" })).toBeSelected();
+    await save(user, onClose);
+    expect(patch.mock.lastCall?.[1]).not.toHaveProperty("body.network");
+
+    onClose.mockClear();
+    await user.press(screen.getByRole("button", { name: "Nenhuma" }));
+    await save(user, onClose);
+    expect(patch.mock.lastCall?.[1]).toHaveProperty("body.network", null);
+  });
+
+  it("leaves the network out of the sheet and of the request without the feature", async () => {
+    withoutCards();
+    const post = jest.spyOn(api, "POST").mockImplementation(() => ok(nubank));
+    const { user, onClose } = await renderSheet();
+
+    expect(screen.queryByText("Bandeira (opcional)")).not.toBeOnTheScreen();
+    await fill(user, "Nubank", "8", "15");
+    await save(user, onClose);
+    expect(post.mock.lastCall?.[1]).not.toHaveProperty("body.network");
   });
 });
 

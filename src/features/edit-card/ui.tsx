@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Controller } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
+import { CARD_NETWORKS } from "@/entities/bill/card-network";
 import { type Card, useCards } from "@/entities/bill/model";
 import { BillLookup } from "@/entities/bill/ui";
 import { Button } from "@/shared/ui/button";
+import { Chip } from "@/shared/ui/chip";
 import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Text } from "@/shared/ui/text";
@@ -22,11 +24,13 @@ const PRIMARY = "h-13 rounded-[14px] bg-brand active:bg-brand-hover";
 const PRIMARY_TEXT = "text-base leading-6 font-semibold text-brand-foreground";
 const INPUT = "h-12 rounded-xl";
 
+const NETWORK_OPTIONS = [{ value: null, label: "Nenhuma" }, ...CARD_NETWORKS];
+
 type EditCardSheetProps = { card?: Card; onClose: () => void; onDeleted: () => void; onCreated?: () => void };
 
-/** Novo cartão (no `card`) or Editar cartão: name, closing and due days; an existing card can be deleted. */
+/** Novo cartão (no `card`) or Editar cartão: name, network, closing and due days; an existing card can be deleted. */
 export const EditCardSheet = ({ card, onClose, onDeleted, onCreated }: EditCardSheetProps) => {
-  const { form, onSubmit, remove, pending, submitError, hasLimit } = useEditCardForm(
+  const { form, onSubmit, remove, pending, submitError, hasCardsMenu } = useEditCardForm(
     card,
     onClose,
     onDeleted,
@@ -84,6 +88,27 @@ export const EditCardSheet = ({ card, onClose, onDeleted, onCreated }: EditCardS
         />
         <FieldError message={errors.name?.message} />
       </View>
+      {hasCardsMenu ? (
+        <View className="gap-2">
+          <SectionLabel>Bandeira (opcional)</SectionLabel>
+          <Controller
+            control={form.control}
+            name="network"
+            render={({ field }) => (
+              <View className="flex-row flex-wrap gap-2">
+                {NETWORK_OPTIONS.map(({ value, label }) => (
+                  <Chip
+                    key={label}
+                    label={label}
+                    selected={field.value === value}
+                    onPress={() => field.onChange(value)}
+                  />
+                ))}
+              </View>
+            )}
+          />
+        </View>
+      ) : null}
       <View className="flex-row gap-4">
         {dayField("closingDay", "Dia que fecha")}
         {dayField("dueDay", "Dia que vence")}
@@ -93,7 +118,7 @@ export const EditCardSheet = ({ card, onClose, onDeleted, onCreated }: EditCardS
           Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.
         </Text>
       ) : null}
-      {hasLimit ? (
+      {hasCardsMenu ? (
         <View className="gap-2">
           <SectionLabel>Limite (opcional)</SectionLabel>
           <Controller
