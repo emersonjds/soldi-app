@@ -3,7 +3,7 @@ import { router } from "expo-router";
 
 import { monthViewFixture } from "@/entities/month/fixtures";
 import { api, type Schemas } from "@/shared/api/client";
-import { createWrapper } from "@/shared/testing/providers";
+import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 import { setPending } from "@/shared/ui/undo-toast";
 
 import { BillsCard } from "./bills-card";
@@ -351,6 +351,33 @@ describe("BillsCard", () => {
     expect(screen.getByText("Nubank")).toBeOnTheScreen();
     expect(screen.queryByText("Academia")).not.toBeOnTheScreen();
     expect(screen.queryByText("Gás")).not.toBeOnTheScreen();
+  });
+
+  const renderWithFeatures = async (features: Schemas["Feature"][], rows = monthViewFixture.bills_of_month) => {
+    mockMonth({ ...monthViewFixture, bills_of_month: rows });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryDefaults(["session"], { staleTime: Infinity });
+    queryClient.setQueryData(["session"], { features });
+    await render(<BillsCard month="2026-11" />, { wrapper: createWrapper(queryClient) });
+    await screen.findByRole("link", { name: "Ver todas" });
+    return userEvent.setup();
+  };
+
+  it("opens Cartões on Ver cartões with the cards feature", async () => {
+    const user = await renderWithFeatures(["cards"]);
+
+    await user.press(screen.getByRole("link", { name: "Ver cartões" }));
+
+    expect(router.push).toHaveBeenCalledWith("/cards");
+  });
+
+  it("has no Ver cartões without the feature, nor in a month with no fatura", async () => {
+    await renderWithFeatures([]);
+    expect(screen.queryByText("Ver cartões")).not.toBeOnTheScreen();
+    await screen.unmount();
+
+    await renderWithFeatures(["cards"], [internet]);
+    expect(screen.queryByText("Ver cartões")).not.toBeOnTheScreen();
   });
 
   it("opens the bills screen on Ver todas", async () => {

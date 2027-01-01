@@ -1,9 +1,10 @@
 import * as Haptics from "expo-haptics";
 import * as LocalAuthentication from "expo-local-authentication";
+import { NavigationBar } from "expo-navigation-bar";
 import { router as navigation, useTheme } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
-import { AppState, type AppStateStatus, Text } from "react-native";
+import { AppState, type AppStateStatus, DeviceEventEmitter, Text } from "react-native";
 
 import RootLayout from "@/app/_layout";
 import ResetPasswordScreen from "@/app/(auth)/reset-password";
@@ -38,6 +39,7 @@ import OnboardingScreen from "@/app/onboarding";
 import RemindersPromptScreen from "@/app/reminders-prompt";
 import AppearanceScreen from "@/app/settings/appearance";
 import EraseTransactionsScreen from "@/app/settings/erase-transactions";
+import MenusScreen from "@/app/settings/menus";
 import ThermometerScreen from "@/app/thermometer";
 import TourScreen from "@/app/tour";
 import EditTransactionScreen from "@/app/transaction/[id]";
@@ -53,6 +55,16 @@ import { savingsEntriesFixture, transactionsMockFixture } from "@/entities/trans
 import { api, type Schemas } from "@/shared/api/client";
 
 jest.mock("@/global.css", () => ({}));
+jest.mock("react-native/Libraries/Utilities/NativeAppearance", () => ({
+  __esModule: true,
+  default: {
+    getColorScheme: () => "light",
+    setColorScheme: () => undefined,
+    addListener: () => undefined,
+    removeListeners: () => undefined,
+  },
+}));
+jest.mock("expo-navigation-bar", () => ({ NavigationBar: jest.fn(() => null) }));
 jest.mock("expo-notifications", () => ({
   setNotificationHandler: jest.fn(),
   useLastNotificationResponse: () => null,
@@ -104,6 +116,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const responseOf = (status: number) => new Response(null, { status });
@@ -234,6 +248,7 @@ const appRoutes = {
   onboarding: OnboardingScreen,
   "settings/appearance": AppearanceScreen,
   "settings/erase-transactions": EraseTransactionsScreen,
+  "settings/menus": MenusScreen,
   thermometer: ThermometerScreen,
   tour: TourScreen,
   transactions: TransactionsScreen,
@@ -242,6 +257,7 @@ const appRoutes = {
 
 describe("appearance", () => {
   const NavigationTheme = () => <Text>{useTheme().dark ? "navigation dark" : "navigation light"}</Text>;
+  const navigationButtons = () => jest.mocked(NavigationBar).mock.lastCall?.[0].style;
 
   afterEach(() => act(() => useAppearanceStore.getState().choose("light")));
 
@@ -269,6 +285,31 @@ describe("appearance", () => {
 
     await act(() => useAppearanceStore.getState().choose("light"));
     expect(JSON.stringify(screen.toJSON())).toContain('"statusBarStyle":"dark"');
+  });
+
+  it("keeps the Android navigation buttons readable on each choice", async () => {
+    mockApi();
+    await act(() => useAppearanceStore.getState().choose("light"));
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+    expect(navigationButtons()).toBe("dark");
+
+    await act(() => useAppearanceStore.getState().choose("dark"));
+    expect(navigationButtons()).toBe("light");
+
+    await act(() => useAppearanceStore.getState().choose("light"));
+    expect(navigationButtons()).toBe("dark");
+  });
+
+  it("turns the Android navigation buttons with the device in Automático", async () => {
+    mockApi();
+    await act(() => useAppearanceStore.getState().choose("auto"));
+    await renderRouter({ _layout: RootLayout, index: NavigationTheme }, { initialUrl: "/" });
+
+    await act(() => DeviceEventEmitter.emit("appearanceChanged", { colorScheme: "dark" }));
+    expect(navigationButtons()).toBe("light");
+
+    await act(() => DeviceEventEmitter.emit("appearanceChanged", { colorScheme: "light" }));
+    expect(navigationButtons()).toBe("dark");
   });
 });
 
@@ -588,6 +629,24 @@ describe("lançar route", () => {
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByText("Salvar")).not.toBeOnTheScreen();
   });
+
+  it("selects the card of the cardId param", async () => {
+    mockApi({ "/api/bills": [nubankCard] });
+
+    await renderRouter(appRoutes, { initialUrl: `/add-transaction?cardId=${nubankCard.id}` });
+
+    expect(await screen.findByRole("radio", { name: "Nubank" })).toBeChecked();
+  });
+
+  it("follows a link to another card while the sheet is open", async () => {
+    mockApi({ "/api/bills": [nubankCard, { ...nubankCard, id: "card-inter", name: "Inter" }] });
+    await renderRouter(appRoutes, { initialUrl: `/add-transaction?cardId=${nubankCard.id}` });
+    expect(await screen.findByRole("radio", { name: "Nubank" })).toBeChecked();
+
+    await act(() => navigation.setParams({ cardId: "card-inter" }));
+
+    expect(await screen.findByRole("radio", { name: "Inter" })).toBeChecked();
+  });
 });
 
 describe("add tab route", () => {
@@ -633,6 +692,26 @@ describe("cartões routes", () => {
     await act(() => navigation.replace("/cards/new"));
     await fireEvent.press(await screen.findByRole("button", { name: "Fechar" }));
     expect(router.getPathname()).toBe("/cards");
+  });
+
+  it.each([
+    ["/cards/new", "/reminders-prompt"],
+    ["/cards/new?from=add", "/cards"],
+  ] as const)("offers reminders after a card created at %s only when no draft waits below", async (href, landing) => {
+    mockApi({ "/api/bills": [nubankCard] });
+    jest.spyOn(api, "POST").mockResolvedValue({ data: nubankCard, error: undefined, response: responseOf(201) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/cards" });
+    await screen.findByRole("button", { name: "Novo cartão" });
+    await act(() => navigation.push(href));
+
+    await fireEvent.changeText(await screen.findByLabelText("Nome"), "Nubank");
+    await fireEvent.changeText(screen.getByLabelText("Dia que fecha"), "8");
+    await fireEvent.changeText(screen.getByLabelText("Dia que vence"), "15");
+    await fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(router.getPathname()).not.toBe("/cards/new"));
+    await act(() => jest.advanceTimersByTimeAsync(50));
+    expect(router.getPathname()).toBe(landing);
   });
 
   it("edits a card from its fatura and lands on Cartões after deleting it", async () => {
@@ -1163,6 +1242,60 @@ describe("aparência route", () => {
     jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
 
     await renderRouter(appRoutes, { initialUrl: "/settings/appearance" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByRole("radio")).not.toBeOnTheScreen();
+  });
+});
+
+describe("menus em teste route", () => {
+  const owner = { ...user, admin: true };
+  const switches: Schemas["FeatureSwitch"][] = [{ feature: "cards", state: "off", changed_at: null }];
+
+  beforeEach(() => jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens from Ajustes for the owner", async () => {
+    mockApi({ "/api/auth/me": owner, "/api/admin/features": switches });
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Menus em teste, Quem vê cada menu" }));
+
+    expect(router.getPathname()).toBe("/settings/menus");
+    expect(await screen.findByRole("radio", { name: "Desligado" })).toBeChecked();
+  });
+
+  it("sends anyone else to Mês without an admin request", async () => {
+    const get = mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
+
+    await waitFor(() => expect(router.getPathname()).toBe("/month"));
+    expect(get).not.toHaveBeenCalledWith("/api/admin/features");
+  });
+
+  it("sends a signed-out person to Entrar", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+    const get = mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
+
+    await waitFor(() => expect(router.getPathname()).toBe("/sign-in"));
+    expect(get).not.toHaveBeenCalledWith("/api/admin/features");
+  });
+
+  it("waits on the skeleton while the session loads", async () => {
+    jest.spyOn(api, "GET").mockReturnValue(new Promise(() => undefined));
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
+
+    expect(screen.getAllByTestId("skeleton", { includeHiddenElements: true })).toHaveLength(3);
+    expect(router.getPathname()).toBe("/settings/menus");
+  });
+
+  it("keeps a deep link behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    mockApi({ "/api/auth/me": owner, "/api/admin/features": switches });
+
+    await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
 
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByRole("radio")).not.toBeOnTheScreen();

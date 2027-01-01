@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 
 import { type BillOfMonth, isSettled, rowCaption } from "@/entities/bill/model";
 import { useMonth } from "@/entities/month/model";
+import { useFeature } from "@/entities/session/model";
 import { BillAmount, BillPayPill, paymentHref } from "@/features/pay-bill/ui";
 import { monthName, nearMonth } from "@/shared/lib/date";
 import { cn } from "@/shared/lib/utils";
@@ -99,6 +100,7 @@ export const BillsCard = ({ month }: { month: string }) => {
   const monthQuery = useMonth(month);
   const [filter, setFilter] = useState<Filter>("Todas");
   const pendingIds = useToastStore((state) => state.pendingIds);
+  const showsCards = useFeature("cards");
 
   if (monthQuery.isError) return null;
   if (!monthQuery.data) return <Skeleton className="h-80" />;
@@ -118,7 +120,14 @@ export const BillsCard = ({ month }: { month: string }) => {
       <SectionHeader
         title="Contas do mês"
         caption={rows.length > 0 ? `${rows.length} contas · ${toPay} a pagar` : "Nada a pagar neste mês"}
-        trailing={<TextLink onPress={() => router.push("/bills")}>Ver todas</TextLink>}
+        trailing={
+          <View className="max-w-3/5 flex-row flex-wrap justify-end gap-x-4 gap-y-6">
+            {showsCards && kept.some((row) => row.is_card) ? (
+              <TextLink onPress={() => router.push("/cards")}>Ver cartões</TextLink>
+            ) : null}
+            <TextLink onPress={() => router.push("/bills")}>Ver todas</TextLink>
+          </View>
+        }
       />
       <View className="flex-row gap-2">
         {FILTER_LABELS.map((label) => (

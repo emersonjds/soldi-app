@@ -43,6 +43,8 @@ const userNamed = (name: string): Schemas["User"] => ({
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 });
 
 const repliesByPath: Record<string, unknown> = {
