@@ -119,11 +119,11 @@ const mockPostSuccess = () =>
     .spyOn(api, "POST")
     .mockResolvedValue({ data: transaction, error: undefined, response: new Response(null, { status: 201 }) });
 
-const renderSheet = async (readyText = "Mercado") => {
+const renderSheet = async (readyText = "Mercado", initialCardId?: string) => {
   const queryClient = createTestQueryClient();
   const onClose = jest.fn();
   const onConvert = jest.fn();
-  await render(<AddTransactionSheet onClose={onClose} onConvert={onConvert} />, {
+  await render(<AddTransactionSheet initialCardId={initialCardId} onClose={onClose} onConvert={onConvert} />, {
     wrapper: createWrapper(queryClient),
   });
   await screen.findByText(readyText);
@@ -270,6 +270,42 @@ describe("AddTransactionSheet", () => {
         note: null,
         card_id: "card-roxinho",
       },
+    });
+  });
+
+  it("opens on the card it was asked for and saves the spend there", async () => {
+    mockGet({ bills: [roxinho] });
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet("Mercado", "card-roxinho");
+
+    expect(await screen.findByRole("radio", { name: "Roxinho" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Diário" })).toBeChecked();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: expect.objectContaining({ kind: "daily", date: TODAY, card_id: "card-roxinho" }),
+    });
+  });
+
+  it.each([
+    ["no card", undefined],
+    ["an unknown card", "card-gone"],
+  ])("stays on Saldo when asked for %s", async (_case, initialCardId) => {
+    mockGet({ bills: [roxinho] });
+    const post = mockPostSuccess();
+    const { user, onClose } = await renderSheet("Mercado", initialCardId);
+
+    expect(await screen.findByRole("radio", { name: "Saldo" })).toBeChecked();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/api/transactions", {
+      body: { amount: "0.05", category_id: "id-Mercado", kind: "daily", date: TODAY, note: null },
     });
   });
 
