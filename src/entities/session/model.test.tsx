@@ -12,9 +12,11 @@ import { useLockStore } from "./lock";
 import {
   homeFor,
   leaveWhenSessionEnds,
+  useAdmin,
   useChangePassword,
   useCompleteOnboarding,
   useDeleteAccount,
+  useFeature,
   useMarkTourSeen,
   useRequestPasswordReset,
   useSession,
@@ -93,6 +95,60 @@ describe("useSession", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(ApiError);
+  });
+});
+
+describe("useFeature and useAdmin", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const readAccess = async (session: Partial<Schemas["User"]>) => {
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    const get = jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: session, error: undefined, response: responseOf(200) });
+    const { result } = await renderHook(
+      () => ({ session: useSession(), cards: useFeature("cards"), admin: useAdmin() }),
+      { wrapper: createWrapper() },
+    );
+    return { get, result };
+  };
+
+  it("follow the account once the session is read", async () => {
+    const { result } = await readAccess({ ...user, admin: true, features: ["cards"] });
+
+    await waitFor(() => expect(result.current).toMatchObject({ cards: true, admin: true }));
+  });
+
+  it("are off while the session loads", async () => {
+    mockedStore.getItemAsync.mockReturnValue(new Promise(() => undefined));
+    const { result } = await renderHook(() => ({ cards: useFeature("cards"), admin: useAdmin() }), {
+      wrapper: createWrapper(),
+    });
+
+    expect(result.current).toEqual({ cards: false, admin: false });
+  });
+
+  it.each([
+    ["for an account without them", user],
+    ["when an older API leaves the fields out", { ...user, admin: undefined, features: undefined }],
+  ])("are off %s", async (_case, session) => {
+    const { result } = await readAccess(session);
+
+    await waitFor(() => expect(result.current.session.isSuccess).toBe(true));
+    expect(result.current).toMatchObject({ cards: false, admin: false });
+  });
+
+  it("turns the feature off after a failed refetch, and on again after a good one", async () => {
+    const { get, result } = await readAccess({ ...user, features: ["cards"] });
+    await waitFor(() => expect(result.current.cards).toBe(true));
+
+    get.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await act(async () => void (await result.current.session.refetch()));
+    await waitFor(() => expect(result.current.cards).toBe(false));
+    expect(result.current.session.data?.name).toBe("Ana");
+
+    await act(async () => void (await result.current.session.refetch()));
+    await waitFor(() => expect(result.current.cards).toBe(true));
   });
 });
 

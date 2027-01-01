@@ -28,6 +28,16 @@ export const useSession = () =>
     retry: false,
   });
 
+export const refetchSession = (queryClient: QueryClient) => queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
+
+/** Off until the session is read, after a failed refetch and when an older API leaves the field out. */
+export const useFeature = (feature: Schemas["Feature"]) => {
+  const session = useSession();
+  return !session.isError && (session.data?.features?.includes(feature) ?? false);
+};
+
+export const useAdmin = () => useSession().data?.admin ?? false;
+
 /** Where a signed-in user lands: onboarding until done, the tour once, then Mês. */
 export const homeFor = (session: Session) => {
   if (!session.onboarded) return "/onboarding";
@@ -71,8 +81,7 @@ export const useCompleteOnboarding = () => {
     mutationFn: async (body: Schemas["Onboarding"]) => dataOrThrow(await api.POST("/api/onboarding", { body })),
     onSuccess: (session) => queryClient.setQueryData(SESSION_QUERY_KEY, session),
     onError: async (error) => {
-      if (error instanceof ApiError && error.status === 409)
-        await queryClient.refetchQueries({ queryKey: SESSION_QUERY_KEY });
+      if (error instanceof ApiError && error.status === 409) await refetchSession(queryClient);
     },
   });
 };
