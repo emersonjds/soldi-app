@@ -110,8 +110,9 @@ export const AddTransactionSheet = ({ initialCardId, onClose, onConvert }: AddTr
   };
 
   const registerCard = () => {
+    if (saving) return;
     form.setValue("cardId", NEW_CARD);
-    router.push("/cards/new");
+    router.navigate({ pathname: "/cards/new", params: { from: "add" } });
   };
 
   /** Repetir and Parcelar are exclusive: one on turns the other off. */

@@ -657,6 +657,26 @@ describe("cartões routes", () => {
     expect(router.getPathname()).toBe("/cards");
   });
 
+  it.each([
+    ["/cards/new", "/reminders-prompt"],
+    ["/cards/new?from=add", "/cards"],
+  ] as const)("offers reminders after a card created at %s only when no draft waits below", async (href, landing) => {
+    mockApi({ "/api/bills": [nubankCard] });
+    jest.spyOn(api, "POST").mockResolvedValue({ data: nubankCard, error: undefined, response: responseOf(201) });
+    const router = await renderRouter(appRoutes, { initialUrl: "/cards" });
+    await screen.findByRole("button", { name: "Novo cartão" });
+    await act(() => navigation.push(href));
+
+    await fireEvent.changeText(await screen.findByLabelText("Nome"), "Nubank");
+    await fireEvent.changeText(screen.getByLabelText("Dia que fecha"), "8");
+    await fireEvent.changeText(screen.getByLabelText("Dia que vence"), "15");
+    await fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(router.getPathname()).not.toBe("/cards/new"));
+    await act(() => jest.advanceTimersByTimeAsync(50));
+    expect(router.getPathname()).toBe(landing);
+  });
+
   it("edits a card from its fatura and lands on Cartões after deleting it", async () => {
     mockApi({ "/api/bills": [nubankCard], "/api/months/{month}/faturas/{card_id}": nubankFatura });
     jest.spyOn(api, "DELETE").mockResolvedValue({ data: undefined, error: undefined, response: responseOf(204) });

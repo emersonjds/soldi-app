@@ -370,16 +370,46 @@ describe("AddTransactionSheet", () => {
     expect(get).not.toHaveBeenCalledWith("/api/months/{month}/faturas/{card_id}", expect.anything());
   });
 
+  it("leaves the card unpicked when the list comes back with more than the new one", async () => {
+    mockGet();
+    jest.spyOn(router, "navigate").mockImplementation(() => undefined);
+    const { user, queryClient } = await renderSheet();
+    await user.press(await screen.findByRole("link", { name: "Pagou no cartão? Cadastrar cartão" }));
+
+    mockGet({ bills: [roxinho, { ...roxinho, id: "b-other", name: "Inter" }] });
+    await act(() => queryClient.invalidateQueries({ queryKey: ["bills"] }));
+
+    expect(await screen.findByRole("radio", { name: "Inter" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Roxinho" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Saldo" })).toBeChecked();
+  });
+
+  it("does not leave for the new card while the purchase is being saved", async () => {
+    mockGet();
+    const navigate = jest.spyOn(router, "navigate").mockImplementation(() => undefined);
+    jest.spyOn(api, "POST").mockReturnValue(new Promise(() => undefined));
+    const { user } = await renderSheet();
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    const link = await screen.findByRole("link", { name: "Pagou no cartão? Cadastrar cartão" });
+
+    void user.press(screen.getByText("Salvar"));
+    await waitFor(() => expect(api.POST).toHaveBeenCalled());
+    await user.press(link);
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("registers a first card from the draft, which stays, and comes back with it selected", async () => {
     mockGet();
-    const push = jest.spyOn(router, "push").mockImplementation(() => undefined);
+    const navigate = jest.spyOn(router, "navigate").mockImplementation(() => undefined);
     const post = mockPostSuccess();
     const { user, onClose, queryClient } = await renderSheet();
     await typeAmount(user, "5");
     await user.press(screen.getByText("Mercado"));
 
     await user.press(await screen.findByRole("link", { name: "Pagou no cartão? Cadastrar cartão" }));
-    expect(push).toHaveBeenCalledWith("/cards/new");
+    expect(navigate).toHaveBeenCalledWith({ pathname: "/cards/new", params: { from: "add" } });
     mockGet({ bills: [roxinho] });
     await act(() => queryClient.invalidateQueries({ queryKey: ["bills"] }));
 
@@ -393,7 +423,7 @@ describe("AddTransactionSheet", () => {
 
   it("stays on Saldo when no card was registered after all", async () => {
     mockGet();
-    jest.spyOn(router, "push").mockImplementation(() => undefined);
+    jest.spyOn(router, "navigate").mockImplementation(() => undefined);
     const post = mockPostSuccess();
     const { user, onClose } = await renderSheet();
     await typeAmount(user, "5");
