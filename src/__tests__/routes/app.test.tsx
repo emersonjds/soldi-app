@@ -592,6 +592,14 @@ describe("lançar route", () => {
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByText("Salvar")).not.toBeOnTheScreen();
   });
+
+  it("selects the card of the cardId param", async () => {
+    mockApi({ "/api/bills": [nubankCard] });
+
+    await renderRouter(appRoutes, { initialUrl: `/add-transaction?cardId=${nubankCard.id}` });
+
+    expect(await screen.findByRole("radio", { name: "Nubank" })).toBeChecked();
+  });
 });
 
 describe("add tab route", () => {

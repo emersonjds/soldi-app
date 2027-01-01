@@ -69,14 +69,22 @@ const SwitchRow = ({
 /** What Lançar hands to the Contas fixas add sheet. */
 export type BillPrefill = { amount: string; categoryId: string };
 
-type AddTransactionSheetProps = { onClose: () => void; onConvert: (prefill: BillPrefill) => void };
+type AddTransactionSheetProps = {
+  initialCardId?: string;
+  onClose: () => void;
+  onConvert: (prefill: BillPrefill) => void;
+};
 
-export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetProps) => {
-  const { form, onSubmit, createTransaction, submitError } = useAddTransactionForm(onClose);
-  const [kind, amountCents, date, mode, every, count, cardId] = useWatch({
+export const AddTransactionSheet = ({ initialCardId, onClose, onConvert }: AddTransactionSheetProps) => {
+  const { form, onSubmit, createTransaction, submitError, payingCardId } = useAddTransactionForm(
+    onClose,
+    initialCardId,
+  );
+  const [kind, amountCents, date, mode, every, count, pickedCardId] = useWatch({
     control: form.control,
     name: ["kind", "amountCents", "date", "mode", "every", "count", "cardId"],
   });
+  const cardId = payingCardId(pickedCardId);
   const [customCount, setCustomCount] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const revealOptions = useRef(false);
