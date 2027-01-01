@@ -779,12 +779,12 @@ describe("calendar day change (SOLM-108)", () => {
   it("moves the open app to the new day's month and reads it again when midnight passes", async () => {
     const getSpy = mockApi({ "/api/months/{month}": monthViewFixture });
     await renderRouter(appRoutes, { initialUrl: "/month" });
-    expect(await screen.findByText("dezembro de 2026")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("dezembro de 2026")).toBeOnTheScreen();
     const reads = monthReads(getSpy);
 
     await act(() => jest.advanceTimersByTimeAsync(3000));
 
-    expect(await screen.findByText("janeiro de 2027")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("janeiro de 2027")).toBeOnTheScreen();
     expect(monthReads(getSpy)).toBeGreaterThan(reads);
   });
 
@@ -824,7 +824,7 @@ describe("month screen", () => {
 
     await renderRouter(appRoutes, { initialUrl: "/month" });
 
-    expect(screen.getByText("novembro de 2026")).toBeOnTheScreen();
+    expect(screen.getByLabelText("novembro de 2026")).toBeOnTheScreen();
     expect(await screen.findByText("Saldo hoje")).toBeOnTheScreen();
     for (const title of ["Contas do mês", "Termômetro do mês", "Lançamentos", "Próximos meses"]) {
       expect(await screen.findByText(title)).toBeOnTheScreen();
@@ -849,7 +849,7 @@ describe("month screen", () => {
 
     await fireEvent.press(await screen.findByRole("button", { name: /mar 2027/ }));
 
-    expect(await screen.findByText("março de 2027")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("março de 2027")).toBeOnTheScreen();
     expect(jest.mocked(Haptics).selectionAsync).toHaveBeenCalledTimes(1);
   });
 
@@ -899,10 +899,10 @@ describe("month screen", () => {
     await renderRouter(appRoutes, { initialUrl: "/month" });
 
     await fireEvent.press(screen.getByLabelText("Mês anterior"));
-    expect(screen.getByText("outubro de 2026")).toBeOnTheScreen();
+    expect(screen.getByLabelText("outubro de 2026")).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText("Próximo mês"));
     await fireEvent.press(screen.getByLabelText("Próximo mês"));
-    expect(screen.getByText("dezembro de 2026")).toBeOnTheScreen();
+    expect(screen.getByLabelText("dezembro de 2026")).toBeOnTheScreen();
     expect(getSpy).toHaveBeenCalledWith("/api/months/{month}", { params: { path: { month: "2026-10" } } });
     expect(getSpy).toHaveBeenCalledWith("/api/months/{month}", { params: { path: { month: "2026-12" } } });
   });
@@ -1068,8 +1068,8 @@ describe("tab bar", () => {
 
     expect(router.getPathname()).toBe("/spending");
     expect(screen.getByRole("header", { name: "Para onde vai" })).toBeOnTheScreen();
-    expect(screen.getAllByText("dezembro de 2026").length).toBeGreaterThan(0);
-    expect(screen.queryByText("novembro de 2026")).not.toBeOnTheScreen();
+    expect(screen.getAllByLabelText("dezembro de 2026").length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("novembro de 2026")).not.toBeOnTheScreen();
   });
 });
 

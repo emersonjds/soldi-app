@@ -8,6 +8,7 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useCategories } from "@/entities/category/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
 import { useCategoryReport } from "@/entities/report/model";
+import { useSettings } from "@/entities/settings/model";
 import { useTransactions } from "@/entities/transaction/model";
 import { isDeposit, TransactionRow } from "@/entities/transaction/ui";
 import type { Schemas } from "@/shared/api/client";
@@ -221,6 +222,7 @@ const MonthReport = ({ month }: { month: string }) => {
 /** Para onde vai: the shared month's spending by category; tap a category to filter its lançamentos. */
 export const SpendingReport = () => {
   const { month, setMonth } = useSelectedMonth();
+  const openingDate = useSettings().data?.opening_date;
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -240,7 +242,7 @@ export const SpendingReport = () => {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColorClassName="accent-brand" />
         }
       >
-        <MonthSwitcher month={month} onChange={setMonth} />
+        <MonthSwitcher month={month} onChange={setMonth} openingDate={openingDate} />
         <MonthReport key={month} month={month} />
       </ScrollView>
     </SafeAreaView>
