@@ -311,7 +311,7 @@ describe("AddTransactionSheet", () => {
   });
 
   it("says what a purchase did to a fatura already settled", async () => {
-    const settled = { ...month, total: "520.00", paid: "520.00" };
+    const settled = { ...month, bills_of_month: [], total: "520.00", paid: "520.00" };
     const get = mockGet({ bills: [roxinho] });
     jest.spyOn(api, "POST").mockResolvedValue({
       data: { ...transaction, card_id: "card-roxinho" },
@@ -329,6 +329,45 @@ describe("AddTransactionSheet", () => {
       expect(useToastStore.getState().toast?.message).toMatch(/^Fatura de .+ passou para R\$\s520,00$/),
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes at once and keeps quiet about a fatura that does not answer", async () => {
+    const get = mockGet({ bills: [roxinho] });
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: { ...transaction, card_id: "card-roxinho" },
+      error: undefined,
+      response: new Response(null, { status: 201 }),
+    });
+    const { user, onClose } = await renderSheet("Mercado", "card-roxinho");
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    get.mockImplementation(() => new Promise(() => undefined));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(useToastStore.getState().toast).toBeNull();
+    await waitFor(() => expect(useToastStore.getState().toast?.message).toBe("Anotado no Roxinho."), {
+      timeout: 3_000,
+    });
+    expect(screen.queryByText("Não foi possível salvar. Tente de novo.")).not.toBeOnTheScreen();
+  });
+
+  it("keeps the toast of parcelas on a card, with no fatura read", async () => {
+    const get = mockGet({ bills: [roxinho] });
+    jest.spyOn(api, "POST").mockResolvedValue({
+      data: { ...transaction, card_id: "card-roxinho" },
+      error: undefined,
+      response: new Response(null, { status: 201 }),
+    });
+    const { user, onClose } = await renderSheet("Mercado", "card-roxinho");
+    await typeAmount(user, "5");
+    await user.press(screen.getByText("Mercado"));
+    await user.press(screen.getByTestId("switch-Parcelar"));
+    await user.press(screen.getByText("Salvar"));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(useToastStore.getState().toast?.message).toBe("2 lançamentos criados");
+    expect(get).not.toHaveBeenCalledWith("/api/months/{month}/faturas/{card_id}", expect.anything());
   });
 
   it("registers a first card from the draft, which stays, and comes back with it selected", async () => {
