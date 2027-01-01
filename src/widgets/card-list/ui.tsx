@@ -5,6 +5,7 @@ import { CreditCard, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { BankMark } from "@/entities/bill/bank-mark";
 import { faturaStatus } from "@/entities/bill/fatura";
 import { type BillOfMonth, type Card, isScheduled, rowCaption, useCards } from "@/entities/bill/model";
 import { faturaQuery } from "@/entities/bill/queries";
@@ -18,7 +19,6 @@ import { BillAmount } from "@/features/pay-bill/ui";
 import { formatBRL } from "@/shared/lib/format-brl";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { CategoryIcon } from "@/shared/ui/category-icon";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Icon } from "@/shared/ui/icon";
@@ -26,6 +26,7 @@ import { Money } from "@/shared/ui/money";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Text } from "@/shared/ui/text";
 
+import { CardFace } from "./card-face";
 import { byDateThenName, type CardRow, cardMonths, cardRow, type Fatura } from "./card-row";
 
 type CardItem = { card: Card; row?: BillOfMonth; loaded: boolean };
@@ -81,7 +82,7 @@ const MonthCardRow = ({ item: { card, row, loaded }, month, first, last }: Month
         last && "rounded-b-card border-b",
       )}
     >
-      <CategoryIcon size={40} icon="credit-card" color="" />
+      <BankMark name={card.name} />
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={2} className="text-body-md font-semibold text-foreground">
           {card.name}
@@ -237,38 +238,21 @@ const FaturaRow = ({ row, onRetry }: { row: CardRow & { loading: boolean }; onRe
   const details = [row.until, ...row.notes];
   return (
     <View className="mb-3 gap-3 rounded-card border border-border bg-card p-4">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={row.label}
-        accessibilityHint={details.join(". ")}
+      <CardFace
+        row={row}
+        hint={details.join(". ")}
         onPress={() => router.push({ pathname: "/cards/[id]", params: { id, month: row.bill.due_date.slice(0, 7) } })}
-        className="min-h-11 flex-row items-start gap-3 rounded-xl active:bg-muted"
-      >
-        <CategoryIcon size={40} icon="credit-card" color="" />
-        <View className="flex-1 gap-1">
-          <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
-            <Text numberOfLines={2} className="shrink text-body-lg font-semibold text-foreground">
-              {name}
-            </Text>
-            {row.amount === undefined ? (
-              <Text accessibilityLabel="valor indisponível" className="text-headline-md font-bold text-foreground">
-                —
-              </Text>
-            ) : (
-              <Money size="card" amount={row.amount} />
-            )}
-          </View>
-          <Text className="text-body-md text-foreground">{row.when}</Text>
-          {row.gathering ? <Text className="text-body-md text-muted-foreground">{row.gathering}</Text> : null}
-          {details.map((line) => (
-            <Text key={line} className="text-body-md text-muted-foreground">
-              {line}
-            </Text>
-          ))}
-        </View>
-      </Pressable>
+      />
+      <View className="gap-1">
+        {row.gathering ? <Text className="text-body-md text-muted-foreground">{row.gathering}</Text> : null}
+        {details.map((line) => (
+          <Text key={line} className="text-body-md text-muted-foreground">
+            {line}
+          </Text>
+        ))}
+      </View>
       {credit_limit ? (
-        <Text className="pl-13 text-caption text-muted-foreground">{`Limite ${formatBRL(credit_limit)}`}</Text>
+        <Text className="text-caption text-muted-foreground">{`Limite ${formatBRL(credit_limit)}`}</Text>
       ) : null}
       {row.incomplete && !row.loading ? (
         <Button
