@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 
 import { useReplanOnForeground } from "@/entities/bill/reminder-service";
+import { useCurrentDay } from "@/entities/month/current-day";
 import { useLockStore } from "@/entities/session/lock";
 import { useRelockOnResume } from "@/features/biometric-unlock/model";
 import { BiometricLockScreen } from "@/features/biometric-unlock/ui";
@@ -27,9 +28,11 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   useRelockOnResume();
   useReplanOnForeground();
+  const day = useCurrentDay();
   if (locked) return <BiometricLockScreen />;
   return (
     <Tabs
+      key={day}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: String(brand),

@@ -11,8 +11,13 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 ### Changed
 - In Contas do mês, an unpaid conta opens its month and a paid one opens its payment; Editar conta is inside the month (SOLM-106).
 - Deleting a whole conta says it leaves every month (SOLM-106).
+- A conta or fatura counts as paid once its day comes: no Não paga, Atrasada or vencidas, and nothing to confirm. Before its day it can still be paid or undone (SOLM-107).
+- A fatura says how much was paid and what goes to the next one; deleting its payment says where the amount went (SOLM-107).
+- A purchase entered on a past fatura says the new total of that fatura (SOLM-107).
+- In Contas fixas, a screen reader now hears when the conta settles or that it is out of the month (SOLM-107).
 
 ### Fixed
+- The app moves to the new day when it stays open past midnight, once no screen is open over the tabs (SOLM-108).
 - A conta deleted from a month no longer shows or counts in Contas do mês; it waits behind a closed line (SOLM-106).
 - Leaving the app right after a delete no longer loses it: it is sent at once, and Desfazer goes with it (SOLM-106).
 

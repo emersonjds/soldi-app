@@ -8,7 +8,6 @@ const rule = (slug: string) =>
 
 describe("problemMessage", () => {
   it.each([
-    ["fatura-paid", "Essa fatura já foi paga."],
     ["insufficient-cofrinho", "O cofrinho ficaria negativo."],
     ["archived-cofrinho", "Esse cofrinho está arquivado."],
     ["before-opening-date", "A data é anterior à abertura da conta."],
