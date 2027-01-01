@@ -8,6 +8,9 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 - A conta can be deleted from one month only, paid or not, with Desfazer; the other months do not change (SOLM-106).
 - A deleted conta can still be paid later, on the day it was paid, or put back while its due day is ahead (SOLM-106).
 - The owner chooses who sees each menu under test, in Ajustes, Menus em teste; a change reaches the others when they open or return to the app (SOLM-109).
+- Cartões, behind its menu under test: each card says how much leaves the Saldo, on which day, and until when purchases still join; Lançar compra opens Lançar with that card chosen (SOLM-110).
+- A card can keep an optional limit, a reminder only, in the same menu under test; Mês links to Cartões when the month has a fatura (SOLM-110).
+- Editar cartão says that new days also apply to purchases already noted and can change past faturas and the Saldo (SOLM-110).
 
 ### Changed
 - In Contas do mês, an unpaid conta opens its month and a paid one opens its payment; Editar conta is inside the month (SOLM-106).
