@@ -39,11 +39,8 @@ const writeSession = async (
   queryClient.setQueryData<Session | null>(SESSION_QUERY_KEY, next);
 };
 
-/** Off until the session is read, after a failed refetch and when an older API leaves the field out. */
-export const useFeature = (feature: Schemas["Feature"]) => {
-  const session = useSession();
-  return !session.isError && (session.data?.features?.includes(feature) ?? false);
-};
+/** Off until the session is read, once it ends and when an older API leaves the field out. */
+export const useFeature = (feature: Schemas["Feature"]) => useSession().data?.features?.includes(feature) ?? false;
 
 export const useAdmin = () => useSession().data?.admin ?? false;
 

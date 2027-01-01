@@ -151,7 +151,12 @@ describe("useFeature and useAdmin", () => {
       .spyOn(api, "GET")
       .mockResolvedValue({ data: session, error: undefined, response: responseOf(200) });
     const { result } = await renderHook(
-      () => ({ session: useSession(), cards: useFeature("cards"), admin: useAdmin() }),
+      () => ({
+        session: useSession(),
+        failed: useSession().isError,
+        cards: useFeature("cards"),
+        admin: useAdmin(),
+      }),
       { wrapper: createWrapper() },
     );
     return { get, result };
@@ -182,17 +187,19 @@ describe("useFeature and useAdmin", () => {
     expect(result.current).toMatchObject({ cards: false, admin: false });
   });
 
-  it("turns the feature off after a failed refetch, and on again after a good one", async () => {
+  it("keep the last known answer after a failed refetch, and follow the next good one", async () => {
     const { get, result } = await readAccess({ ...user, features: ["cards"] });
     await waitFor(() => expect(result.current.cards).toBe(true));
 
     get.mockRejectedValueOnce(new TypeError("Network request failed"));
     await act(async () => void (await result.current.session.refetch()));
-    await waitFor(() => expect(result.current.cards).toBe(false));
-    expect(result.current.session.data?.name).toBe("Ana");
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    expect(result.current.cards).toBe(true);
 
+    get.mockResolvedValueOnce({ data: undefined, error: undefined, response: responseOf(401) });
     await act(async () => void (await result.current.session.refetch()));
-    await waitFor(() => expect(result.current.cards).toBe(true));
+    await waitFor(() => expect(result.current.session.data).toBeNull());
+    expect(result.current.cards).toBe(false);
   });
 });
 
