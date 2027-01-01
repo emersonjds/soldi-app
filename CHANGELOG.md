@@ -11,6 +11,7 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 - Cartões, behind its menu under test: each card says how much leaves the Saldo, on which day, and until when purchases still join; Lançar compra opens Lançar with that card chosen (SOLM-110).
 - A card can keep an optional limit, a reminder only, in the same menu under test; Mês links to Cartões when the month has a fatura (SOLM-110).
 - Editar cartão says that new days also apply to purchases already noted and can change past faturas and the Saldo (SOLM-110).
+- A purchase on a card says which fatura it joined, the new total and the day it leaves the Saldo; without a card, Lançar offers Cadastrar cartão and keeps what was typed (SOLM-105).
 
 ### Changed
 - In Contas do mês, an unpaid conta opens its month and a paid one opens its payment; Editar conta is inside the month (SOLM-106).
