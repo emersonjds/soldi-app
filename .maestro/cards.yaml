@@ -33,6 +33,7 @@ name: Cartões
 # One tap pays, the line under the total flips to Paga and the toast offers Desfazer, which reopens it.
 - tapOn: Pagar fatura
 - assertVisible: Fatura paga
+- assertVisible: Ajustar valor pago
 - takeScreenshot: cards
 - tapOn: Desfazer
 - assertVisible: "Entra dia ../.."
