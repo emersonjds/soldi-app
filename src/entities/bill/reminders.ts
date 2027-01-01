@@ -30,9 +30,12 @@ const reminderOf = (rows: BillOfMonth[], date: Date, timing: ReminderTiming): Re
       body: `${formatBRL(row.amount)} · Toque para ver`,
       url: `/cards/${row.bill_id}`,
     };
+  const title = `${when} vence: ${row.name}`;
+  // D72: by the due day the server has settled the conta, and the pay sheet no longer finds it.
+  if (timing === "due-day") return { date, title, body: `${formatBRL(row.amount)} · Toque para ver`, url: "/bills" };
   return {
     date,
-    title: `${when} vence: ${row.name}`,
+    title,
     body: `${formatBRL(row.amount)} · Toque para pagar`,
     url: `/bills/${row.bill_id}/pay?month=${row.due_date.slice(0, 7)}`,
   };

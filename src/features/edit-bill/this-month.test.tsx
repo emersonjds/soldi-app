@@ -141,7 +141,7 @@ describe("ThisMonth", () => {
   });
 
   it("acts on the asked month, not on the one open on Mês", async () => {
-    const { user } = await renderSection({ due_date: "2026-10-10", overdue: true }, "2026-10");
+    const { user } = await renderSection({ due_date: "2026-10-10" }, "2026-10");
 
     expect(await screen.findByText("Só em outubro")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Pagar em outra data ou valor" }));
@@ -209,21 +209,28 @@ describe("ThisMonth", () => {
     expect(remove).toHaveBeenCalledWith(...deleteOf);
   });
 
-  it("puts a removed month back on its due day with its own amount, and Desfazer removes it again", async () => {
-    jest.useFakeTimers({ now: new Date(2026, 10, 10, 12) });
-    const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
-    const { user, onClose } = await renderSection({ skipped: true, adjusted: true, amount: "150.00" });
+  it.each([
+    [9, true],
+    [10, false],
+  ])(
+    "puts a removed month back with its own amount, and offers Desfazer only before its day, on day %i",
+    async (day, undoable) => {
+      jest.useFakeTimers({ now: new Date(2026, 10, day, 12) });
+      const put = jest.spyOn(api, "PUT").mockResolvedValue(noContent);
+      const { user, onClose } = await renderSection({ skipped: true, adjusted: true, amount: "150.00" });
 
-    await user.press(await screen.findByRole("button", { name: "Colocar de volta" }));
+      await user.press(await screen.findByRole("button", { name: "Colocar de volta" }));
 
-    expect(onClose).toHaveBeenCalled();
-    expect(put).toHaveBeenCalledWith(...putOf({ amount: "150.00", skipped: false }));
-    expect(currentToast()?.message).toBe("Luz voltou para novembro");
+      expect(onClose).toHaveBeenCalled();
+      expect(put).toHaveBeenCalledWith(...putOf({ amount: "150.00", skipped: false }));
+      expect(currentToast()?.message).toBe("Luz voltou para novembro");
+      expect(currentToast()?.onUndo !== undefined).toBe(undoable);
 
-    await act(async () => currentToast()?.onUndo?.());
+      await act(async () => currentToast()?.onUndo?.());
 
-    expect(put).toHaveBeenLastCalledWith(...putOf({ amount: "150.00", skipped: true }));
-  });
+      expect(put).toHaveBeenLastCalledWith(...putOf({ amount: "150.00", skipped: undoable }));
+    },
+  );
 
   it("offers no Colocar de volta once the due day has passed", async () => {
     jest.useFakeTimers({ now: new Date(2026, 10, 11, 12) });

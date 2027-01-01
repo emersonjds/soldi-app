@@ -4,12 +4,12 @@ import { CreditCard, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { faturaDates, faturaStatus } from "@/entities/bill/fatura";
-import { type BillOfMonth, type Card, useCards } from "@/entities/bill/model";
+import { faturaStatus } from "@/entities/bill/fatura";
+import { type BillOfMonth, type Card, rowCaption, useCards } from "@/entities/bill/model";
 import { FaturaStatusPill } from "@/entities/bill/ui";
 import { useMonth } from "@/entities/month/model";
 import { useSelectedMonth } from "@/entities/month/selected-month";
-import { todayISO } from "@/shared/lib/date";
+import { BillAmount } from "@/features/pay-bill/ui";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { CategoryIcon } from "@/shared/ui/category-icon";
@@ -28,11 +28,15 @@ type CardRowProps = { item: CardItem; month: string; first: boolean; last: boole
 
 /** One segment of the frame's list card; the whole row opens the card's fatura of `month`. */
 const CardRow = ({ item: { card, row, loaded }, month, first, last }: CardRowProps) => {
-  const status = faturaStatus(row, faturaDates(month, card.closing_day, card.due_day).closes, todayISO());
+  const status = faturaStatus(row);
+  const caption = row?.skipped ? rowCaption(row, month) : `Fecha dia ${card.closing_day} · entra dia ${card.due_day}`;
+  const amount = (
+    <Money amount={row?.amount ?? "0.00"} tone={row?.skipped ? "muted" : "neutral"} struck={row?.skipped} />
+  );
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={loaded ? `${card.name}, fatura ${status.toLowerCase()}` : card.name}
+      accessibilityLabel={loaded ? `${card.name}, ${status ? `fatura ${status.toLowerCase()}` : caption}` : card.name}
       onPress={() => router.push({ pathname: "/cards/[id]", params: { id: card.id, month } })}
       className={cn(
         "min-h-11 flex-row items-center gap-3 border-x border-t border-border bg-card px-4 py-3 active:bg-muted",
@@ -45,14 +49,18 @@ const CardRow = ({ item: { card, row, loaded }, month, first, last }: CardRowPro
         <Text numberOfLines={2} className="text-body-md font-semibold text-foreground">
           {card.name}
         </Text>
-        <Text className="text-caption text-muted-foreground">
-          {`Fecha dia ${card.closing_day} · vence dia ${card.due_day}`}
-        </Text>
+        <Text className="text-caption text-muted-foreground">{caption}</Text>
       </View>
       {loaded ? (
         <View className="items-end gap-1">
-          <Money amount={row?.amount ?? "0.00"} />
-          <FaturaStatusPill status={status} />
+          {row ? (
+            <BillAmount row={row} name={card.name}>
+              {amount}
+            </BillAmount>
+          ) : (
+            amount
+          )}
+          {status ? <FaturaStatusPill status={status} /> : null}
         </View>
       ) : null}
     </Pressable>

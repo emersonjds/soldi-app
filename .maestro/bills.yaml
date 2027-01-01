@@ -112,8 +112,8 @@ name: Contas fixas
 - assertVisible: Editar Internet
 # Fixed bill: one tap pays, the pill flips to Pago and back.
 - tapOn: Pagar Internet
-- assertVisible: "Pago, Internet: não paguei"
-- tapOn: "Pago, Internet: não paguei"
+- assertVisible: "Pago, Internet: desfazer pagamento"
+- tapOn: "Pago, Internet: desfazer pagamento"
 - assertVisible: Pagar Internet
 # SOLM-64: the month's summary and the Ativas/Pausadas filter.
 - assertVisible: "pagas de R\\$.*"
@@ -135,7 +135,7 @@ name: Contas fixas
 - tapOn: Editar Internet
 - tapOn: "Excluir só de .*"
 - assertVisible: "Internet saiu de .*"
-- assertVisible: Fora do saldo
+- assertVisible: "Fora do saldo de .*"
 - tapOn: Desfazer
 - assertVisible: Pagar Internet
 # Pay a fixed bill with another amount: the bill keeps its own.
@@ -146,7 +146,7 @@ name: Contas fixas
 - assertVisible: R\$.99,90
 - tapOn:
     id: pay-amount-submit
-- assertVisible: "Pago, Internet: não paguei"
+- assertVisible: "Pago, Internet: desfazer pagamento"
 # SOLM-62: Excluir behind an undo toast.
 - tapOn: Editar Internet
 - scrollUntilVisible:

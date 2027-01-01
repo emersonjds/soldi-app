@@ -128,8 +128,9 @@ describe("BillList", () => {
     expect(screen.getByRole("button", { name: "Pagar Academia" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Pagar Streaming" })).not.toBeOnTheScreen();
     expect(screen.getByText("Pausada")).toBeOnTheScreen();
-    expect(screen.getByText("vence dia 05")).toBeOnTheScreen();
-    expect(screen.getByText("vence dia 10 · valor variável")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 5 · entra sozinha")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 20")).toBeOnTheScreen();
+    expect(screen.getByText("Dia 10 · entra sozinha · valor variável")).toBeOnTheScreen();
     expect(screen.getByText(/^≈ R\$\s120,00$/)).toBeOnTheScreen();
     expect(screen.getByText(/^R\$\s1\.500,00$/)).toBeOnTheScreen();
     expect(
@@ -224,12 +225,13 @@ describe("BillList", () => {
   });
 
   it("sums the month's rows in cents: paid of total, the share paid and what is left, skipped rows out", async () => {
+    useSelectedMonth.getState().setMonth("2099-01");
     mockApi({
       month: monthOf([
-        rowOf(rent, { paid: true }),
-        rowOf(internet, { amount: "0.10", overdue: true }),
-        rowOf(streaming, { amount: "0.20" }),
-        rowOf(gym, { skipped: true }),
+        rowOf(rent, { due_date: "2099-01-05", paid: true }),
+        rowOf(internet, { due_date: "2099-01-10", amount: "0.10" }),
+        rowOf(streaming, { due_date: "2099-01-20", amount: "0.20" }),
+        rowOf(gym, { due_date: "2099-01-01", skipped: true }),
       ]),
     });
     await renderList();
@@ -239,6 +241,32 @@ describe("BillList", () => {
     expect(screen.getByText("Pago (99%)")).toBeOnTheScreen();
     expect(screen.getByText(/^Falta R\$\s0,30$/)).toBeOnTheScreen();
     expect(screen.getByText("Próximo vencimento: Internet, dia 10")).toBeOnTheScreen();
+  });
+
+  it("opens the payment of a settled row and the pay sheet of a removed one from their amounts", async () => {
+    useSelectedMonth.getState().setMonth("2020-01");
+    const payment = { paid: true, payment_date: "2020-01-05", transaction_id: "tx-rent" };
+    mockApi({
+      bills: [rent, internet],
+      month: monthOf([
+        rowOf(rent, { due_date: "2020-01-05", ...payment }),
+        rowOf(internet, { due_date: "2020-01-10", skipped: true }),
+      ]),
+    });
+    const user = await renderList();
+
+    expect(await screen.findByText("Pago dia 5")).toBeOnTheScreen();
+    expect(screen.getByText(/^R\$\s120,00$/)).toHaveProp("className", expect.stringContaining("line-through"));
+    await user.press(screen.getByRole("button", { name: /ajustar valor pago de Aluguel$/ }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/transaction/[id]",
+      params: { id: "tx-rent", month: "2020-01" },
+    });
+    await user.press(screen.getByRole("button", { name: "Abrir Internet de janeiro" }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: "/bills/[id]/pay",
+      params: { id: internet.id, month: "2020-01" },
+    });
   });
 
   it("reads a paid conta as removed while its payment's delete waits, and as paid again on Desfazer", async () => {
@@ -254,14 +282,15 @@ describe("BillList", () => {
     await act(() => setPending(["tx-rent"], true));
 
     expect(screen.getByRole("button", { name: "Editar Aluguel" })).toBeOnTheScreen();
-    expect(screen.getByText("Fora do saldo")).toBeOnTheScreen();
-    expect(screen.getByText("vence dia 05")).toBeOnTheScreen();
+    expect(screen.getByText(/^Fora do saldo de /)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /^Editar /, value: { text: /^Fora do saldo de / } })).toBeOnTheScreen();
+    expect(screen.getByText(/^R\$\s1\.500,00$/)).toHaveProp("className", expect.stringContaining("line-through"));
     expect(screen.getByText(/^pagas de R\$\s120,00$/)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /^(Pago|Pagar|Desfazer pagamento).*Aluguel/ })).not.toBeOnTheScreen();
 
     await act(() => setPending(["tx-rent"], false));
 
-    expect(screen.queryByText("Fora do saldo")).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Fora do saldo/)).not.toBeOnTheScreen();
     expect(screen.getByText(/^pagas de R\$\s1\.620,00$/)).toBeOnTheScreen();
   });
 
@@ -280,7 +309,7 @@ describe("BillList", () => {
     await renderList();
 
     expect(await screen.findByText("Marcada para 04/01")).toBeOnTheScreen();
-    expect(screen.getByText("Paga em 02/01/2026")).toBeOnTheScreen();
+    expect(screen.getByText("Paga em 02/01/2026 · valor variável")).toBeOnTheScreen();
     expect(screen.getByText("Parcela 3 de 10 · até ago 2099 · Marcada para 04/01")).toBeOnTheScreen();
     expect(screen.getByText("Pago (7%)")).toBeOnTheScreen();
     expect(screen.getByText(/^Falta R\$\s1\.600,00$/)).toBeOnTheScreen();
@@ -322,8 +351,8 @@ describe("BillList", () => {
   it("leaves out the next due line on a past month", async () => {
     const lastMonth = addMonths(currentMonth, -1);
     useSelectedMonth.getState().setMonth(lastMonth);
-    const lateRow = rowOf(rent, { due_date: `${lastMonth}-05`, overdue: true });
-    mockApi({ bills: [rent], month: { ...monthOf([lateRow]), month: lastMonth } });
+    const pastRow = rowOf(rent, { due_date: `${lastMonth}-05` });
+    mockApi({ bills: [rent], month: { ...monthOf([pastRow]), month: lastMonth } });
     await renderList();
 
     expect(await screen.findByText("Pago (0%)")).toBeOnTheScreen();
@@ -383,8 +412,8 @@ describe("BillList", () => {
     });
     await renderList();
 
-    expect(await screen.findByText("Parcela 3 de 10 · até mar 2027")).toBeOnTheScreen();
-    expect(screen.getByText("Parcela 4 de 4 · até dez 2026")).toBeOnTheScreen();
+    expect(await screen.findByText(/^Parcela 3 de 10 · até mar 2027 · Dia 5/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Parcela 4 de 4 · até dez 2026 · Dia 7/)).toBeOnTheScreen();
   });
 
   it("refetches bills and month on pull to refresh", async () => {

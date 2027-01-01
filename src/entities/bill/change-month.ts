@@ -1,7 +1,7 @@
 import { useRef } from "react";
 
 import { problemMessage } from "@/shared/api/problem-message";
-import { monthName } from "@/shared/lib/date";
+import { monthName, todayISO } from "@/shared/lib/date";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { type BillOfMonth, type MonthState, monthStateOf, useBills, useSetBillMonth } from "./model";
@@ -26,24 +26,30 @@ export const useChangeMonth = (row: BillOfMonth, onClose: () => void) => {
     showToast({ message: problemMessage(error, failure), tone: "error" }),
   );
   const restore = () => setMonth.mutate({ ...target, normal, ...monthStateOf(row), failure: UNDO_FAILED });
-  const change = (next: MonthState, message: string, failure?: string) => {
+  const change = (next: MonthState, message: string, failure?: string, undoable = true) => {
     if (sent.current) return;
     sent.current = true;
     onClose();
     setMonth.mutate({ ...target, normal, ...next, failure });
-    showToast({ message, onUndo: restore });
+    showToast({ message, onUndo: undoable ? restore : undefined });
   };
   return {
     normal,
     isPending: setMonth.isPending,
     change,
-    restore,
     remove: () =>
       change(
         { amount: own, skipped: true },
         `${row.installment ? `Parcela ${row.installment}` : row.name} saiu de ${mes}`,
         REMOVE_FAILED,
       ),
-    putBack: () => change({ amount: own, skipped: false }, `${row.name} voltou para ${mes}`, PUT_BACK_FAILED),
+    // On its due day the conta settles at once, and the API takes no month of a settled one.
+    putBack: () =>
+      change(
+        { amount: own, skipped: false },
+        `${row.name} voltou para ${mes}`,
+        PUT_BACK_FAILED,
+        row.due_date > todayISO(),
+      ),
   };
 };

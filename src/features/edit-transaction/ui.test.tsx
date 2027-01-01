@@ -62,6 +62,8 @@ const roxinho: Schemas["Bill"] = {
   variable: true,
 };
 
+const unpaidFatura = { month: MONTH, total: "520.00", paid: "0.00" };
+
 let bills: Schemas["Bill"][] = [];
 let listedCategories: Schemas["Category"][] | "pending" = categories;
 
@@ -70,6 +72,7 @@ const mockGet = (rows: Schemas["Transaction"][] | Error | "pending" = [groceries
     if (path === "/api/categories")
       return listedCategories === "pending" ? new Promise(() => undefined) : ok(listedCategories);
     if (path === "/api/bills") return ok(bills);
+    if (path === "/api/months/{month}/faturas/{card_id}") return ok(unpaidFatura);
     if (rows === "pending") return new Promise(() => undefined);
     if (rows instanceof Error) return Promise.reject(rows);
     return ok(rows);
@@ -350,6 +353,42 @@ describe("EditTransactionSheet", () => {
       "/api/transactions/{id}",
       expect.objectContaining({ body: expect.objectContaining({ card_id: "card-roxinho" }) }),
     );
+  });
+
+  describe("on a settled fatura", () => {
+    const purchase = { ...groceries, card_id: "card-roxinho" };
+    const settled = { month: MONTH, total: "520.00", paid: "520.00" };
+    const passed = /^Fatura de .+ passou para R\$\s520,00$/;
+
+    const openPurchase = async () => {
+      bills = [roxinho];
+      const sheet = await renderSheet(purchase);
+      await screen.findByText("Roxinho");
+      jest.spyOn(api, "GET").mockImplementation((path) => ok(path === "/api/bills" ? bills : settled));
+      return sheet;
+    };
+
+    it("says the new total once the purchase is edited", async () => {
+      jest.spyOn(api, "PATCH").mockReturnValue(ok({ ...purchase, amount: "200.00" }));
+      const { user } = await openPurchase();
+      await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => expect(useToastStore.getState().toast?.message).toMatch(passed));
+    });
+
+    it("says the new total once the deferred delete is sent", async () => {
+      jest
+        .spyOn(api, "DELETE")
+        .mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) });
+      const { user } = await openPurchase();
+      await user.press(screen.getByRole("button", { name: "Excluir" }));
+      expect(useToastStore.getState().toast?.message).toBe("Lançamento excluído");
+      const { toast } = useToastStore.getState();
+      useToastStore.setState({ toast: null });
+      await act(async () => toast?.onExpire?.());
+
+      await waitFor(() => expect(useToastStore.getState().toast?.message).toMatch(passed));
+    });
   });
 
   it("takes the card off with null and leaves an unchanged card out", async () => {
