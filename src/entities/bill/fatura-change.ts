@@ -47,18 +47,27 @@ export const useFaturaChange = () => {
     return { card, due: faturaDue(purchase.date, card.closing_day, card.due_day) };
   };
 
-  const readFatura = ({ card, due }: Target) =>
-    client.fetchQuery({ ...faturaQuery(due.slice(0, 7), card.id), retry: false });
+  /** A read already in flight may predate the save, and `fetchQuery` would join it. */
+  const readFatura = async ({ card, due }: Target) => {
+    const query = faturaQuery(due.slice(0, 7), card.id);
+    await client.cancelQueries({ queryKey: query.queryKey });
+    return client.fetchQuery({ ...query, retry: false });
+  };
+
+  const readMonth = async (month: string) => {
+    const query = monthQuery(month);
+    await client.cancelQueries({ queryKey: query.queryKey, exact: true });
+    return client.fetchQuery({ ...query, retry: false });
+  };
 
   /** D71: one sentence for a purchase just added; nothing off a card. */
   const joined = async (purchase: Purchase) => {
     const target = faturaOf(purchase);
     if (!target) return;
     const { card, due } = target;
-    const [fatura, view] = await Promise.all([
-      inTime(readFatura(target)),
-      inTime(client.fetchQuery({ ...monthQuery(due.slice(0, 7)), retry: false })),
-    ]);
+    const [fatura, view] = await Promise.all([inTime(readFatura(target)), inTime(readMonth(due.slice(0, 7)))]);
+    const signedOut = !client.getQueryData(billsQuery.queryKey);
+    if (signedOut) return;
     const today = todayISO();
     const settled = fatura && settledTotal(fatura, due);
     const row = view?.bills_of_month.find(({ bill_id, due_date }) => bill_id === card.id && due_date === due);

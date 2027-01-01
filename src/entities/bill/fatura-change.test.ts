@@ -1,11 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
 
+import { monthQuery } from "@/entities/month/@x/bill";
 import { api, type Schemas } from "@/shared/api/client";
 import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { useFaturaChange } from "./fatura-change";
-import { billsQuery } from "./queries";
+import { billsQuery, faturaQuery } from "./queries";
 
 const nubank: Schemas["Bill"] = {
   id: "card-nubank",
@@ -59,6 +60,27 @@ describe("useFaturaChange", () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
     useToastStore.setState({ toast: null });
+  });
+
+  it("says nothing once the session's data is gone", async () => {
+    const { join, queryClient, get } = await setup({});
+    get.mockImplementation(() => {
+      queryClient.clear();
+      return Promise.reject(new TypeError("Network request failed"));
+    });
+    await join(purchase({ date: "2026-11-20" }));
+    expect(message()).toBeUndefined();
+  });
+
+  it("reads the fatura again instead of joining a read that began before the save", async () => {
+    const { join, queryClient, get } = await setup({ "2026-12": { total: "200.00", paid: "0.00" } });
+    const answer = get.getMockImplementation();
+    get.mockImplementation(() => new Promise(() => undefined));
+    void queryClient.fetchQuery(faturaQuery("2026-12", nubank.id)).catch(() => undefined);
+    void queryClient.fetchQuery(monthQuery("2026-12")).catch(() => undefined);
+    if (answer) get.mockImplementation(answer);
+    await join(purchase({ date: "2026-11-20" }));
+    expect(message()).toContain("Fatura de dezembro: R$ 200,00.");
   });
 
   it("says the new total of a settled fatura an edit moved", async () => {
