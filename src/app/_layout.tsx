@@ -1,3 +1,4 @@
+import { NavigationBar } from "expo-navigation-bar";
 import { DefaultTheme, Redirect, Stack, ThemeProvider, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCSSVariable, useUniwind } from "uniwind";
@@ -31,6 +32,7 @@ const OnboardingGate = () => {
 
 export default function RootLayout() {
   const { theme } = useUniwind();
+  const systemBarContent = theme === "dark" ? "light" : "dark";
   const [primary, background, card, text, border, notification] = useCSSVariable([
     "--color-primary",
     "--color-background",
@@ -62,9 +64,10 @@ export default function RootLayout() {
     <>
       <AppProviders>
         <StatusBar style="auto" />
+        <NavigationBar style={systemBarContent} />
         <ThemeProvider value={navigationTheme}>
           <OnboardingGate />
-          <Stack screenOptions={{ headerShown: false, statusBarStyle: theme === "dark" ? "light" : "dark" }}>
+          <Stack screenOptions={{ headerShown: false, statusBarStyle: systemBarContent }}>
             <Stack.Screen name="account" options={{ ...nativeHeader, title: "Minha conta" }} />
             <Stack.Screen name="account/change-password" options={FORM_SHEET} />
             <Stack.Screen name="account/delete" options={FORM_SHEET} />
