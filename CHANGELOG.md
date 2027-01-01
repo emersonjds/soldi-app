@@ -13,6 +13,8 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 - Editar cartão says that new days also apply to purchases already noted and can change past faturas and the Saldo (SOLM-110).
 - A purchase on a card says which fatura it joined, the new total and the day it leaves the Saldo; without a card, Lançar offers Cadastrar cartão and keeps what was typed (SOLM-105).
 - On Mês and Para onde vai, the year beside the month name opens a list of years, back to the opening one (SOLM-112).
+- On Cartões, behind its menu under test, each card looks like a credit card in its bank's color, and can keep an optional Bandeira, shown on the card (SOLM-113).
+- The bank's color and initial mark each card in Pagar com, and its fatura in Lançamentos and Contas do mês (SOLM-113).
 
 ### Changed
 - In Contas do mês, an unpaid conta opens its month and a paid one opens its payment; Editar conta is inside the month (SOLM-106).
