@@ -3617,6 +3617,7 @@ export interface components {
             due_day: number;
             category_id?: string | null;
             closing_day?: number | null;
+            credit_limit?: string | null;
             installments?: number | null;
             last_month?: string | null;
             variable?: boolean;
@@ -3627,6 +3628,7 @@ export interface components {
             due_day?: number | null;
             category_id?: string | null;
             closing_day?: number | null;
+            credit_limit?: string | null;
             installments?: number | null;
             last_month?: string | null;
             active?: boolean | null;
@@ -3651,6 +3653,7 @@ export interface components {
             due_day: number;
             active: boolean;
             closing_day?: number | null;
+            credit_limit?: string | null;
             last_month?: string | null;
             installments?: number | null;
             variable: boolean;
