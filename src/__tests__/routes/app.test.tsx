@@ -38,6 +38,7 @@ import OnboardingScreen from "@/app/onboarding";
 import RemindersPromptScreen from "@/app/reminders-prompt";
 import AppearanceScreen from "@/app/settings/appearance";
 import EraseTransactionsScreen from "@/app/settings/erase-transactions";
+import MenusScreen from "@/app/settings/menus";
 import ThermometerScreen from "@/app/thermometer";
 import TourScreen from "@/app/tour";
 import EditTransactionScreen from "@/app/transaction/[id]";
@@ -236,6 +237,7 @@ const appRoutes = {
   onboarding: OnboardingScreen,
   "settings/appearance": AppearanceScreen,
   "settings/erase-transactions": EraseTransactionsScreen,
+  "settings/menus": MenusScreen,
   thermometer: ThermometerScreen,
   tour: TourScreen,
   transactions: TransactionsScreen,
@@ -1165,6 +1167,60 @@ describe("aparência route", () => {
     jest.spyOn(api, "GET").mockResolvedValue({ data: user, error: undefined, response: responseOf(200) });
 
     await renderRouter(appRoutes, { initialUrl: "/settings/appearance" });
+
+    expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
+    expect(screen.queryByRole("radio")).not.toBeOnTheScreen();
+  });
+});
+
+describe("menus em teste route", () => {
+  const owner = { ...user, admin: true };
+  const switches: Schemas["FeatureSwitch"][] = [{ feature: "cards", state: "off", changed_at: null }];
+
+  beforeEach(() => jest.mocked(SecureStore).getItemAsync.mockResolvedValue("__Host-soldi_session=abc"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens from Ajustes for the owner", async () => {
+    mockApi({ "/api/auth/me": owner, "/api/admin/features": switches });
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings" });
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Menus em teste, Quem vê cada menu" }));
+
+    expect(router.getPathname()).toBe("/settings/menus");
+    expect(await screen.findByRole("radio", { name: "Desligado" })).toBeChecked();
+  });
+
+  it("sends anyone else to Mês without an admin request", async () => {
+    const get = mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
+
+    await waitFor(() => expect(router.getPathname()).toBe("/month"));
+    expect(get).not.toHaveBeenCalledWith("/api/admin/features");
+  });
+
+  it("sends a signed-out person to Entrar", async () => {
+    jest.mocked(SecureStore).getItemAsync.mockResolvedValue(null);
+    const get = mockApi();
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
+
+    await waitFor(() => expect(router.getPathname()).toBe("/sign-in"));
+    expect(get).not.toHaveBeenCalledWith("/api/admin/features");
+  });
+
+  it("waits on the skeleton while the session loads", async () => {
+    jest.spyOn(api, "GET").mockReturnValue(new Promise(() => undefined));
+    const router = await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
+
+    expect(screen.getAllByTestId("skeleton", { includeHiddenElements: true })).toHaveLength(3);
+    expect(router.getPathname()).toBe("/settings/menus");
+  });
+
+  it("keeps a deep link behind the lock screen", async () => {
+    useLockStore.getState().lock();
+    promptResolvesTo(false);
+    mockApi({ "/api/auth/me": owner, "/api/admin/features": switches });
+
+    await renderRouter(appRoutes, { initialUrl: "/settings/menus" });
 
     expect(await screen.findByText("O Soldi está bloqueado")).toBeOnTheScreen();
     expect(screen.queryByRole("radio")).not.toBeOnTheScreen();

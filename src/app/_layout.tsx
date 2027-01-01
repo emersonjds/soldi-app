@@ -91,6 +91,7 @@ export default function RootLayout() {
             <Stack.Screen name="transactions" options={{ ...nativeHeader, title: "Lançamentos" }} />
             <Stack.Screen name="settings/appearance" options={{ ...nativeHeader, title: "Aparência" }} />
             <Stack.Screen name="settings/erase-transactions" options={FORM_SHEET} />
+            <Stack.Screen name="settings/menus" options={{ ...nativeHeader, title: "Menus em teste" }} />
             <Stack.Screen name="thermometer" options={{ ...nativeHeader, title: "Termômetro" }} />
             <Stack.Screen name="transaction/[id]" options={FORM_SHEET} />
           </Stack>
