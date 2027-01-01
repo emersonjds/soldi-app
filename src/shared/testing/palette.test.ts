@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 
+import { BANKS } from "@/entities/bill/bank";
+
 const css = readFileSync("src/global.css", "utf8");
 
 const colorsOf = (block: string) => {
@@ -37,7 +39,8 @@ const numbered = (prefix: string, count: number) =>
   Array.from({ length: count }, (_, index) => `${prefix}-${index + 1}`);
 
 const CATEGORIES = numbered("cat", 24);
-const UNCHANGED_IN_DARK = [...numbered("logo", 5), ...CATEGORIES];
+const BANK_COLORS = BANKS.flatMap(({ key }) => [`bank-${key}`, `bank-${key}-foreground`]);
+const UNCHANGED_IN_DARK = [...numbered("logo", 5), ...CATEGORIES, ...BANK_COLORS];
 const SURFACES = ["background", "card", "popover", "secondary", "accent"];
 const TIERS = ["tier-red", "tier-light-red", "tier-yellow", "tier-light-green", "tier-green"];
 
@@ -47,7 +50,7 @@ describe("theme blocks", () => {
     expect([...dark.keys()].sort()).toEqual([...light.keys()].sort());
   });
 
-  it("keeps only the logo and category colors out of the two themes", () => {
+  it("keeps only the logo, category and bank colors out of the two themes", () => {
     expect([...shared.keys()].sort()).toEqual([...UNCHANGED_IN_DARK].sort());
   });
 });
@@ -98,4 +101,26 @@ describe.each(THEMES)("contrast, $theme", ({ tokens }) => {
 
 it.each(TIERS)("%s reaches 3:1 on the dark card", (tier) => {
   expect(contrastIn(dark, tier, "card")).toBeGreaterThanOrEqual(3);
+});
+
+/** `color` painted over `surface` at `opacity`. */
+const over = (color: string, surface: string, opacity: number) =>
+  `#${[1, 3, 5]
+    .map((start) => {
+      const [top, bottom] = [color, surface].map((hex) => Number.parseInt(hex.slice(start, start + 2), 16));
+      return Math.round(top * opacity + bottom * (1 - opacity))
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+
+it.each(BANKS)("$key reads at 4.5:1 on both ends of its face", ({ key, face, ink, disc, discInk, depth }) => {
+  const [background, text] = [shared.get(`bank-${key}`) ?? "", shared.get(`bank-${key}-foreground`) ?? ""];
+  const [, tint, percent] = depth.match(/ to-(black|white)\/(\d+)$/) ?? [];
+  const end = over(tint === "black" ? "#000000" : "#ffffff", background, Number(percent) / 100);
+
+  expect([face, discInk]).toEqual([`bg-bank-${key}`, `text-bank-${key}`]);
+  expect([disc, ink]).toEqual([`bg-bank-${key}-foreground`, `text-bank-${key}-foreground`]);
+  expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(text, end)).toBeGreaterThanOrEqual(4.5);
 });
