@@ -103,7 +103,7 @@ export const useAddTransactionForm = (onDone: () => void, initialCardId = "") =>
   /** The picked card, or Saldo ("") once the card list shows it is not one of the user's. */
   const payingCardId = (cardId: string) => {
     const active = cards.data?.filter((card) => card.active);
-    if (cardId === NEW_CARD) return active?.[0]?.id ?? "";
+    if (cardId === NEW_CARD) return active?.length === 1 ? active[0].id : "";
     return !active || active.some((card) => card.id === cardId) ? cardId : "";
   };
 

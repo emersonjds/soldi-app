@@ -1,4 +1,4 @@
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 
 import { useLockStore } from "@/entities/session/lock";
 import { offerReminders } from "@/features/bill-reminders/model";
@@ -8,6 +8,7 @@ import { PrivacyCover } from "@/widgets/app-shell/privacy-cover";
 const close = () => (router.canGoBack() ? router.back() : router.replace("/cards"));
 
 export default function NewCardScreen() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const locked = useLockStore((state) => state.locked);
   if (locked) return <Redirect href="/(tabs)/month" />;
   return (
@@ -17,7 +18,8 @@ export default function NewCardScreen() {
         onDeleted={close}
         onCreated={() => {
           close();
-          void offerReminders().catch(() => undefined);
+          const hasDraftBelow = from === "add";
+          if (!hasDraftBelow) void offerReminders().catch(() => undefined);
         }}
       />
       <PrivacyCover />
