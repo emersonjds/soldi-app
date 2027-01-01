@@ -379,7 +379,7 @@ Trade-off: fewer screens show the designed November than the owner pictured; the
 
 - `src/shared/api/mock.ts`, the only helper:
   ```ts
-  // ponytail: stand-in for an endpoint not wired yet; scripts/check-release.sh fails a production build while any caller remains.
+  // stand-in for an endpoint not wired yet; scripts/check-release.sh fails a production build while any caller remains.
   export const mockResponse = async <Data>(data: Data): Promise<Data> => data;
   ```
 - `src/entities/<name>/fixtures.ts`: typed fixtures (`export const savingsYearFixture = (year: number): Schemas["SavingsYear"] => ({ … })`), annotated with `Schemas["X"]` so a contract change fails `bun run typecheck`. Money as Decimal strings, the §2 November 2026 data. Fixtures stay after wiring: tests use them.

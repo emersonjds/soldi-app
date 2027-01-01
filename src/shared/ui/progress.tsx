@@ -2,7 +2,7 @@ import * as ProgressPrimitive from "@rn-primitives/progress";
 
 import { cn } from "@/shared/lib/utils";
 
-// ponytail: RNR's spring indicator dropped; a static width, animate it when a screen asks for it.
+// RNR's spring indicator dropped; a static width, animate it when a screen asks for it.
 function Progress({
   className,
   value,

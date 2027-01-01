@@ -63,7 +63,7 @@ export const MonthsAheadCard = ({ onPickMonth, onCanIAfford }: MonthsAheadCardPr
   return (
     <Card>
       <SectionHeader title="Próximos meses" />
-      {/* ponytail: 12 fixed tiles, a plain ScrollView; FlashList only pays off on unbounded lists. */}
+      {/* 12 fixed tiles, a plain ScrollView; FlashList only pays off on unbounded lists. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
         {tiles.map((tile) => (
           <Tile key={tile.month} tile={tile} critical={tile.month === firstRed} onPress={() => pick(tile.month)} />

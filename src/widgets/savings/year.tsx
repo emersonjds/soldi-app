@@ -24,7 +24,7 @@ const BANDS = [
   { label: "mais de 15%", dot: "bg-tier-green" },
 ] as const;
 
-// ponytail: Number() only picks the display band of a server percentage, never money math.
+// Number() only picks the display band of a server percentage, never money math.
 const bandOf = (ratePct: string) => {
   const rate = Number(ratePct);
   if (rate < 5) return BANDS[0];
