@@ -10,7 +10,7 @@ import { createTestQueryClient, createWrapper } from "@/shared/testing/providers
 
 import { CardList } from "./ui";
 
-jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("expo-router", () => ({ router: { push: jest.fn() }, useIsFocused: () => true }));
 jest.mock("expo-secure-store", () => ({
   getItemAsync: jest.fn(),
   setItemAsync: jest.fn(),
@@ -221,7 +221,7 @@ describe("CardList with the cards feature", () => {
     bills?: Bill[] | Error;
     faturas?: Record<string, Partial<Schemas["CardFatura"]> | Promise<Partial<Schemas["CardFatura"]>> | Error>;
     settings?: ReturnType<typeof ok>;
-    months?: Record<string, BillOfMonth[]>;
+    months?: Record<string, BillOfMonth[] | Error>;
   };
 
   /** `faturas` by `<card id> <month>`; the ones left out are empty. */
@@ -234,8 +234,10 @@ describe("CardList with the cards feature", () => {
     jest.spyOn(api, "GET").mockImplementation((path, options) => {
       if (path === "/api/auth/me") return ok({ features: ["cards"] });
       if (path === "/api/settings") return settings;
-      if (path === "/api/months/{month}")
-        return ok(monthOf(months[(options as { params: { path: { month: string } } }).params.path.month] ?? []));
+      if (path === "/api/months/{month}") {
+        const rows = months[(options as { params: { path: { month: string } } }).params.path.month] ?? [];
+        return rows instanceof Error ? Promise.reject(rows) : ok(monthOf(rows));
+      }
       let reply: unknown = bills;
       if (path === "/api/months/{month}/faturas/{card_id}") {
         const { month, card_id } = (options as { params: { path: { month: string; card_id: string } } }).params.path;
@@ -381,6 +383,53 @@ describe("CardList with the cards feature", () => {
     expect(await screen.findByText("R$ 9.000,00")).toBeOnTheScreen();
     expect(screen.getAllByText(/limite/i)).toHaveLength(1);
     expect(screen.getByText("Limite R$ 5.000,00")).toBeOnTheScreen();
+  });
+
+  it("shows the amount of a payment the fatura has not caught up with", async () => {
+    const paidToday = rowOf(limited, {
+      amount: "240.00",
+      due_date: "2027-01-10",
+      paid: true,
+      payment_date: "2027-01-05",
+      transaction_id: "tx-nubank",
+    });
+    mockFeatureApi({ faturas: waitingAndGathering, months: { "2027-01": [paidToday] } });
+    await renderList();
+
+    expect(await screen.findByText("Fatura de janeiro saiu dia 05/01: R$ 240,00")).toBeOnTheScreen();
+  });
+
+  it("moves to the new day while it stays open", async () => {
+    setToday(2027, 2, 2);
+    mockFeatureApi();
+    await renderList();
+    expect(await screen.findByText("Entram compras até 02/02")).toBeOnTheScreen();
+
+    jest.setSystemTime(new Date(2027, 1, 3, 12));
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+
+    expect(await screen.findByText("Entram compras até 02/03")).toBeOnTheScreen();
+  });
+
+  it("offers a retry when only the current month failed, and brings back the earlier fatura", async () => {
+    setToday(2027, 1, 26);
+    const card: Bill = cardOf("Nubank", 25, 10);
+    const scheduled = rowOf(card, {
+      amount: "50.00",
+      due_date: "2027-01-10",
+      paid: true,
+      payment_date: "2027-01-30",
+      transaction_id: "tx-nubank",
+    });
+    mockFeatureApi({ bills: [card], months: { "2027-01": networkError } });
+    const user = await renderList();
+    const retry = await screen.findByRole("button", { name: "Tentar de novo no Nubank" });
+
+    mockFeatureApi({ bills: [card], months: { "2027-01": [scheduled] } });
+    await user.press(retry);
+
+    expect(await screen.findByText("R$ 50,00")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Tentar de novo no Nubank" })).not.toBeOnTheScreen();
   });
 
   it("opens the fatura that leads the row", async () => {
