@@ -82,8 +82,9 @@ describe("a session read still on its way", () => {
     const answer = { data: changed, error: undefined, response: responseOf(200) };
     jest.spyOn(api, "POST").mockResolvedValue(answer);
     jest.spyOn(api, "PATCH").mockResolvedValue(answer);
+    const queryClient = createTestQueryClient();
     const { result } = await renderHook(() => ({ session: useSession(), change: useChange() }), {
-      wrapper: createWrapper(),
+      wrapper: createWrapper(queryClient),
     });
     await waitFor(() => expect(api.GET).toHaveBeenCalled());
 
@@ -92,7 +93,8 @@ describe("a session read still on its way", () => {
     });
     await act(async () => answerRead());
 
-    expect(result.current.session.data).toEqual(changed);
+    await waitFor(() => expect(result.current.session.data).toEqual(changed));
+    expect(queryClient.getQueryData(["session"])).toEqual(changed);
   });
 });
 
