@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleHelp,
   CreditCard,
+  FlaskConical,
   type LucideIcon,
   ReceiptText,
   SunMoon,
@@ -16,7 +17,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { APPEARANCE_LABELS, useAppearanceStore } from "@/entities/appearance/model";
-import { useSession, useSignOut } from "@/entities/session/model";
+import { useAdmin, useFeature, useSession, useSignOut } from "@/entities/session/model";
 import { useSettings } from "@/entities/settings/model";
 import { RemindersSettings } from "@/features/bill-reminders/ui";
 import { formatBRL } from "@/shared/lib/format-brl";
@@ -56,6 +57,8 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
 /** Ajustes: grouped rows to each settings screen, Sair and the app version. */
 export const SettingsMenu = () => {
   const session = useSession();
+  const admin = useAdmin();
+  const showsCards = useFeature("cards");
   const settings = useSettings();
   const signOut = useSignOut();
   const appearance = useAppearanceStore((state) => state.choice);
@@ -67,7 +70,12 @@ export const SettingsMenu = () => {
       <ScrollView contentContainerClassName="gap-5 px-4 pt-4 pb-8">
         <Section title="Organização">
           <MenuRow icon={ReceiptText} title="Contas fixas" onPress={() => router.push("/bills")} />
-          <MenuRow icon={CreditCard} title="Cartões" onPress={() => router.push("/cards")} />
+          <MenuRow
+            icon={CreditCard}
+            title="Cartões"
+            caption={showsCards ? "Faturas de cada cartão" : undefined}
+            onPress={() => router.push("/cards")}
+          />
           <MenuRow icon={Tags} title="Categorias" onPress={() => router.push("/categories")} />
         </Section>
         <Section title="Termômetro">
@@ -108,6 +116,16 @@ export const SettingsMenu = () => {
             onPress={() => router.push("/account")}
           />
         </Section>
+        {admin ? (
+          <Section title="Administração">
+            <MenuRow
+              icon={FlaskConical}
+              title="Menus em teste"
+              caption="Quem vê cada menu"
+              onPress={() => router.push("/settings/menus")}
+            />
+          </Section>
+        ) : null}
         {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
         {confirmingSignOut ? (
           <View className="gap-3">

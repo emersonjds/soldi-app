@@ -9,7 +9,7 @@ import { Input } from "@/shared/ui/input";
 import { SheetHeader } from "@/shared/ui/sheet-header";
 import { Text } from "@/shared/ui/text";
 
-import { useEditCardForm } from "./model";
+import { limitText, typedLimitCents, useEditCardForm } from "./model";
 
 const FieldError = ({ message }: { message?: string | null }) =>
   message ? <Text className="text-destructive">{message}</Text> : null;
@@ -26,7 +26,12 @@ type EditCardSheetProps = { card?: Card; onClose: () => void; onDeleted: () => v
 
 /** Novo cartão (no `card`) or Editar cartão: name, closing and due days; an existing card can be deleted. */
 export const EditCardSheet = ({ card, onClose, onDeleted, onCreated }: EditCardSheetProps) => {
-  const { form, onSubmit, remove, pending, submitError } = useEditCardForm(card, onClose, onDeleted, onCreated);
+  const { form, onSubmit, remove, pending, submitError, hasLimit } = useEditCardForm(
+    card,
+    onClose,
+    onDeleted,
+    onCreated,
+  );
   const { errors } = form.formState;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -83,6 +88,31 @@ export const EditCardSheet = ({ card, onClose, onDeleted, onCreated }: EditCardS
         {dayField("closingDay", "Dia que fecha")}
         {dayField("dueDay", "Dia que vence")}
       </View>
+      {card ? (
+        <Text className="text-caption text-muted-foreground">
+          Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.
+        </Text>
+      ) : null}
+      {hasLimit ? (
+        <View className="gap-2">
+          <SectionLabel>Limite (opcional)</SectionLabel>
+          <Controller
+            control={form.control}
+            name="limitCents"
+            render={({ field }) => (
+              <Input
+                accessibilityLabel="Limite (opcional)"
+                value={limitText(field.value)}
+                onChangeText={(text) => field.onChange(typedLimitCents(text))}
+                keyboardType="number-pad"
+                placeholder="Ex.: 5.000,00"
+                className={INPUT}
+              />
+            )}
+          />
+          <Text className="text-caption text-muted-foreground">Só um lembrete. O Soldi não calcula quanto sobra.</Text>
+        </View>
+      ) : null}
 
       {/* Inline, not Alert.alert: a native alert draws above the privacy cover and the biometric lock. */}
       {card && confirmingDelete ? (

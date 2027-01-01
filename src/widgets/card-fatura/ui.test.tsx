@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 
 import type { Bill, BillOfMonth } from "@/entities/bill/model";
+import { EditCardSheet } from "@/features/edit-card/ui";
 import { api, type Schemas } from "@/shared/api/client";
 import { createWrapper } from "@/shared/testing/providers";
 
@@ -229,6 +230,32 @@ describe("CardFatura", () => {
 
     expect(await screen.findByText("Nenhuma compra neste cartão em novembro.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Pagar fatura" })).not.toBeOnTheScreen();
+  });
+
+  it("shows the new name and days under the sheet once Editar cartão is saved", async () => {
+    mockApi();
+    const renamed = { ...nubank, name: "Roxinho", closing_day: 5, due_day: 15 };
+    jest.spyOn(api, "PATCH").mockImplementation(() => {
+      mockApi({ bills: [renamed], month: monthOf([{ ...row, name: "Roxinho" }]) });
+      return Promise.resolve({ data: renamed, error: undefined, response: new Response() });
+    });
+    const onClose = jest.fn();
+    await render(
+      <>
+        <CardFatura cardId="card-nubank" month="2026-11" />
+        <EditCardSheet card={{ ...nubank, closing_day: 8 }} onClose={onClose} onDeleted={jest.fn()} />
+      </>,
+      { wrapper: createWrapper() },
+    );
+    const user = userEvent.setup();
+    expect(await screen.findByText("Fecha dia 08/11")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Fecha dia 05/11")).toBeOnTheScreen();
+    expect(screen.getByText("Roxinho")).toBeOnTheScreen();
+    expect(screen.queryByText("Nubank")).not.toBeOnTheScreen();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("pins Pagar fatura under the compras", async () => {

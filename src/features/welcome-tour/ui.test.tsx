@@ -23,6 +23,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const renderTour = async ({ replay = false, tourSeen = !replay }: { replay?: boolean; tourSeen?: boolean } = {}) => {

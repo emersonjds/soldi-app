@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
@@ -31,6 +32,7 @@ import {
   installmentCents,
   kindSchema,
   maxCount,
+  NEW_CARD,
   type SeriesMode,
   seriesHelper,
   useAddTransactionForm,
@@ -69,14 +71,22 @@ const SwitchRow = ({
 /** What Lançar hands to the Contas fixas add sheet. */
 export type BillPrefill = { amount: string; categoryId: string };
 
-type AddTransactionSheetProps = { onClose: () => void; onConvert: (prefill: BillPrefill) => void };
+type AddTransactionSheetProps = {
+  initialCardId?: string;
+  onClose: () => void;
+  onConvert: (prefill: BillPrefill) => void;
+};
 
-export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetProps) => {
-  const { form, onSubmit, createTransaction, submitError } = useAddTransactionForm(onClose);
-  const [kind, amountCents, date, mode, every, count, cardId] = useWatch({
+export const AddTransactionSheet = ({ initialCardId, onClose, onConvert }: AddTransactionSheetProps) => {
+  const { form, onSubmit, createTransaction, submitError, payingCardId } = useAddTransactionForm(
+    onClose,
+    initialCardId,
+  );
+  const [kind, amountCents, date, mode, every, count, pickedCardId] = useWatch({
     control: form.control,
     name: ["kind", "amountCents", "date", "mode", "every", "count", "cardId"],
   });
+  const cardId = payingCardId(pickedCardId);
   const [customCount, setCustomCount] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const revealOptions = useRef(false);
@@ -97,6 +107,12 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
     form.setValue("categoryId", "");
     form.setValue("cardId", "");
     if (nextKind === "income" && mode === "installments") form.setValue("mode", "none");
+  };
+
+  const registerCard = () => {
+    if (saving) return;
+    form.setValue("cardId", NEW_CARD);
+    router.navigate({ pathname: "/cards/new", params: { from: "add" } });
   };
 
   /** Repetir and Parcelar are exclusive: one on turns the other off. */
@@ -238,7 +254,9 @@ export const AddTransactionSheet = ({ onClose, onConvert }: AddTransactionSheetP
           <FieldError message={errors.categoryId?.message} />
         </View>
 
-        {kind === "daily" ? <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} /> : null}
+        {kind === "daily" ? (
+          <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} onNewCard={registerCard} />
+        ) : null}
 
         <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
 

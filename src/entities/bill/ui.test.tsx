@@ -23,10 +23,15 @@ const mockBills = (bills: Schemas["Bill"][]) =>
     .spyOn(api, "GET")
     .mockImplementation(() => Promise.resolve({ data: bills, error: undefined, response: new Response() }));
 
-const renderPayWith = async (bills: Schemas["Bill"][], value = "") => {
+const LINK = "Pagou no cartão? Cadastrar cartão";
+const HINT = "Sai do saldo só no dia da fatura.";
+
+const renderPayWith = async (bills: Schemas["Bill"][], value = "", onNewCard?: () => void) => {
   mockBills(bills);
   const onChange = jest.fn();
-  const view = await render(<PayWith value={value} onChange={onChange} />, { wrapper: createWrapper() });
+  const view = await render(<PayWith value={value} onChange={onChange} onNewCard={onNewCard} />, {
+    wrapper: createWrapper(),
+  });
   return { onChange, view, user: userEvent.setup() };
 };
 
@@ -40,6 +45,7 @@ describe("PayWith", () => {
     expect(screen.getByRole("radio", { name: "Saldo" })).toBeChecked();
     expect(screen.queryByText("Aluguel")).not.toBeOnTheScreen();
     expect(screen.queryByText("Velho")).not.toBeOnTheScreen();
+    expect(screen.queryByText(HINT)).not.toBeOnTheScreen();
 
     await user.press(screen.getByText("Roxinho"));
     expect(onChange).toHaveBeenCalledWith("card-Roxinho");
@@ -50,6 +56,7 @@ describe("PayWith", () => {
 
     await screen.findByText("Pagar com");
     expect(screen.getByRole("radio", { name: "Roxinho" })).toBeChecked();
+    expect(screen.getByText(HINT)).toBeOnTheScreen();
     await user.press(screen.getByText("Saldo"));
 
     expect(onChange).toHaveBeenCalledWith("");
@@ -68,7 +75,24 @@ describe("PayWith", () => {
     expect(onChange).toHaveBeenCalledWith("card-Ouro");
   });
 
-  it("renders nothing without a card", async () => {
+  it("offers to register a card when there is none", async () => {
+    const onNewCard = jest.fn();
+    const { user } = await renderPayWith([rent, card("Velho", { active: false })], "", onNewCard);
+
+    await user.press(await screen.findByRole("link", { name: LINK }));
+
+    expect(onNewCard).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Pagar com")).not.toBeOnTheScreen();
+  });
+
+  it("offers no new card while a card exists", async () => {
+    await renderPayWith([card("Roxinho")], "", jest.fn());
+
+    await screen.findByText("Pagar com");
+    expect(screen.queryByRole("link", { name: LINK })).not.toBeOnTheScreen();
+  });
+
+  it("renders nothing without a card or a way to add one", async () => {
     const { view } = await renderPayWith([rent]);
 
     await new Promise((resolve) => setTimeout(resolve, 0));

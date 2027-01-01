@@ -1,8 +1,8 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { api, type Schemas } from "@/shared/api/client";
-import { createWrapper } from "@/shared/testing/providers";
+import { createTestQueryClient, createWrapper } from "@/shared/testing/providers";
 
 import { AccountScreen } from "./ui";
 
@@ -20,6 +20,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const ok = (data: Schemas["User"]) => ({ data, error: undefined, response: new Response() });
@@ -101,6 +103,24 @@ describe("AccountScreen", () => {
     await render(<AccountScreen />, { wrapper: createWrapper() });
 
     expect(await screen.findByText("Sem internet")).toBeOnTheScreen();
+  });
+
+  it("keeps a name being typed when a later read of the session fails", async () => {
+    const get = jest.spyOn(api, "GET").mockResolvedValue(ok(user));
+    const queryClient = createTestQueryClient();
+    await render(<AccountScreen />, { wrapper: createWrapper(queryClient) });
+    const press = userEvent.setup();
+    await press.press(await screen.findByRole("button", { name: "Nome, Ana" }));
+    await press.type(screen.getByLabelText("Nome"), " Paula");
+
+    get.mockRejectedValue(new TypeError("Network request failed"));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["session"] });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(screen.getByDisplayValue("Ana Paula")).toBeOnTheScreen();
   });
 
   it("shows a skeleton while the account loads", async () => {

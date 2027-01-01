@@ -8,6 +8,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { Icon } from "@/shared/ui/icon";
 import { Text } from "@/shared/ui/text";
+import { TextLink } from "@/shared/ui/text-link";
 import { SEGMENT_GROUP, segmentItem, segmentText, ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
 import type { FaturaStatus } from "./fatura";
@@ -15,12 +16,15 @@ import { useCards } from "./model";
 
 const BALANCE = "saldo";
 
-type PayWithProps = { value: string; onChange: (cardId: string) => void };
+/** Without `onNewCard` there is no link when there is no card. */
+type PayWithProps = { value: string; onChange: (cardId: string) => void; onNewCard?: () => void };
 
-/** Saldo or a live card (D28; the API lists no archived card); `""` is Saldo. No card, no field (D25). */
-export const PayWith = ({ value, onChange }: PayWithProps) => {
-  const cards = (useCards().data ?? []).filter((card) => card.active);
-  if (cards.length === 0) return null;
+/** Saldo or a live card (D28, D71; the API lists no archived card); `""` is Saldo. */
+export const PayWith = ({ value, onChange, onNewCard }: PayWithProps) => {
+  const cards = useCards().data?.filter((card) => card.active);
+  if (!cards) return null;
+  if (cards.length === 0)
+    return onNewCard ? <TextLink onPress={onNewCard}>Pagou no cartão? Cadastrar cartão</TextLink> : null;
   const options = [{ id: BALANCE, name: "Saldo" }, ...cards];
   const selected = value || BALANCE;
   const pick = (choice: string | undefined) => {
@@ -51,6 +55,7 @@ export const PayWith = ({ value, onChange }: PayWithProps) => {
           ))}
         </View>
       )}
+      {value ? <Text className="text-caption text-muted-foreground">Sai do saldo só no dia da fatura.</Text> : null}
     </View>
   );
 };
