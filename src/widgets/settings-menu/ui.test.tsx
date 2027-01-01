@@ -25,6 +25,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const settings: Schemas["Settings"] = {
@@ -40,12 +42,14 @@ const settings: Schemas["Settings"] = {
   tier_green: "2000.00",
 };
 
-const mockApi = () =>
-  jest
-    .spyOn(api, "GET")
-    .mockImplementation((path) =>
-      Promise.resolve({ data: path === "/api/settings" ? settings : user, error: undefined, response: new Response() }),
-    );
+const mockApi = (session = user) =>
+  jest.spyOn(api, "GET").mockImplementation((path) =>
+    Promise.resolve({
+      data: path === "/api/settings" ? settings : session,
+      error: undefined,
+      response: new Response(),
+    }),
+  );
 
 const renderMenu = async () => {
   await render(<SettingsMenu />, { wrapper: createWrapper() });
@@ -99,6 +103,38 @@ describe("SettingsMenu", () => {
     await press.press(screen.getByRole("button", { name: new RegExp(`^${label}`) }));
 
     expect(router.push).toHaveBeenCalledWith(route);
+  });
+
+  it("captions Cartões only with the cards feature", async () => {
+    mockApi();
+    await renderMenu();
+    expect(screen.getByRole("button", { name: "Cartões" })).toBeOnTheScreen();
+    await screen.unmount();
+
+    mockApi({ ...user, features: ["cards"] });
+    const press = await renderMenu();
+    await press.press(screen.getByRole("button", { name: "Cartões, Faturas de cada cartão" }));
+    expect(router.push).toHaveBeenCalledWith("/cards");
+  });
+
+  it("opens Menus em teste for the owner, last before Sair", async () => {
+    mockApi({ ...user, admin: true });
+    const press = await renderMenu();
+
+    expect(screen.getByText("Administração")).toBeOnTheScreen();
+    const rows = screen.getAllByRole("button").map((row) => row.props.accessibilityLabel);
+    expect(rows.slice(-3)).toEqual(["Minha conta, ana@example.com", "Menus em teste, Quem vê cada menu", "Sair"]);
+    await press.press(screen.getByRole("button", { name: "Menus em teste, Quem vê cada menu" }));
+
+    expect(router.push).toHaveBeenCalledWith("/settings/menus");
+  });
+
+  it("has no Administração for anyone else", async () => {
+    mockApi();
+    await renderMenu();
+
+    expect(screen.queryByText("Administração")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Menus em teste")).not.toBeOnTheScreen();
   });
 
   it.each([

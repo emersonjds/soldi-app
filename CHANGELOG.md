@@ -7,6 +7,11 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 ### Added
 - A conta can be deleted from one month only, paid or not, with Desfazer; the other months do not change (SOLM-106).
 - A deleted conta can still be paid later, on the day it was paid, or put back while its due day is ahead (SOLM-106).
+- The owner chooses who sees each menu under test, in Ajustes, Menus em teste; a change reaches the others when they open or return to the app (SOLM-109).
+- Cartões, behind its menu under test: each card says how much leaves the Saldo, on which day, and until when purchases still join; Lançar compra opens Lançar with that card chosen (SOLM-110).
+- A card can keep an optional limit, a reminder only, in the same menu under test; Mês links to Cartões when the month has a fatura (SOLM-110).
+- Editar cartão says that new days also apply to purchases already noted and can change past faturas and the Saldo (SOLM-110).
+- A purchase on a card says which fatura it joined, the new total and the day it leaves the Saldo; without a card, Lançar offers Cadastrar cartão and keeps what was typed (SOLM-105).
 
 ### Changed
 - In Contas do mês, an unpaid conta opens its month and a paid one opens its payment; Editar conta is inside the month (SOLM-106).
@@ -17,9 +22,12 @@ All notable changes to Soldi App. Versions follow semver; dates are São Paulo.
 - In Contas fixas, a screen reader now hears when the conta settles or that it is out of the month (SOLM-107).
 
 ### Fixed
+- The app icon is the Soldi mark on iOS and Android, no longer the Expo template's (SOLM-111).
 - The app moves to the new day when it stays open past midnight, once no screen is open over the tabs (SOLM-108).
 - A conta deleted from a month no longer shows or counts in Contas do mês; it waits behind a closed line (SOLM-106).
 - Leaving the app right after a delete no longer loses it: it is sent at once, and Desfazer goes with it (SOLM-106).
+- On Android with navigation buttons, the buttons follow the choice in Aparência, not the theme of the device (SOLM-104).
+- The opening screen shows the Soldi mark (SOLM-103).
 
 ## [0.5.0] - 2026-12-23 (unreleased in the stores)
 

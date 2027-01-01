@@ -9,10 +9,20 @@ import { TextLink } from "./text-link";
 
 const RETRY = "Tentar de novo";
 
-type ErrorStateProps = { error: unknown; onRetry: () => void; variant?: "card-inline" | "full-screen" };
+type ErrorStateProps = {
+  error: unknown;
+  onRetry: () => void;
+  variant?: "card-inline" | "full-screen";
+  title?: string;
+};
 
 /** Fixed pt-BR copy, never server text; offline when the request never got an HTTP status. */
-export const ErrorState = ({ error, onRetry, variant = "full-screen" }: ErrorStateProps) => {
+export const ErrorState = ({
+  error,
+  onRetry,
+  variant = "full-screen",
+  title = "Não deu para carregar",
+}: ErrorStateProps) => {
   if (variant === "card-inline") {
     return (
       <View className="flex-row flex-wrap items-center gap-2">
@@ -25,7 +35,7 @@ export const ErrorState = ({ error, onRetry, variant = "full-screen" }: ErrorSta
   return (
     <EmptyState
       icon={offline ? WifiOff : TriangleExclamationPoint}
-      title={offline ? "Sem internet" : "Não deu para carregar"}
+      title={offline ? "Sem internet" : title}
       body={offline ? "Quando a conexão voltar, toque em Tentar de novo." : "Confira a internet e tente de novo."}
       action={{ label: RETRY, onPress: onRetry }}
     />

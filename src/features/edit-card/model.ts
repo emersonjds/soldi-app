@@ -4,7 +4,10 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { type Card, useCreateBill, useDeleteBill, useUpdateBill } from "@/entities/bill/model";
+import { useFeature } from "@/entities/session/model";
 import { problemMessage } from "@/shared/api/problem-message";
+import { formatBRL } from "@/shared/lib/format-brl";
+import { cents, fromCents } from "@/shared/lib/tier";
 
 const isDay = (text: string) => /^\d{1,2}$/.test(text) && Number(text) >= 1 && Number(text) <= 31;
 const DAY_MESSAGE = "Escolha um dia de 1 a 31";
@@ -13,9 +16,20 @@ const editCardSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome").max(100),
   closingDay: z.string().refine(isDay, DAY_MESSAGE),
   dueDay: z.string().refine(isDay, DAY_MESSAGE),
+  limitCents: z.number().int(),
 });
 
 type EditCardValues = z.infer<typeof editCardSchema>;
+
+/** The API keeps a limit as NUMERIC(12,2). */
+const MAX_LIMIT_DIGITS = 12;
+
+/** Digits fill from the cents: `500000` reads `5.000,00`. */
+export const limitText = (limitCents: number) =>
+  limitCents === 0 ? "" : formatBRL(fromCents(limitCents)).replace(/^\D+/, "");
+
+export const typedLimitCents = (text: string) =>
+  Number(text.replace(/\D/g, "").replace(/^0+/, "").slice(0, MAX_LIMIT_DIGITS));
 
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
@@ -29,6 +43,7 @@ export const useEditCardForm = (
   const createBill = useCreateBill();
   const updateBill = useUpdateBill();
   const deleteBill = useDeleteBill(onDeleted);
+  const hasLimit = useFeature("cards");
   const saving = useRef(false);
   const form = useForm<EditCardValues>({
     resolver: zodResolver(editCardSchema),
@@ -36,6 +51,7 @@ export const useEditCardForm = (
       name: card?.name ?? "",
       closingDay: card ? String(card.closing_day) : "",
       dueDay: card ? String(card.due_day) : "",
+      limitCents: cents(card?.credit_limit ?? "0.00"),
     },
   });
 
@@ -43,7 +59,13 @@ export const useEditCardForm = (
     form.handleSubmit(async (values) => {
       if (saving.current) return;
       saving.current = true;
-      const fields = { name: values.name, closing_day: Number(values.closingDay), due_day: Number(values.dueDay) };
+      const limitChanged = !card || values.limitCents !== form.formState.defaultValues?.limitCents;
+      const fields = {
+        name: values.name,
+        closing_day: Number(values.closingDay),
+        due_day: Number(values.dueDay),
+        ...(hasLimit && limitChanged && { credit_limit: values.limitCents > 0 ? fromCents(values.limitCents) : null }),
+      };
       await (card ? updateBill.mutateAsync({ id: card.id, ...fields }) : createBill.mutateAsync(fields))
         .then(card ? onDone : onCreated, () => undefined)
         .finally(() => {
@@ -57,5 +79,5 @@ export const useEditCardForm = (
   const error = createBill.error ?? updateBill.error ?? deleteBill.error;
   const submitError = error ? problemMessage(error, SAVE_FAILED) : null;
 
-  return { form, onSubmit, remove, pending, submitError };
+  return { form, onSubmit, remove, pending, submitError, hasLimit };
 };

@@ -42,6 +42,8 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: false,
+  admin: false,
+  features: [],
 };
 
 const SAVE_FAILED = "Não foi possível concluir. Tente de novo.";
