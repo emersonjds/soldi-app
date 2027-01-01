@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { useFaturaChange } from "@/entities/bill/fatura-change";
+import { useCards } from "@/entities/bill/model";
 import { useCreateTransaction } from "@/entities/transaction/model";
 import { problemMessage } from "@/shared/api/problem-message";
 import { addDays, addMonths, monthShort, todayISO } from "@/shared/lib/date";
@@ -73,11 +74,15 @@ const addTransactionSchema = z
 
 export type AddTransactionValues = z.infer<typeof addTransactionSchema>;
 
+/** The card being registered from the draft; no id is known until the card list has it. */
+export const NEW_CARD = "new";
+
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
-export const useAddTransactionForm = (onDone: () => void) => {
+export const useAddTransactionForm = (onDone: () => void, initialCardId = "") => {
+  const cards = useCards();
   const createTransaction = useCreateTransaction();
-  const announceFatura = useFaturaChange();
+  const { joined: announceFatura } = useFaturaChange();
   const showToast = useToastStore((state) => state.show);
   const saving = useRef(false);
   const form = useForm<AddTransactionValues>({
@@ -91,14 +96,22 @@ export const useAddTransactionForm = (onDone: () => void) => {
       mode: "none",
       every: "month",
       count: 2,
-      cardId: "",
+      cardId: initialCardId,
     },
   });
+
+  /** The picked card, or Saldo ("") once the card list shows it is not one of the user's. */
+  const payingCardId = (cardId: string) => {
+    const active = cards.data?.filter((card) => card.active);
+    if (cardId === NEW_CARD) return active?.length === 1 ? active[0].id : "";
+    return !active || active.some((card) => card.id === cardId) ? cardId : "";
+  };
 
   const onSubmit = () =>
     form.handleSubmit(async (values) => {
       if (saving.current) return;
       saving.current = true;
+      const cardId = payingCardId(values.cardId);
       await createTransaction
         .mutateAsync({
           amount: fromCents(values.amountCents),
@@ -110,13 +123,13 @@ export const useAddTransactionForm = (onDone: () => void) => {
           // The API splits `amount` as the total (R9).
           ...(values.mode === "installments" && { installments: values.count }),
           // A card holds Diário spends only (D28).
-          ...(values.kind === "daily" && values.cardId && { card_id: values.cardId }),
+          ...(values.kind === "daily" && cardId && { card_id: cardId }),
         })
         .then(
           (created) => {
-            if (values.mode !== "none") showToast({ message: `${values.count} lançamentos criados` });
             onDone();
-            void announceFatura(undefined, created);
+            if (values.mode === "none") void announceFatura(created);
+            else showToast({ message: `${values.count} lançamentos criados` });
           },
           () => undefined,
         )
@@ -127,5 +140,5 @@ export const useAddTransactionForm = (onDone: () => void) => {
 
   const submitError = createTransaction.error ? problemMessage(createTransaction.error, SAVE_FAILED) : null;
 
-  return { form, onSubmit, createTransaction, submitError };
+  return { form, onSubmit, createTransaction, submitError, payingCardId };
 };

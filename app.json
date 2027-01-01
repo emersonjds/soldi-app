@@ -10,7 +10,6 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.getsoldi.mobile",
-      "icon": "./assets/expo.icon",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Use Face ID para desbloquear o Soldi com segurança."
       }
@@ -18,9 +17,8 @@
     "android": {
       "package": "app.getsoldi.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#e6f1ee",
+        "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -65,7 +63,8 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      ["expo-navigation-bar", { "enforceContrast": false }]
     ],
     "experiments": {
       "typedRoutes": true,

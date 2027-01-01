@@ -12,9 +12,11 @@ import { useLockStore } from "./lock";
 import {
   homeFor,
   leaveWhenSessionEnds,
+  useAdmin,
   useChangePassword,
   useCompleteOnboarding,
   useDeleteAccount,
+  useFeature,
   useMarkTourSeen,
   useRequestPasswordReset,
   useSession,
@@ -44,9 +46,57 @@ const user: Schemas["User"] = {
   email_verified: true,
   onboarded: true,
   tour_seen: true,
+  admin: false,
+  features: [],
 };
 
 const responseOf = (status: number) => new Response(null, { status });
+
+describe("a session read still on its way", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [
+      "signing in",
+      () => {
+        const signIn = useSignIn();
+        return () => signIn.mutateAsync({ email: "bia@example.com", password: "a long password" });
+      },
+    ],
+    [
+      "changing the name",
+      () => {
+        const updateName = useUpdateName();
+        return () => updateName.mutateAsync("Bia");
+      },
+    ],
+  ])("does not undo %s when it answers late", async (_case, useChange) => {
+    const changed = { ...user, id: "7f1c2b8e-0000-4000-8000-000000000002", name: "Bia" };
+    let answerRead: () => void = () => undefined;
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    jest.spyOn(api, "GET").mockReturnValue(
+      new Promise((resolve) => {
+        answerRead = () => resolve({ data: user, error: undefined, response: responseOf(200) });
+      }),
+    );
+    const answer = { data: changed, error: undefined, response: responseOf(200) };
+    jest.spyOn(api, "POST").mockResolvedValue(answer);
+    jest.spyOn(api, "PATCH").mockResolvedValue(answer);
+    const queryClient = createTestQueryClient();
+    const { result } = await renderHook(() => ({ session: useSession(), change: useChange() }), {
+      wrapper: createWrapper(queryClient),
+    });
+    await waitFor(() => expect(api.GET).toHaveBeenCalled());
+
+    await act(async () => {
+      await result.current.change();
+    });
+    await act(async () => answerRead());
+
+    await waitFor(() => expect(result.current.session.data).toEqual(changed));
+    expect(queryClient.getQueryData(["session"])).toEqual(changed);
+  });
+});
 
 describe("useSession", () => {
   afterEach(() => jest.restoreAllMocks());
@@ -91,6 +141,67 @@ describe("useSession", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(ApiError);
+  });
+});
+
+describe("useFeature and useAdmin", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const readAccess = async (session: Partial<Schemas["User"]>) => {
+    mockedStore.getItemAsync.mockResolvedValue("__Host-soldi_session=abc");
+    const get = jest
+      .spyOn(api, "GET")
+      .mockResolvedValue({ data: session, error: undefined, response: responseOf(200) });
+    const { result } = await renderHook(
+      () => ({
+        session: useSession(),
+        failed: useSession().isError,
+        cards: useFeature("cards"),
+        admin: useAdmin(),
+      }),
+      { wrapper: createWrapper() },
+    );
+    return { get, result };
+  };
+
+  it("follow the account once the session is read", async () => {
+    const { result } = await readAccess({ ...user, admin: true, features: ["cards"] });
+
+    await waitFor(() => expect(result.current).toMatchObject({ cards: true, admin: true }));
+  });
+
+  it("are off while the session loads", async () => {
+    mockedStore.getItemAsync.mockReturnValue(new Promise(() => undefined));
+    const { result } = await renderHook(() => ({ cards: useFeature("cards"), admin: useAdmin() }), {
+      wrapper: createWrapper(),
+    });
+
+    expect(result.current).toEqual({ cards: false, admin: false });
+  });
+
+  it.each([
+    ["for an account without them", user],
+    ["when an older API leaves the fields out", { ...user, admin: undefined, features: undefined }],
+  ])("are off %s", async (_case, session) => {
+    const { result } = await readAccess(session);
+
+    await waitFor(() => expect(result.current.session.isSuccess).toBe(true));
+    expect(result.current).toMatchObject({ cards: false, admin: false });
+  });
+
+  it("keep the last known answer after a failed refetch, and follow the next good one", async () => {
+    const { get, result } = await readAccess({ ...user, features: ["cards"] });
+    await waitFor(() => expect(result.current.cards).toBe(true));
+
+    get.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await act(async () => void (await result.current.session.refetch()));
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    expect(result.current.cards).toBe(true);
+
+    get.mockResolvedValueOnce({ data: undefined, error: undefined, response: responseOf(401) });
+    await act(async () => void (await result.current.session.refetch()));
+    await waitFor(() => expect(result.current.session.data).toBeNull());
+    expect(result.current.cards).toBe(false);
   });
 });
 

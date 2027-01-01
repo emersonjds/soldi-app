@@ -1,10 +1,13 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { AppState, type AppStateStatus } from "react-native";
 
+import { useSession } from "@/entities/session/model";
 import { api, dataOrThrow } from "@/shared/api/client";
 import { Text } from "@/shared/ui/text";
+import { useToastStore } from "@/shared/ui/undo-toast";
 
 import { AppProviders } from "./app-providers";
 
@@ -40,6 +43,10 @@ const Settings = () => {
   return <Text>{settings.isError ? "Erro" : settings.data?.opening_balance}</Text>;
 };
 
+const SignedInName = () => <Text>{useSession().data?.name}</Text>;
+
+const pathOf = (input: RequestInfo | URL) => new URL(new Request(input).url).pathname;
+
 describe("AppProviders", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -65,6 +72,68 @@ describe("AppProviders", () => {
     expect(router.replace).toHaveBeenCalledTimes(1);
     expect(router.replace).toHaveBeenCalledWith("/(auth)/sign-in");
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  describe("when the app comes back", () => {
+    let changeAppState: (status: AppStateStatus) => void = () => undefined;
+    const removeListener = jest.fn();
+
+    const openApp = async () => {
+      jest.mocked(router.replace).mockClear();
+      jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+        changeAppState = listener;
+        return { remove: removeListener };
+      });
+      jest.mocked(SecureStore.getItemAsync).mockResolvedValue("soldi_session=abc");
+      const request = jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (input) =>
+          Response.json(pathOf(input) === "/api/auth/me" ? { name: "Ana" } : { opening_balance: "1200.00" }),
+        );
+      const { unmount } = await render(
+        <AppProviders>
+          <SignedInName />
+          <Settings />
+        </AppProviders>,
+      );
+      await screen.findByText("Ana");
+      await screen.findByText("1200.00");
+      request.mockClear();
+      return { request, unmount };
+    };
+
+    it("reads only the session again, on the way in and not on the way out", async () => {
+      const { request } = await openApp();
+
+      await act(async () => changeAppState("background"));
+      expect(request).not.toHaveBeenCalled();
+
+      request.mockImplementation(async () => Response.json({ name: "Ana Paula" }));
+      await act(async () => changeAppState("active"));
+
+      expect(await screen.findByText("Ana Paula")).toBeOnTheScreen();
+      expect(request.mock.calls.map(([input]) => pathOf(input))).toEqual(["/api/auth/me"]);
+    });
+
+    it("keeps the person signed in, without a toast, when that read fails", async () => {
+      const { request } = await openApp();
+      request.mockRejectedValue(new TypeError("Network request failed"));
+
+      await act(async () => changeAppState("active"));
+
+      await waitFor(() => expect(appQueryClient.getQueryState(["session"])?.status).toBe("error"));
+      expect(screen.getByText("Ana")).toBeOnTheScreen();
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(useToastStore.getState().toast).toBeNull();
+    });
+
+    it("stops listening when unmounted", async () => {
+      const { unmount } = await openApp();
+
+      await unmount();
+
+      expect(removeListener).toHaveBeenCalled();
+    });
   });
 
   it("waits for the Inter weights before rendering", async () => {
