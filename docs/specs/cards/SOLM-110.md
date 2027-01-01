@@ -12,7 +12,7 @@ Source: `soldi-web` `docs/specs/cards/SOL-297.md` (money rules win), D30 (b supe
 | `/cards` empty body | `Cadastre o cartão para lançar compras nele e ver a fatura.` | `Cadastre seu cartão. Cada compra nele se junta numa fatura só.` |
 | Bills card header on Mês | `Ver todas` | `Ver cartões` + `Ver todas`, only when the month has a card row |
 | Ajustes `Cartões` row | no caption | caption `Faturas de cada cartão` |
-| Card sheet (new and edit) | as today; request has no `credit_limit` key | limit field; on edit, closing-day hint |
+| Card sheet (new and edit) | on edit, closing-day hint; no limit field, request has no `credit_limit` key | same hint, plus the limit field |
 | `/cards/[id]` | as today, pencil `Editar cartão` | same screen, same pencil |
 
 The Ajustes row, the routes and the pencil already ship to everyone and stay. No second `Editar cartão` button: the pencil is the app's version of the web text button.
@@ -63,11 +63,11 @@ One card per surface, 12 pt apart, 16 pt margins. Order: the day the leading mon
 
 Pull to refresh refetches cards, settings, months and faturas.
 
-## 5. Card sheet (on)
-- After the two day fields: label `Limite (opcional)`, hint `Só um lembrete. O Soldi não calcula quanto sobra.`, placeholder `Ex.: 5.000,00`.
+## 5. Card sheet
+- On, after the two day fields and the hint: label `Limite (opcional)`, hint `Só um lembrete. O Soldi não calcula quanto sobra.`, placeholder `Ex.: 5.000,00`.
 - `Input`, `number-pad`, digits fill from the cents (`500000` shows `5.000,00`), at most 12 digits, text >= 16 px. Empty or zero = no limit. No new error.
 - Edit prefills `card.credit_limit`. Send: on and filled = decimal string; on and empty = `null`; off = key absent (create and edit), so a saved limit is never erased.
-- Edit only, under the day fields: `Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.` No dialog.
+- Everyone, with the feature on or off (decided after the brief: the days move past faturas for every user). Edit only, under the day fields: `Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.` No dialog.
 - Button stays `Salvar`; name and two days are enough.
 
 ## 6. Screen reader
@@ -103,7 +103,7 @@ Today `useFeature` returns `!session.isError && (…)`, so a network drop during
 
 ## 10. Acceptance criteria (Jest)
 1. Off: `/cards` renders today's caption and pill, no `Lançar compra`, no `Limite`; existing tests pass unchanged.
-2. Off: create and edit bodies have no `credit_limit` key; no limit field, no hint; no `Ver cartões`, no Ajustes caption.
+2. Off: create and edit bodies have no `credit_limit` key; no limit field; the closing-day hint shows on edit, as for everyone; no `Ver cartões`, no Ajustes caption.
 3. On: a gathering card shows amount, `Sai do saldo dia`, `Entram compras até` and no pill.
 4. On: a waiting closed fatura leads, with `· fatura fechada` and `Juntando para dd/mm: R$ …`.
 5. On: rows are ordered by leaving date, then name; changing the selected month changes nothing.

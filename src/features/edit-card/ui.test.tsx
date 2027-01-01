@@ -7,7 +7,7 @@ import { createWrapper } from "@/shared/testing/providers";
 import { EditCardById, EditCardSheet } from "./ui";
 
 jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn(),
+  getItemAsync: jest.fn(async () => "__Host-soldi_session=abc"),
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }));
@@ -138,6 +138,101 @@ describe("EditCardSheet", () => {
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalled());
     expect(remove).toHaveBeenCalledWith("/api/bills/{id}", { params: { path: { id: "card-1" } } });
+  });
+});
+
+const LIMIT = "Limite (opcional)";
+const DAYS_HINT = "Vale também para compras já anotadas. Faturas que já saíram podem mudar, e o Saldo junto.";
+
+const withCards = () => jest.spyOn(api, "GET").mockImplementation(() => ok({ features: ["cards"] }));
+
+const withoutCards = () => jest.spyOn(api, "GET").mockImplementation(() => ok({ features: [] }));
+
+describe("EditCardSheet closing-day hint", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("tells everyone editing a card that its days also move purchases already noted", async () => {
+    withoutCards();
+    await renderSheet(nubank);
+
+    expect(screen.getByText(DAYS_HINT)).toBeOnTheScreen();
+  });
+
+  it("stays out of a new card", async () => {
+    withCards();
+    await renderSheet();
+
+    expect(await screen.findByLabelText(LIMIT)).toBeOnTheScreen();
+    expect(screen.queryByText(DAYS_HINT)).not.toBeOnTheScreen();
+  });
+});
+
+describe("EditCardSheet limit", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const save = async (user: ReturnType<typeof userEvent.setup>, onClose: jest.Mock) => {
+    await user.press(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  };
+
+  it.each([
+    ["500000", "5.000,00", "5000.00"],
+    ["5", "0,05", "0.05"],
+    ["9999999999991", "9.999.999.999,99", "9999999999.99"],
+    ["0", "", null],
+    ["", "", null],
+  ])("creates a card with the digits %p shown as %p and sent as %p", async (typed, shown, sent) => {
+    withCards();
+    const post = jest.spyOn(api, "POST").mockImplementation(() => ok(nubank));
+    const { user, onClose } = await renderSheet();
+    const limit = await screen.findByLabelText(LIMIT);
+    expect(limit).toHaveProp("placeholder", "Ex.: 5.000,00");
+    expect(screen.getByText("Só um lembrete. O Soldi não calcula quanto sobra.")).toBeOnTheScreen();
+
+    await fill(user, "Nubank", "8", "15");
+    if (typed) await user.type(limit, typed);
+    expect(screen.getByLabelText(LIMIT)).toHaveDisplayValue(shown);
+    await save(user, onClose);
+
+    expect(post).toHaveBeenCalledWith("/api/bills", {
+      body: { name: "Nubank", closing_day: 8, due_day: 15, credit_limit: sent },
+    });
+  });
+
+  it("prefills the saved limit, keeps it on save and clears it when emptied", async () => {
+    withCards();
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: nubank, error: undefined, response: new Response() });
+    const { user, onClose } = await renderSheet({ ...nubank, credit_limit: "5000.00" });
+
+    expect(await screen.findByLabelText(LIMIT)).toHaveDisplayValue("5.000,00");
+    await save(user, onClose);
+    expect(patch.mock.lastCall?.[1]).toHaveProperty("body.credit_limit", "5000.00");
+
+    onClose.mockClear();
+    await user.clear(screen.getByLabelText(LIMIT));
+    await save(user, onClose);
+    expect(patch.mock.lastCall?.[1]).toHaveProperty("body.credit_limit", null);
+  });
+
+  it("leaves the limit out of the sheet and of both requests without the feature", async () => {
+    withoutCards();
+    const post = jest.spyOn(api, "POST").mockImplementation(() => ok(nubank));
+    const patch = jest
+      .spyOn(api, "PATCH")
+      .mockResolvedValue({ data: nubank, error: undefined, response: new Response() });
+    const creating = await renderSheet();
+    expect(screen.queryByLabelText(LIMIT)).not.toBeOnTheScreen();
+    await fill(creating.user, "Nubank", "8", "15");
+    await save(creating.user, creating.onClose);
+    expect(post.mock.lastCall?.[1]).not.toHaveProperty("body.credit_limit");
+    await screen.unmount();
+
+    const editing = await renderSheet({ ...nubank, credit_limit: "5000.00" });
+    expect(screen.queryByLabelText(LIMIT)).not.toBeOnTheScreen();
+    await save(editing.user, editing.onClose);
+    expect(patch.mock.lastCall?.[1]).not.toHaveProperty("body.credit_limit");
   });
 });
 
