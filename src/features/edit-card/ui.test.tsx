@@ -199,7 +199,7 @@ describe("EditCardSheet limit", () => {
     });
   });
 
-  it("prefills the saved limit, keeps it on save and clears it when emptied", async () => {
+  it("prefills the saved limit, leaves it out of an edit that did not touch it and clears it when emptied", async () => {
     withCards();
     const patch = jest
       .spyOn(api, "PATCH")
@@ -208,7 +208,7 @@ describe("EditCardSheet limit", () => {
 
     expect(await screen.findByLabelText(LIMIT)).toHaveDisplayValue("5.000,00");
     await save(user, onClose);
-    expect(patch.mock.lastCall?.[1]).toHaveProperty("body.credit_limit", "5000.00");
+    expect(patch.mock.lastCall?.[1]).not.toHaveProperty("body.credit_limit");
 
     onClose.mockClear();
     await user.clear(screen.getByLabelText(LIMIT));

@@ -59,11 +59,12 @@ export const useEditCardForm = (
     form.handleSubmit(async (values) => {
       if (saving.current) return;
       saving.current = true;
+      const limitChanged = !card || values.limitCents !== form.formState.defaultValues?.limitCents;
       const fields = {
         name: values.name,
         closing_day: Number(values.closingDay),
         due_day: Number(values.dueDay),
-        ...(hasLimit && { credit_limit: values.limitCents > 0 ? fromCents(values.limitCents) : null }),
+        ...(hasLimit && limitChanged && { credit_limit: values.limitCents > 0 ? fromCents(values.limitCents) : null }),
       };
       await (card ? updateBill.mutateAsync({ id: card.id, ...fields }) : createBill.mutateAsync(fields))
         .then(card ? onDone : onCreated, () => undefined)
