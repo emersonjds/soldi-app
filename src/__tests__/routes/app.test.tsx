@@ -600,6 +600,16 @@ describe("lançar route", () => {
 
     expect(await screen.findByRole("radio", { name: "Nubank" })).toBeChecked();
   });
+
+  it("follows a link to another card while the sheet is open", async () => {
+    mockApi({ "/api/bills": [nubankCard, { ...nubankCard, id: "card-inter", name: "Inter" }] });
+    await renderRouter(appRoutes, { initialUrl: `/add-transaction?cardId=${nubankCard.id}` });
+    expect(await screen.findByRole("radio", { name: "Nubank" })).toBeChecked();
+
+    await act(() => navigation.setParams({ cardId: "card-inter" }));
+
+    expect(await screen.findByRole("radio", { name: "Inter" })).toBeChecked();
+  });
 });
 
 describe("add tab route", () => {
