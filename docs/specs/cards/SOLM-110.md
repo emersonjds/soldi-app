@@ -38,6 +38,13 @@ One card per surface, 12 pt apart, 16 pt margins. Order: the day the leading mon
 ```
 - Words, line order, leading fatura and rare cases: exactly `web/src/widgets/cards/card-row.ts` (port it, do not rewrite). `· fatura fechada` and `Juntando para` only when a closed fatura waits.
 - `dd/mm`; year only when not near (`nearDay`).
+- Corrected with the web's review (SOL-297, "Settled in review"):
+  - A payment that differs from the fatura total, earlier, later or larger, shows the paid amount next to its day: `R$ 200,00 marcada para 08/01`.
+  - A payment marked ahead on an empty closed fatura still leads.
+  - A fatura of an earlier month marked for a day after today stays, read from the current month's view.
+  - Two closed faturas still to leave: the first to leave leads, the other is a muted line, `Fatura de janeiro marcada para 10/02: R$ 240,00`.
+  - `Juntando para` uses the payment date and amount when there is one; a next fatura that already left reads `Fatura de fevereiro saiu dia 04/01: R$ 80,00`.
+  - `fora do saldo · passou para` only for a fatura due from the opening date on.
 - The top area (all but limit, retry, button) is one pressable; `Lançar compra` (outline, full width, `min-h-11`) is its sibling, never nested.
 - Limit: last line, caption muted, only when set. No remaining, percentage, bar, warning or colour. Never on the fatura screen.
 - Large text: font scaling stays on. Name up to 2 lines then ellipsis; amount one line, never shrinks, wraps below the name when both do not fit (`flex-wrap`). Other lines wrap, never truncate.
@@ -47,6 +54,7 @@ One card per surface, 12 pt apart, 16 pt margins. Order: the day the leading mon
 | State | Screen |
 |---|---|
 | Loading (cards, settings, months, faturas first read) | two skeleton rows |
+| A card still loading after the first load | its row shows `—` without retry; the other rows stay |
 | No card | `Nenhum cartão ainda` / §1 body / `Adicionar cartão`; no FAB |
 | One / several | same row; list, no special hero, no summed total |
 | No fatura yet (empty) | `R$ 0,00`, `Sai do saldo dia …`, `Entram compras até …`; fatura screen: `Nenhuma compra neste cartão em <mês>.` |
