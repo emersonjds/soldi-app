@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import { type ComponentRef, useRef, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
@@ -31,6 +32,7 @@ import {
   installmentCents,
   kindSchema,
   maxCount,
+  NEW_CARD,
   type SeriesMode,
   seriesHelper,
   useAddTransactionForm,
@@ -105,6 +107,11 @@ export const AddTransactionSheet = ({ initialCardId, onClose, onConvert }: AddTr
     form.setValue("categoryId", "");
     form.setValue("cardId", "");
     if (nextKind === "income" && mode === "installments") form.setValue("mode", "none");
+  };
+
+  const registerCard = () => {
+    form.setValue("cardId", NEW_CARD);
+    router.push("/cards/new");
   };
 
   /** Repetir and Parcelar are exclusive: one on turns the other off. */
@@ -246,7 +253,9 @@ export const AddTransactionSheet = ({ initialCardId, onClose, onConvert }: AddTr
           <FieldError message={errors.categoryId?.message} />
         </View>
 
-        {kind === "daily" ? <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} /> : null}
+        {kind === "daily" ? (
+          <PayWith value={cardId} onChange={(picked) => form.setValue("cardId", picked)} onNewCard={registerCard} />
+        ) : null}
 
         <DateChips date={date} onChange={(picked) => form.setValue("date", picked)} />
 

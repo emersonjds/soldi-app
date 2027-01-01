@@ -74,6 +74,9 @@ const addTransactionSchema = z
 
 export type AddTransactionValues = z.infer<typeof addTransactionSchema>;
 
+/** The card being registered from the draft; no id is known until the card list has it. */
+export const NEW_CARD = "new";
+
 const SAVE_FAILED = "Não foi possível salvar. Tente de novo.";
 
 export const useAddTransactionForm = (onDone: () => void, initialCardId = "") => {
@@ -98,8 +101,11 @@ export const useAddTransactionForm = (onDone: () => void, initialCardId = "") =>
   });
 
   /** The picked card, or Saldo ("") once the card list shows it is not one of the user's. */
-  const payingCardId = (cardId: string) =>
-    !cards.data || cards.data.some((card) => card.active && card.id === cardId) ? cardId : "";
+  const payingCardId = (cardId: string) => {
+    const active = cards.data?.filter((card) => card.active);
+    if (cardId === NEW_CARD) return active?.[0]?.id ?? "";
+    return !active || active.some((card) => card.id === cardId) ? cardId : "";
+  };
 
   const onSubmit = () =>
     form.handleSubmit(async (values) => {
