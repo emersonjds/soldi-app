@@ -39,9 +39,9 @@ const FeatureSwitchGroup = ({ feature, state, changed_at }: Schemas["FeatureSwit
 
   const save = (picked: Schemas["FeatureState"]) => {
     if (picked === current) return;
-    switchFeature.mutate(picked, {
-      onError: () => useToastStore.getState().show({ message: SAVE_FAILED, tone: "error" }),
-    });
+    switchFeature
+      .mutateAsync(picked)
+      .catch(() => useToastStore.getState().show({ message: SAVE_FAILED, tone: "error" }));
   };
 
   return (

@@ -177,6 +177,36 @@ describe("FeatureSwitches", () => {
     expectGroup("enabled");
   });
 
+  it("shows what the server holds when the answer to a save is lost", async () => {
+    let stored = never;
+    mockReads(async () => ok([stored]));
+    jest.spyOn(api, "PUT").mockImplementation(async () => {
+      stored = { ...saved, state: "everyone" };
+      throw new TypeError("Network request failed");
+    });
+    const press = await openSwitches();
+
+    await press.press(screen.getByRole("radio", { name: "Todos" }));
+
+    await waitFor(() => expectOnlyChecked("Todos"));
+    await waitFor(() => expectGroup("enabled"));
+    expectOnlyChecked("Todos");
+    expect(useToastStore.getState().toast).toMatchObject({ tone: "error" });
+  });
+
+  it("says that the save failed after the screen was left", async () => {
+    let refuseSave: () => void = () => undefined;
+    mockReads(async () => ok([never]));
+    jest.spyOn(api, "PUT").mockReturnValue(new Promise((resolve) => (refuseSave = () => resolve(failed(500)))));
+    const press = await openSwitches();
+
+    await press.press(screen.getByRole("radio", { name: "Todos" }));
+    await screen.unmount();
+    await act(async () => refuseSave());
+
+    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: "error" }));
+  });
+
   it("saves nothing when the current state is tapped again", async () => {
     mockReads(async () => ok([never]));
     const put = jest.spyOn(api, "PUT");
