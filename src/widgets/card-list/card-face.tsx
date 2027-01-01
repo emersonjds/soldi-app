@@ -1,5 +1,5 @@
 import { CreditCard } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { withUniwind } from "uniwind";
 
@@ -31,6 +31,9 @@ const Chip = ({ disc, discInk }: { disc: string; discInk: string }) => (
   </View>
 );
 
+/** System font scale from which the due date and the network no longer fit on one line. */
+const LARGE_TEXT = 1.3;
+
 /** SOL-311 §1: the ratio is a minimum, the face grows with its text. */
 export const CardFace = ({
   row: { card, amount, when, label },
@@ -43,6 +46,7 @@ export const CardFace = ({
 }) => {
   const { initial, face, ink, disc, discInk, depth } = bankOf(card.name);
   const network = networkLabel(card.network);
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole="button"
@@ -78,8 +82,13 @@ export const CardFace = ({
           >
             {amount === undefined ? "—" : formatBRL(amount)}
           </Text>
-          <View className="flex-row flex-wrap items-end justify-between gap-x-3 gap-y-1">
-            <Text className={cn("shrink grow basis-32 text-body-md", ink)}>{when}</Text>
+          <View
+            className={cn(
+              "gap-x-3 gap-y-1",
+              fontScale > LARGE_TEXT ? "items-start" : "flex-row items-end justify-between",
+            )}
+          >
+            <Text className={cn("shrink text-body-md", ink)}>{when}</Text>
             {network ? <Text className={cn("max-w-full text-body-md font-bold", ink)}>{network}</Text> : null}
           </View>
         </View>
