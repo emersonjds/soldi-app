@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { faturaStatus } from "@/entities/bill/fatura";
-import { type BillOfMonth, type Card, rowCaption, useCards } from "@/entities/bill/model";
+import { type BillOfMonth, type Card, isScheduled, rowCaption, useCards } from "@/entities/bill/model";
 import { faturaQuery } from "@/entities/bill/queries";
 import { FaturaStatusPill } from "@/entities/bill/ui";
 import { monthQuery, useMonth } from "@/entities/month/model";
@@ -164,7 +164,8 @@ const useCardRows = () => {
   const today = todayISO();
   const cards = useCards();
   const settings = useSettings();
-  const opening = settings.data?.opening_date.slice(0, 7) ?? "";
+  const openingDate = settings.data?.opening_date ?? "";
+  const opening = openingDate.slice(0, 7);
   const needed = isFirstLoad(settings)
     ? []
     : (cards.data ?? []).flatMap((card) =>
@@ -172,14 +173,27 @@ const useCardRows = () => {
           .filter((month) => month >= opening)
           .map((month) => ({ cardId: card.id, month })),
       );
-  const months = [...new Set(needed.map(({ month }) => month))];
+  const thisMonth = today.slice(0, 7);
+  const months = [...new Set(needed.flatMap(({ month }) => [thisMonth, month]))];
   const views = useQueries({ queries: months.map((month) => monthQuery(month)) });
   const faturas = useQueries({ queries: needed.map(({ cardId, month }) => faturaQuery(month, cardId)) });
+  const thisMonthView = views[months.indexOf(thisMonth)];
+
+  const [shown, setShown] = useState(false);
+  const loading = [cards, settings].some(isFirstLoad) || (!shown && [...views, ...faturas].some(isFirstLoad));
+  if (!loading && cards.data && !shown) setShown(true);
+
+  const readsOf = (cardId: string, month: string) => ({
+    view: views[months.indexOf(month)],
+    fatura: faturas[needed.findIndex((each) => each.cardId === cardId && each.month === month)],
+  });
+  const queriesOf = (card: Card) =>
+    cardMonths(card, today).flatMap((month) => Object.values(readsOf(card.id, month)).filter((query) => query));
 
   const read = (cardId: string, month: string): Fatura | undefined => {
     if (month < opening) return NOTHING;
-    const view = views[months.indexOf(month)]?.data;
-    const fatura = faturas[needed.findIndex((each) => each.cardId === cardId && each.month === month)]?.data;
+    const reads = readsOf(cardId, month);
+    const [view, fatura] = [reads.view?.data, reads.fatura?.data];
     if (!view || !fatura) return undefined;
     return {
       total: fatura.total,
@@ -189,23 +203,35 @@ const useCardRows = () => {
     };
   };
 
+  /** SOL-290: only this month's view lists the payments of earlier months still ahead. */
+  const earlier = (card: Card) =>
+    (thisMonthView?.data?.bills_of_month ?? []).filter(
+      (bill) =>
+        bill.bill_id === card.id && bill.due_date.slice(0, 7) < cardMonths(card, today)[0] && isScheduled(bill, today),
+    );
+
   return {
     cards,
-    loading: [cards, settings, ...views, ...faturas].some(isFirstLoad),
+    loading,
     rows: (cards.data ?? [])
-      .map((card) => cardRow(card, (month) => read(card.id, month), today, formatBRL))
+      .map((card) => ({
+        ...cardRow(
+          card,
+          { read: (month) => read(card.id, month), earlier: earlier(card), opening: openingDate },
+          today,
+          formatBRL,
+        ),
+        loading: queriesOf(card).some(isFirstLoad),
+      }))
       .sort(byDateThenName),
     refetch: () => Promise.all([cards, settings, ...views, ...faturas].map((query) => query.refetch())),
-    retry: (cardId: string) => {
-      for (const [index, each] of needed.entries()) {
-        if (each.cardId !== cardId) continue;
-        for (const query of [views[months.indexOf(each.month)], faturas[index]]) if (!query.data) void query.refetch();
-      }
+    retry: (card: Card) => {
+      for (const query of new Set([thisMonthView, ...queriesOf(card)])) if (!query.data) void query.refetch();
     },
   };
 };
 
-const FaturaRow = ({ row, onRetry }: { row: CardRow; onRetry: () => void }) => {
+const FaturaRow = ({ row, onRetry }: { row: CardRow & { loading: boolean }; onRetry: () => void }) => {
   const { id, name, credit_limit } = row.card;
   const details = [row.until, ...row.notes];
   return (
@@ -243,7 +269,7 @@ const FaturaRow = ({ row, onRetry }: { row: CardRow; onRetry: () => void }) => {
       {credit_limit ? (
         <Text className="pl-13 text-caption text-muted-foreground">{`Limite ${formatBRL(credit_limit)}`}</Text>
       ) : null}
-      {row.incomplete ? (
+      {row.incomplete && !row.loading ? (
         <Button
           variant="ghost"
           className="h-auto min-h-11"
@@ -285,7 +311,7 @@ const FaturaCardList = () => {
         testID="card-list"
         data={rows}
         keyExtractor={(row) => row.card.id}
-        renderItem={({ item }) => <FaturaRow row={item} onRetry={() => retry(item.card.id)} />}
+        renderItem={({ item }) => <FaturaRow row={item} onRetry={() => retry(item.card)} />}
         contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
         {...refresh}
       />

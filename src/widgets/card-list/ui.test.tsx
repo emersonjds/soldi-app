@@ -219,8 +219,9 @@ describe("CardList with the cards feature", () => {
 
   type FeatureReplies = {
     bills?: Bill[] | Error;
-    faturas?: Record<string, Partial<Schemas["CardFatura"]> | Error>;
+    faturas?: Record<string, Partial<Schemas["CardFatura"]> | Promise<Partial<Schemas["CardFatura"]>> | Error>;
     settings?: ReturnType<typeof ok>;
+    months?: Record<string, BillOfMonth[]>;
   };
 
   /** `faturas` by `<card id> <month>`; the ones left out are empty. */
@@ -228,17 +229,19 @@ describe("CardList with the cards feature", () => {
     bills = [limited],
     faturas = {},
     settings = ok({ opening_date: "2026-10-01" }),
+    months = {},
   }: FeatureReplies = {}) =>
     jest.spyOn(api, "GET").mockImplementation((path, options) => {
       if (path === "/api/auth/me") return ok({ features: ["cards"] });
       if (path === "/api/settings") return settings;
-      if (path === "/api/months/{month}") return ok(monthOf([]));
+      if (path === "/api/months/{month}")
+        return ok(monthOf(months[(options as { params: { path: { month: string } } }).params.path.month] ?? []));
       let reply: unknown = bills;
       if (path === "/api/months/{month}/faturas/{card_id}") {
         const { month, card_id } = (options as { params: { path: { month: string; card_id: string } } }).params.path;
         reply = faturas[`${card_id} ${month}`] ?? faturaOf("0.00");
       }
-      return reply instanceof Error ? Promise.reject(reply) : ok(reply);
+      return reply instanceof Error ? Promise.reject(reply) : Promise.resolve(reply).then(ok);
     });
 
   const waitingAndGathering = {
@@ -310,6 +313,53 @@ describe("CardList with the cards feature", () => {
     expect(get).not.toHaveBeenCalledWith("/api/months/{month}/faturas/{card_id}", {
       params: { path: { month: "2027-01", card_id: "card-Nubank" } },
     });
+  });
+
+  it.each([
+    ["closing before it is due", limited, "2027-02-05", "2027-01-10", "2027-02-10", "10/02"],
+    ["due in the month after it closes", cardOf("Nubank", 28, 5), "2026-12-28", "2026-12-05", "2027-01-04", "04/01"],
+  ])("keeps an earlier fatura marked ahead, %s", async (_case, card, today, due_date, payment_date, day) => {
+    jest.useFakeTimers({ now: new Date(`${today}T12:00:00`) });
+    const marked = { due_date, payment_date, paid: true, amount: "240.00" };
+    mockFeatureApi({ bills: [card], months: { [today.slice(0, 7)]: [rowOf(card, marked), rowOf(late, marked)] } });
+    await renderList();
+
+    expect(await screen.findByText(`Marcada para ${day} · fatura fechada`)).toBeOnTheScreen();
+    expect(screen.getByText("R$ 240,00")).toBeOnTheScreen();
+  });
+
+  it("says nothing of a fatura out of the saldo due before the opening date", async () => {
+    setToday(2027, 1, 20);
+    mockFeatureApi({
+      settings: ok({ opening_date: "2027-01-11" }),
+      months: { "2027-01": [rowOf(limited, { due_date: "2027-01-10", skipped: true })] },
+    });
+    await renderList();
+
+    expect(await screen.findByText("Sai do saldo dia 10/02")).toBeOnTheScreen();
+    expect(screen.queryByText(/fora do saldo/)).not.toBeOnTheScreen();
+  });
+
+  it("keeps the other rows while a new card loads, which shows no amount yet", async () => {
+    mockFeatureApi({ faturas: waitingAndGathering });
+    const queryClient = createTestQueryClient();
+    await render(<CardList />, { wrapper: createWrapper(queryClient) });
+    await screen.findByText("R$ 240,00");
+
+    const pending = Promise.withResolvers<Partial<Schemas["CardFatura"]>>();
+    mockFeatureApi({
+      bills: [limited, late],
+      faturas: { ...waitingAndGathering, "card-Água 2027-01": pending.promise },
+    });
+    await act(() => queryClient.invalidateQueries({ queryKey: ["bills"] }));
+
+    expect(await screen.findByRole("button", { name: /^Água: valor indisponível/ })).toBeOnTheScreen();
+    expect(screen.getByText("R$ 240,00")).toBeOnTheScreen();
+    expect(screen.queryByTestId("skeleton", { includeHiddenElements: true })).not.toBeOnTheScreen();
+    expect(screen.queryByText("Tentar de novo")).not.toBeOnTheScreen();
+
+    await act(async () => pending.resolve(faturaOf("35.00")));
+    expect(await screen.findByText("R$ 35,00")).toBeOnTheScreen();
   });
 
   it("invites the first card when there is none", async () => {

@@ -35,8 +35,12 @@ const fatura = (total: string, rest: Partial<Fatura> = {}): Fatura => ({ total, 
 const paidOn = (due: string, date: string, total: string, paid = total) =>
   fatura(total, { paid, row: monthRow(due, { paid: true, payment_date: date, amount: paid }) });
 
-const rowOf = (today: string, faturas: Record<string, Fatura>, card: Partial<Card> = {}) =>
-  cardRow({ ...NUBANK, ...card }, (month) => faturas[month], today, money);
+const rowOf = (
+  today: string,
+  faturas: Record<string, Fatura>,
+  card: Partial<Card> = {},
+  { earlier = [], opening = "2026-01-01" }: { earlier?: BillOfMonth[]; opening?: string } = {},
+) => cardRow({ ...NUBANK, ...card }, { read: (month) => faturas[month], earlier, opening }, today, money);
 
 describe("cardMonths", () => {
   it.each([
@@ -161,6 +165,118 @@ describe("cardRow", () => {
       when: "Marcada para 08/01 · fatura fechada",
       gathering: "Juntando para 10/02: R$ 80,00",
       label: "Nubank: R$ 240,00, marcada para 08/01, fatura fechada; juntando R$ 80,00 para 10/02. Abrir fatura",
+    });
+  });
+
+  it.each([
+    ["part marked ahead", "2027-01-08", "200.00", "marcada para 08/01"],
+    ["more than the total marked ahead", "2027-01-08", "600.00", "marcada para 08/01"],
+  ])("says the amount that leaves next to its day: %s", (_case, date, paid, said) => {
+    const faturas = { "2027-01": paidOn("2027-01-10", date, "500.00", paid), "2027-02": fatura("300.00") };
+
+    expect(rowOf("2027-01-05", faturas)).toMatchObject({
+      amount: "500.00",
+      date,
+      when: `${money(paid)} ${said} · fatura fechada`,
+      gathering: "Juntando para 10/02: R$ 300,00",
+      label: `Nubank: R$ 500,00, ${money(paid)} ${said}, fatura fechada; juntando R$ 300,00 para 10/02. Abrir fatura`,
+    });
+  });
+
+  it("says the amount that left when it is more than the total still gathering", () => {
+    const faturas = {
+      "2026-12": fatura("0.00"),
+      "2027-01": paidOn("2027-01-15", "2027-01-02", "500.00", "600.00"),
+    };
+
+    expect(rowOf("2027-01-04", faturas, { closing_day: 5, due_day: 15 })).toMatchObject({
+      when: "R$ 600,00 saiu do saldo dia 02/01",
+      notes: [],
+      label: "Nubank: R$ 500,00, R$ 600,00 saiu do saldo dia 02/01. Abrir fatura",
+    });
+  });
+
+  it("leads with a payment marked ahead on an empty closed fatura", () => {
+    const faturas = { "2027-01": paidOn("2027-01-10", "2027-01-08", "0.00", "50.00"), "2027-02": fatura("80.00") };
+
+    expect(rowOf("2027-01-05", faturas)).toMatchObject({
+      date: "2027-01-08",
+      when: "R$ 50,00 marcada para 08/01 · fatura fechada",
+      notes: [],
+    });
+  });
+
+  it.each([
+    ["marked", "2027-01-20", "80.00", "20/01: R$ 80,00", []],
+    ["part marked", "2027-01-20", "50.00", "20/01: R$ 50,00", ["R$ 30,00 foi para a fatura de março"]],
+  ])("gathers for the payment date when there is one: %s", (_case, date, paid, said, notes) => {
+    const faturas = { "2027-01": fatura("240.00"), "2027-02": paidOn("2027-02-10", date, "80.00", paid) };
+    const [day, amount] = said.split(": ");
+
+    expect(rowOf("2027-01-05", faturas)).toMatchObject({
+      gathering: `Juntando para ${said}`,
+      notes,
+      label: `Nubank: R$ 240,00, sai do saldo dia 10/01, fatura fechada; juntando ${amount} para ${day}. Abrir fatura`,
+    });
+  });
+
+  it("says the next fatura already left instead of gathering for a past day", () => {
+    const faturas = { "2027-01": fatura("240.00"), "2027-02": paidOn("2027-02-10", "2027-01-04", "80.00", "80.00") };
+
+    expect(rowOf("2027-01-05", faturas)).toMatchObject({
+      gathering: "Fatura de fevereiro saiu dia 04/01: R$ 80,00",
+      label:
+        "Nubank: R$ 240,00, sai do saldo dia 10/01, fatura fechada; fatura de fevereiro saiu dia 04/01: R$ 80,00. Abrir fatura",
+    });
+  });
+
+  it.each([
+    ["2027-01-10", ["Fatura de janeiro fora do saldo · passou para fevereiro"]],
+    ["2027-01-11", []],
+  ])("says a fatura passed on only when due from the opening date on, %s", (opening, notes) => {
+    const january = fatura("240.00", { row: monthRow("2027-01-10", { skipped: true }) });
+    const faturas = { "2027-01": january, "2027-02": fatura("80.00") };
+
+    expect(rowOf("2027-01-20", faturas, {}, { opening }).notes).toEqual(notes);
+  });
+
+  describe("with an earlier fatura marked ahead", () => {
+    const january = monthRow("2027-01-10", { paid: true, payment_date: "2027-02-10", amount: "240.00" });
+    const march = fatura("80.00");
+
+    it("leads with it when nothing closed waits", () => {
+      const row = rowOf("2027-02-05", { "2027-02": fatura("0.00"), "2027-03": march }, {}, { earlier: [january] });
+
+      expect(row).toMatchObject({
+        amount: "240.00",
+        date: "2027-02-10",
+        when: "Marcada para 10/02 · fatura fechada",
+        gathering: "Juntando para 10/03: R$ 80,00",
+        notes: [],
+      });
+      expect(row.bill).toBe(january);
+    });
+
+    it.each([
+      ["both on a day", fatura("300.00"), "240.00", "Fatura de fevereiro sai do saldo dia 10/02: R$ 300,00"],
+      [
+        "the later fatura first",
+        paidOn("2027-02-10", "2027-02-08", "300.00"),
+        "300.00",
+        "Fatura de janeiro marcada para 10/02: R$ 240,00",
+      ],
+    ])("keeps each closed one still to leave: %s", (_case, february, amount, note) => {
+      const faturas = { "2027-02": february, "2027-03": march };
+
+      expect(rowOf("2027-02-05", faturas, {}, { earlier: [january] })).toMatchObject({ amount, notes: [note] });
+    });
+
+    it("says the total of the next closed one is missing", () => {
+      expect(rowOf("2027-02-05", { "2027-03": march }, {}, { earlier: [january] })).toMatchObject({
+        amount: "240.00",
+        notes: ["Fatura de fevereiro sai do saldo dia 10/02: —"],
+        incomplete: true,
+      });
     });
   });
 
