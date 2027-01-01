@@ -105,6 +105,18 @@ describe("SettingsMenu", () => {
     expect(router.push).toHaveBeenCalledWith(route);
   });
 
+  it("captions Cartões only with the cards feature", async () => {
+    mockApi();
+    await renderMenu();
+    expect(screen.getByRole("button", { name: "Cartões" })).toBeOnTheScreen();
+    await screen.unmount();
+
+    mockApi({ ...user, features: ["cards"] });
+    const press = await renderMenu();
+    await press.press(screen.getByRole("button", { name: "Cartões, Faturas de cada cartão" }));
+    expect(router.push).toHaveBeenCalledWith("/cards");
+  });
+
   it("opens Menus em teste for the owner, last before Sair", async () => {
     mockApi({ ...user, admin: true });
     const press = await renderMenu();
