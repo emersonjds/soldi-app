@@ -77,7 +77,7 @@ export const useDeleteTransaction = (onError: (error: Error) => void) => {
 
 /**
  * Hides the matching rows of every cached list while a delete waits on its undo toast, a refetch included.
- * ponytail: only months already cached; a month first opened during the 5 s still lists the series' rows there.
+ * only months already cached; a month first opened during the 5 s still lists the series' rows there.
  */
 export const hideTransactions = (
   queryClient: QueryClient,
