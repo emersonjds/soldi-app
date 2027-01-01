@@ -74,6 +74,6 @@ Every screen built so far moves to RNR components instead of the hand-rolled one
 - [ ] Lançar, Pagar conta and Nova/Editar conta fixa open as native form sheets with an opaque surface. The Lançar kind switch and date chips sit in one row with one-line labels (SOLM-70 acceptance).
 - [ ] Sign-in, Mês and Lançar Maestro flows pass on the simulator. Screenshots match the Stitch layout with Soldi colors.
 - [ ] `bun run typecheck`, `bun run lint`, `bun run test -- --coverage --maxWorkers=2 --forceExit` (≥ 90% on all four metrics) and `bunx expo-doctor` are green.
-- [ ] `.claude/CLAUDE.md` "Components" and "Styling" lines say RNR + Uniwind, and the device gotchas no longer mention Tamagui.
+- [ ] the project guide "Components" and "Styling" lines say RNR + Uniwind, and the device gotchas no longer mention Tamagui.
 
 Closes SOLM-70 and SOLM-60 (the Lançar flow) on merge.

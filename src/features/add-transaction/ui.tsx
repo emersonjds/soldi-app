@@ -103,7 +103,7 @@ export const AddTransactionSheet = ({ initialCardId, onClose, onConvert }: AddTr
     if (!choice) return;
     const nextKind = kindSchema.parse(choice);
     form.setValue("kind", nextKind);
-    // ponytail: chips list only the current kind; any kind change makes the chosen category stale
+    // chips list only the current kind; any kind change makes the chosen category stale
     form.setValue("categoryId", "");
     form.setValue("cardId", "");
     if (nextKind === "income" && mode === "installments") form.setValue("mode", "none");

@@ -117,7 +117,7 @@ export const useEditBillForm = (
 
   const setActive = (id: string, active: boolean) => updateBill.mutate({ id, active }, { onSuccess: onDone });
 
-  // ponytail: no unarchive endpoint, so the DELETE waits for the toast; the app killed inside those 5 s keeps the bill.
+  // no unarchive endpoint, so the DELETE waits for the toast; the app killed inside those 5 s keeps the bill.
   const onDelete = (id: string) => {
     setPending([id], true);
     showToast({

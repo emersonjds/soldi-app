@@ -63,7 +63,7 @@ Derived values: `brand-strong #93d3c4` (web `brand-hover`): 10.44 on background,
 **Slice 2, screen (15 min).** Models: `src/app/thermometer.tsx` (route and lock redirect); the radio rows in `src/features/edit-thermometer/ui.tsx:148-166` (make them `Pressable`, the group `accessibilityRole="radiogroup"`). Red: UI test (tap applies and checks, hint read out, 56 px rows) and the route test. Then:
 - `src/features/choose-appearance/ui.tsx`, `src/app/settings/appearance.tsx`, and `Stack.Screen name="settings/appearance"` with `nativeHeader`, title `Aparência`.
 - `src/widgets/settings-menu/ui.tsx`: section `Aparência` after Termômetro, one `MenuRow` with the choice as caption; delete the comment at line 54 (no color choice).
-- Maestro flow, and docs: `.claude/agents/pixel.md:3,14` and `.claude/CLAUDE.md:16` (light and dark), `.claude/CLAUDE.md:34` (both variant blocks; source of truth is the web preset), `.claude/agents/designer.md:13` (`src/global.css`, both themes). `docs/design/tokens.md` does not exist in this repo: remove the references, do not create it.
+- Maestro flow. `docs/design/tokens.md` does not exist in this repo: remove the references, do not create it.
 
 ## Out of scope
 
